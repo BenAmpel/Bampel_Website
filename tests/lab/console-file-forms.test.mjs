@@ -34,7 +34,17 @@ async function openConsole() {
   const dom = new JSDOM(page.split(TAG).join(''), { url: `${base}/lab/admin/`, runScripts: 'outside-only', pretendToBeVisual: true, virtualConsole: vc });
   const { window } = dom, doc = window.document;
   window.sessionStorage.setItem('lab_admin_key', KEY);
-  window.fetch = (u, o) => fetch(new URL(u, base), o);
+  // The console starts requests of its own on load (the study list) that the test never waits for. If the window is
+  // closed while one is in flight, the console's .then/.catch handlers run on a dead document and its error handler
+  // throws an unhandled TypeError (this crashed the run on Node 22 in CI). So count every request, body read
+  // included, and let settle() wait until none is pending and the handlers have run, before the window is closed.
+  let inflight = 0;
+  const track = p => { inflight++; return p.finally(() => { inflight--; }); };
+  window.fetch = (u, o) => track(fetch(new URL(u, base), o)).then(res => {
+    for (const m of ['json', 'text']) { const f = res[m].bind(res); res[m] = () => track(f()); }
+    return res;
+  });
+  window.settle = async () => { do { await wait(50); } while (inflight > 0); };
   window.Element.prototype.scrollIntoView = function () {};
   window.eval(readFileSync(STATIC + '/lab/engine/admin.js', 'utf8'));
   await until(() => doc.getElementById('dsgform') && doc.getElementById('impform'), 'the console forms');
@@ -69,7 +79,7 @@ assert(design.content && design.content.items, 'the source study exports a desig
   doc.getElementById('dsgform').requestSubmit();
   await until(() => errText(doc), 'the bad-file error');
   assert.match(errText(doc), /not a study design file/);
-  window.close();
+  await window.settle(); window.close();
 }
 
 {
@@ -86,7 +96,7 @@ assert(design.content && design.content.items, 'the source study exports a desig
   assert.equal(pending.file.filename, 'demo.qsf');
   assert.equal(pending.file.data, qsf, 'the file\'s text is handed to the import page');
   assert.equal((await api('/api/lab/from-survey-file/admin/content')).status, 200, 'the survey study was created');
-  window.close();
+  await window.settle(); window.close();
 }
 
 // Only one readFile declaration in admin.js: a second one in the same scope silently replaces the first.
