@@ -11,6 +11,7 @@
 .f { margin-bottom: 10px; }
 input[type=text], input[type=password], input[type=number], select, textarea { font: inherit; padding: 9px 12px; border: 1.5px solid var(--line-strong); border-radius: 10px; background: var(--card); color: var(--text); transition: border-color 120ms var(--ease), box-shadow 120ms var(--ease); }
 input[type=text]:focus, input[type=password]:focus, input[type=number]:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent); outline: none; }
+input[type=text]:focus-visible, input[type=password]:focus-visible, input[type=number]:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .f input[type=text], .f textarea, .f select { width: 100%; }
 textarea { min-height: 70px; }
 .mono { font-family: ui-monospace, Menlo, monospace; font-size: 13px; }
