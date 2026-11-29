@@ -11,24 +11,20 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { JSDOM } from 'jsdom';
 
 const SITE = /^https?:\/\/(www\.)?bampel\.com/i;
 const DEFAULT_SECTIONS = ['ccair/pathways', 'ccair/students'];
 
-const strip = (html) => html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '').replace(/<!--[\s\S]*?-->/g, '');
-const attrs = (html, tag, name) => {
-  const out = [];
-  const re = new RegExp(`<${tag}\\b[^>]*?\\s${name}=(?:"([^"]*)"|'([^']*)'|([^\\s>"']+))`, 'gi');
-  for (const m of html.matchAll(re)) out.push(m[1] ?? m[2] ?? m[3] ?? '');
-  return out;
-};
-const unescapeHtml = (s) => s.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'");
+// A real HTML parser (jsdom, already a dependency) instead of regular expressions: scripts and comments are never
+// markup, entities are decoded once, and unquoted or odd attributes read the way a browser reads them.
+const parse = (html) => new JSDOM(html).window.document;
 
 export function idsOf(html) {
-  const h = strip(html);
+  const doc = parse(html);
   const ids = new Set();
-  for (const m of h.matchAll(/<[a-z][^>]*?\sid=(?:"([^"]*)"|'([^']*)'|([^\s>"']+))/gi)) ids.add(unescapeHtml(m[1] ?? m[2] ?? m[3] ?? ''));
-  for (const n of attrs(h, 'a', 'name')) ids.add(unescapeHtml(n));
+  for (const el of doc.querySelectorAll('[id]')) ids.add(el.getAttribute('id'));
+  for (const el of doc.querySelectorAll('a[name]')) ids.add(el.getAttribute('name'));
   return ids;
 }
 
@@ -58,11 +54,12 @@ export function checkAnchors(root, sections = DEFAULT_SECTIONS) {
   const problems = [];
   let checked = 0;
   for (const page of pages) {
-    const html = strip(fs.readFileSync(page, 'utf8'));
+    const doc = parse(fs.readFileSync(page, 'utf8'));
     const rel = path.relative(root, page);
     const dir = '/' + path.relative(root, path.dirname(page)).split(path.sep).join('/');
-    for (const raw of attrs(html, 'a', 'href')) {
-      let url = unescapeHtml(raw.trim());
+    for (const el of doc.querySelectorAll('a[href]')) {
+      const raw = el.getAttribute('href');
+      let url = raw.trim();
       const hash = url.indexOf('#');
       if (hash < 0) continue;
       let frag = url.slice(hash + 1);
