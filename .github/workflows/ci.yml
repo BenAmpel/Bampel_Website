@@ -139,6 +139,11 @@ jobs:
           node --test tests/anchor-check.test.mjs
           node scripts/check-anchors.mjs public
 
+      - name: Pathway Finder and student guide sitemap (every indexable page listed with a lastmod, every listed URL built)
+        run: |
+          node --test tests/sitemap-completeness.test.mjs
+          node scripts/check-sitemap.mjs public
+
       - name: Internal links
         run: node scripts/check-links.mjs public
 
