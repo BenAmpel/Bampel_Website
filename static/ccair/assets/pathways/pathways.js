@@ -10,6 +10,9 @@
   /* ---------- Role filters (hub) ---------- */
   // The new count goes to a visually hidden status line, so screen reader users hear what the filter did.
   var chips = document.querySelectorAll('.chip[data-filter]'), filterStatus = document.getElementById('pf-filter-status');
+  // The chips are server-rendered hidden: without JavaScript they would do nothing, and every role card is already listed.
+  var filterBar = document.querySelector('.filters[hidden]');
+  if (filterBar) filterBar.hidden = false;
   chips.forEach(function (c) {
     c.addEventListener('click', function () {
       var f = c.getAttribute('data-filter'), cards = document.querySelectorAll('.role-card[data-hiring]'), shown = 0;
