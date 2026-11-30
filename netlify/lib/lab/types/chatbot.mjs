@@ -6,12 +6,13 @@
 //
 // Stored per turn (write-once, in order): chats/{code}/s{n}/t0/{seq} with the participant's message, the reply, the
 // condition, a hash of the exact system prompt, the model, and the timings. The transcript export is chat.csv.
-// Recordings are turned into text and never stored. Messages are kept readable on the server (the chatbot needs the
-// history) with emails, addresses, and long numbers masked before they are stored or sent to the model.
+// Recordings are turned into text and never stored. Messages are kept readable while the conversation runs (the chatbot needs the
+// history), with emails, addresses, and long numbers masked before they are stored or sent to the model. When the study has a key,
+// the text is sealed once the item is submitted (sealConversation); without a key it stays readable.
 // Participant renderer: static/lab/engine/types/chatbot.js. Editor: chatbot-admin.js.
 import { randomBytes } from 'node:crypto';
 import { cleanAnswers, loadParticipant, toCsv } from '../engine.mjs';
-import { sealLog, logValue } from '../seal.mjs';
+import { sealLog, logValue, sealFields, isSealed } from '../seal.mjs';
 import { validateQuestions, getContent } from '../content.mjs';
 import { publicQuestions, evalDisplay, orderItems } from '../logic.mjs';
 import { getMany, setNew } from '../store.mjs';
@@ -84,7 +85,10 @@ const turnsOf = async (S, tag) => (await getMany(S.store, (await S.store.list(`c
 const fault = (S, tag, now, rec) => S.store.set(`chaterr/${tag}/${now}-${randomBytes(2).toString('hex')}`, { at: now, ...rec });
 // user = the message as stored (masked). safety = the fixed crisis message was sent: the page then lets the participant
 // end at once, whatever the minimum number of messages.
-const publicTurn = (t, max) => ({ seq: t.seq, user: t.user, bot: t.bot, done: t.seq + 1 >= max, ...(t.source === 'safety' ? { safety: true } : {}) });
+// A turn sealed after the item was submitted (sealConversation) has no text the server can show; nothing reads one while the
+// conversation is open, so this only keeps a late request from handing a token to the page as if it were a message.
+const plainText = v => (isSealed(v) ? '' : v);
+const publicTurn = (t, max) => ({ seq: t.seq, user: plainText(t.user), bot: plainText(t.bot), done: t.seq + 1 >= max, ...(t.source === 'safety' ? { safety: true } : {}) });
 
 // Where the conversation stands, for a page that was reloaded part-way through, and which services are on.
 async function chatState(S, pid, body) {
@@ -156,7 +160,7 @@ async function chatVoice(S, pid, body, now) {
   if (!chat.speak) return { error: 'voice_off', status: 400 };
   const open = body.seq === 'open', seq = open ? 'open' : Number(body.seq);
   if (!open && !int(seq, 0, 999)) return { error: 'bad_turn', status: 400 };
-  const text = open ? chat.opening : (await S.store.get(`chats/${tag}/${pad(seq)}`))?.bot;
+  const text = open ? chat.opening : plainText((await S.store.get(`chats/${tag}/${pad(seq)}`))?.bot);
   if (!text) return { error: 'not_found', status: 404 };
   const key = `chattts/${tag}/${open ? 'open' : pad(seq)}`, existing = await S.store.get(key);
   if (existing) return { audio: existing.audio };
@@ -170,6 +174,21 @@ async function chatVoice(S, pid, body, now) {
   if (shared) await S.store.set(shared, rec);
   if (!(await setNew(S.store, key, rec))) return { audio: (await S.store.get(key)).audio };
   return { audio: rec.audio };
+}
+
+// When the study has a key, a finished conversation's text is sealed at rest: the participant's message, the transcript of a
+// spoken one, the chatbot's reply, and the transcripts of the recordings. It runs once the item is submitted (engine.mjs), not per
+// turn, because the server reads the earlier turns to write the next reply. Counts, timings and flags stay readable.
+const TURN_TEXT = ['user', 'heardText', 'bot'];
+async function sealConversation(S, tag, seal) {
+  for (const k of await S.store.list(`chats/${tag}/`)) {
+    const v = await S.store.get(k), out = sealFields(seal, v, TURN_TEXT);
+    if (out) await S.store.set(k, out);
+  }
+  for (const k of await S.store.list(`chatstt/${tag}/`)) {
+    const v = await S.store.get(k), out = sealFields(seal, v, ['text']);
+    if (out) await S.store.set(k, out);
+  }
 }
 
 // What the server knows about one conversation, attached to the item's record when it is submitted.
@@ -355,6 +374,10 @@ export default {
   saveTrialHook: async (S, p, plan, index, data) => {
     if (data && typeof data === 'object' && plan.chat) data.chatServer = await chatSummary(S, `${p.code}/s${plan.session}/t${index}`, plan.chat);
     return null;
+  },
+
+  sealAfterSave: async (S, p, plan, index, seal) => {
+    if (plan.chat && plan.trials[index] && plan.trials[index].itemId === 'chat') await sealConversation(S, `${p.code}/s${plan.session}/t${index}`, seal);
   },
 
   cleanTrialData(d, t, plan) {

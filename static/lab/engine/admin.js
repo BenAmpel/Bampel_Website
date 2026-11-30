@@ -52,8 +52,18 @@
     var read = data instanceof Blob ? data.text() : Promise.resolve(String(data));
     read.then(function (text) {
       if (text.search(LabSeal.RE) < 0) return saveRaw(data, name, type);
+      // A bonus upload file is only useful with the real participant IDs: it is never saved with encrypted ones in it.
+      var bonus = /prolific_bonus(_[0-9-]+)?\.csv$/i.test(name);
+      if (bonus && !LabSeal.loaded()) return err('The participant IDs in this file are encrypted, so nothing was saved. Load the study\'s key file under More → Encryption, then download the bonus file again.');
       if (!LabSeal.loaded()) { saveRaw(data, name, type); return err('This file has encrypted values (they start with "sealed:v1"). To open them, unlock More → Encryption with the study\'s key file and download again, or run node scripts/lab/seal.mjs open.'); }
       return LabSeal.openText(text, /\.jsonl?$/i.test(name) ? 'json' : 'csv').then(function (r) {
+        // A bonus file never holds a token: lines whose ID needs another key file (after a key change) are left out and counted.
+        if (bonus && r.other) {
+          var keep = r.text.split('\n').filter(function (l) { return l && l.search(LabSeal.RE) < 0; });
+          if (!keep.length) return err(r.other + ' participant ID' + (r.other === 1 ? ' is' : 's are') + ' encrypted with a different key, so nothing was saved. Load the key file that opens ' + (r.other === 1 ? 'it' : 'them') + ' and download the bonus file again.');
+          r = { text: keep.join('\n') + '\n', other: 0, left: r.other };
+          err(r.left + ' participant ID' + (r.left === 1 ? ' was' : 's were') + ' encrypted with a different key and ' + (r.left === 1 ? 'is' : 'are') + ' not in this file. Load the older key file and download again to get ' + (r.left === 1 ? 'it' : 'them') + '.');
+        }
         saveRaw(new Blob([r.text], { type: (data instanceof Blob && data.type) || type || 'text/plain' }), name, type);
         if (r.other) err(r.other + ' value' + (r.other === 1 ? ' was' : 's were') + ' encrypted with a different key and ' + (r.other === 1 ? 'was' : 'were') + ' left as is. Unlock with the older key file to open ' + (r.other === 1 ? 'it' : 'them') + '.');
       });
@@ -944,6 +954,7 @@
             checkbox('data-path="consent.recording.required" data-bool="1"', draft.consent.recording.required, 'Required to take part (if unticked, people who decline type instead of speaking)') +
             '<p class="muted">Recordings stay on the lab server, are listed under Recordings &amp; calls (managers and owners), and are never copied to the hourly backup. Delete them on the schedule your IRB approved.</p>' : '') : '') +
         '<h3 style="margin:20px 0 8px">Consent</h3>' + field('Minutes per session (write {minutes} in any text to insert it)', num('minutesPerSession', draft.minutesPerSession, 1, 180)) +
+        '<p class="muted">If the study uses the AI chatbot, voice or speech services, or media hosted by another company, the consent text should name those services and say what they receive.</p>' +
         field('Consent text (leave a blank line between paragraphs; email addresses become links)', '<textarea id="consenttext" rows="14">' + esc(draft.consent.paragraphs.join('\n\n')) + '</textarea>') +
         field('Agreement checkbox label', inp('consent.agreeLabel', draft.consent.agreeLabel)) +
         checkbox('data-path="consent.approved" data-bool="1"', draft.consent.approved, 'This is the IRB-approved consent text (removes the "draft" banner participants see)');
