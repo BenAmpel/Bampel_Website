@@ -18,6 +18,7 @@
 //   meta/pepper, content/*, admins/*, audit/*, selftest/*
 import { createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { setNew, update, getMany, inBatches, deleteKeys } from './store.mjs';
+import { getPepper } from './atrest.mjs';
 import { getContent, itemsFor, domainAllowed } from './content.mjs';
 import { resolve as resolveLogic, publicQuestions } from './logic.mjs';
 import { asrHealthy } from './asr.mjs';
@@ -49,8 +50,10 @@ const CODE_RE = /^[A-Z]{2}-[A-Z0-9]{4}-[A-Z0-9]{4}$/;
 
 // ---------- identity ----------
 // Students sign in with their email (no password; the first sign-in asks them to confirm it). The study
-// ID is a keyed hash of the email; the key ("pepper") lives in the study's store, so anyone with access
-// to the Netlify site can re-identify participants. The email is stored only under contact/{id}.
+// ID is a keyed hash of the email; the key ("pepper") lives in the study's store. Without LAB_DATA_KEY it is stored
+// readable, so anyone who can read the store (or a backup) can re-identify participants. With LAB_DATA_KEY set (atrest.mjs)
+// it is stored encrypted, so a copy of the store or a backup does not reveal it; whoever holds both the store and that key
+// still can. The email is stored only under contact/{id}.
 
 const EMAIL_RE = /^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/;
 export const PID_RE = /^P-[0-9a-f]{16}$/;
@@ -58,11 +61,6 @@ export function normalizeEmail(e) { return String(e || '').trim().toLowerCase();
 const hmac = (key, s) => createHmac('sha256', key).update(s).digest();
 export function pidFor(pepper, email) { return 'P-' + hmac(pepper, 'email|' + normalizeEmail(email)).toString('hex').slice(0, 16); }
 
-async function getPepper(store, create = false) {
-  let m = await store.get('meta/pepper');
-  if (!m && create) { await setNew(store, 'meta/pepper', { value: randomBytes(32).toString('hex'), createdAt: Date.now() }); m = await store.get('meta/pepper'); }
-  return m ? m.value : null;
-}
 async function issueToken(store, pid, now) {
   const pepper = await getPepper(store, true), exp = now + TOKEN_HOURS * 3600000;
   return `${pid}.${exp}.${hmac(pepper, `tok|${pid}|${exp}`).toString('base64url')}`;
