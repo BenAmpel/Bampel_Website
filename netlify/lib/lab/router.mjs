@@ -26,7 +26,8 @@ import { integrityReport } from './integrity.mjs';
 import { saveChecks, LANGUAGES } from './envcheck.mjs';
 import { saveDq } from './quality.mjs';
 import { buildBundle } from './bundle.mjs';
-import { sealInfo, setSealKey, setRequireBrowser, publicSeal } from './seal.mjs';
+import { failureCount, recordFailure, clientIp } from './limits.mjs';
+import { sealInfo, checkPublicKey, setSealKey, setRequireBrowser, publicSeal } from './seal.mjs';
 
 // Arm names by id, so admin pages can show "Practice with feedback (arm3)" instead of the bare id.
 const armLabels = c => Object.fromEntries((Array.isArray(c?.design?.conditions) ? c.design.conditions : []).filter(x => x && typeof x.id === 'string' && typeof x.label === 'string' && x.label.trim()).map(x => [x.id, x.label.trim()]));
@@ -38,6 +39,11 @@ const redactedEnrollment = en => !en ? en : { ...en, ...(en.passcode ? { passcod
   ...(en.panel ? { panel: { ...en.panel, ...Object.fromEntries(['completionCode', 'screenOutCode', 'returnCode'].filter(k => en.panel[k]).map(k => [k, ''])) } } : {}) };
 const csv = (text, name) => new Response(text, { headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="${name}"`, 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
 const reply = r => r && r.error ? json(r, r.status || 400) : json(r);
+// Wrong owner keys are counted per address (hashed) in the registry store; a request with no key header is never counted.
+const KEY_WINDOW_MS = 15 * 60000, KEY_FAIL_LIMIT = 20;
+const keyAttemptsOver = (registry, req, now) => (req.headers.get('x-admin-key') ? failureCount(registry, 'adminkey-try/', clientIp(req), now, KEY_WINDOW_MS).then(n => n >= KEY_FAIL_LIMIT) : false);
+const noteKeyFailure = (registry, req, now) => (req.headers.get('x-admin-key') ? recordFailure(registry, 'adminkey-try/', clientIp(req), now, KEY_WINDOW_MS) : null);
+const TOO_MANY = () => json({ error: 'too_many_tries', hint: 'Too many wrong keys from this address. Wait 15 minutes and try again.' }, 429);
 const MAX_BODY = 4_000_000;
 const MAX_IMPORT_BODY = 8_000_000;   // a survey file as JSON text (an .xlsx is base64); Netlify itself caps a request near 6 MB
 
@@ -84,7 +90,7 @@ export async function handle(req, { getStore, env, now }) {
     const fm = route.match(/^file\/(f-[0-9a-f]{12}\.[a-z0-9]{2,4})$/);
     if (fm && (req.method === 'GET' || req.method === 'HEAD')) return await serveFile(S.store, fm[1], req);
     if (route === 'login') { const pass = body.passcode != null ? { passcode: String(body.passcode) } : {};
-      return reply(await E.login(S, body.email != null ? { email: body.email, confirm: body.confirm === true, ...pass } : body.panelId != null ? { panelId: body.panelId, panelMeta: { study: body.panelStudy, session: body.panelSession }, ...pass } : body.code != null ? { code: body.code, ...pass } : pass)); }
+      return reply(await E.login(S, body.email != null ? { email: body.email, confirm: body.confirm === true, ...pass } : body.panelId != null ? { panelId: body.panelId, panelMeta: { study: body.panelStudy, session: body.panelSession }, ...pass } : body.code != null ? { code: body.code, ...pass } : pass, clock(), { ip: clientIp(req) })); }
     if (['resume', 'consent', 'session', 'view', 'trial', 'survey', 'handoff', 'withdraw', 'checks', 'dq'].includes(route)) {
       const pid = await E.verifyToken(S, body.token);
       if (!pid) return json({ error: 'expired' }, 401);
@@ -126,8 +132,9 @@ export async function handle(req, { getStore, env, now }) {
       let session = null;
       if (bearer) { session = await acc.sessionAccount(registry, bearer, clock()); if (!session) return json({ error: 'session_expired', hint: 'Your sign-in expired. Sign in again.' }, 401); }
       else if (!ownerKey) return json({ error: 'admin_disabled', hint: 'Set LAB_ADMIN_KEY (16+ characters) in Netlify environment variables.' }, 503);
+      if (!session && await keyAttemptsOver(registry, req, clock())) return TOO_MANY();
       const who = await admin.authAdmin(S.store, req.headers.get('x-admin-key'), ownerKey, clock(), { account: session && session.account, studyId: study.id });
-      if (!who) return json({ error: 'forbidden' }, 403);
+      if (!who) { if (!session) await noteKeyFailure(registry, req, clock()); return json({ error: 'forbidden' }, 403); }
       const action = route.slice(6), typeRoute = type.adminRoutes && Object.hasOwn(type.adminRoutes, action) ? type.adminRoutes[action] : null, need = NEED[action] || (typeRoute && typeRoute.need);
       if (!need) return json({ error: 'not_found' }, 404);
       if (!admin.can(who.role, need)) return json({ error: 'not_allowed', need }, 403);
@@ -188,7 +195,10 @@ export async function handle(req, { getStore, env, now }) {
           _conditions: type.conditionsOf(c), _surveyRules: type.surveyRules || [], _questionTypes: content.QUESTION_TYPES, _panelPresets: recruit.presetList(), _languages: LANGUAGES });
         case 'content-history': return json(await content.contentHistory(S.store));
         case 'team': return json(await admin.listMembers(S.store));
-        case 'seal': return json(await sealInfo(S.store));
+        case 'seal': {
+          const info = await sealInfo(S.store), ok = await S.store.get('meta/unsealed-ok');
+          return json({ ...info, unsealedOk: !!ok, ...(info.enabled || ok ? {} : { live: !!(await E.hasRealSignup(S)) }) });   // live: only asked when it matters
+        }
         case 'members': return json(await acc.studyTeam(registry, study.id));   // researcher accounts with a role here
         case 'activity': return json(await admin.auditLog(S.store));
         case 'backup-status': return json(await backup.backupStatus(backupStore()));
@@ -297,6 +307,17 @@ export async function handle(req, { getStore, env, now }) {
           return reply(r);
         }
         case 'seal-set': {   // body.publicKey: base64url X25519 key, or null to stop sealing new values; or body.requireBrowser alone
+          if (body.publicKey === undefined && typeof body.allowUnsealed === 'boolean') {   // owner's choice to run without a key
+            if (body.allowUnsealed === true) {
+              if (body.confirm !== 'NO KEY') return json({ error: 'confirm_required', hint: 'Type NO KEY to run this study without an encryption key.' }, 400);
+              await S.store.set('meta/unsealed-ok', { reason: 'owner', by: who.name, at: clock() });
+              await admin.audit(S.store, who, 'seal.unsealed_ok', 'study allowed to take sign-ups without an encryption key', clock());
+            } else {
+              await S.store.delete('meta/unsealed-ok');
+              await admin.audit(S.store, who, 'seal.unsealed_ok', 'permission to run without an encryption key removed', clock());
+            }
+            return json({ ok: true, unsealedOk: body.allowUnsealed });
+          }
           if (body.publicKey === undefined && typeof body.requireBrowser === 'boolean') {
             const r = await setRequireBrowser(S.store, body.requireBrowser);
             if (r.ok) await admin.audit(S.store, who, 'seal.require_browser', r.requireBrowser ? 'free text and link data accepted only when sealed in the participant\'s browser' : 'the server may seal what a browser could not', clock());
@@ -310,8 +331,18 @@ export async function handle(req, { getStore, env, now }) {
             recordingOn = !!(rec && rec.enabled && (await sealInfo(S.store)).enabled);
             if (recordingOn && body.confirm !== 'REMOVE') return json({ error: 'recording_on', hint: 'This study records voices. Without a key, new recordings are refused. Type REMOVE to turn sealing off anyway.' }, 409);
           }
+          // Replacing a study's key with a different one needs the owner to confirm: data sealed from then on needs the new private key.
+          const before = await sealInfo(S.store);
+          if (body.publicKey != null && before.enabled) {
+            const nk = checkPublicKey(String(body.publicKey));
+            if (nk && nk.kid !== before.kid && body.confirm !== 'REPLACE') return json({ error: 'replace_key', hint: 'This study already seals with another key. Data sealed from now on needs the new private key. Type REPLACE to continue.' }, 409);
+          }
           const r = await setSealKey(S.store, body.publicKey == null ? null : String(body.publicKey), who, clock());
-          if (r.ok) await admin.audit(S.store, who, 'seal.set', r.enabled ? `sealing new values with key ${r.kid}` : recordingOn ? 'sealing turned off while recording is on (confirmed); new recordings are refused' : 'sealing turned off', clock());
+          if (r.ok && (r.enabled ? r.kid !== before.kid : before.enabled)) {
+            const what = r.enabled ? (before.enabled ? `sealing key replaced: ${before.kid} to ${r.kid}` : `sealing turned on with key ${r.kid}`) : recordingOn ? 'sealing turned off while recording is on (confirmed); new recordings are refused' : 'sealing turned off';
+            await admin.audit(S.store, who, 'seal.set', what, clock());
+            await admin.audit(registry, who, 'seal.set', `${study.id}: ${what}`, clock());
+          }
           return reply(r);
         }
         case 'team-remove': return reply(await admin.removeMember(S.store, body.id, who));
@@ -361,7 +392,9 @@ async function labRoute(route, req, body, { registry, getStore, ownerKey, clock 
     who = { id: 'account', name: a.name, role: a.labOwner ? 'owner' : 'researcher', accountId: a.id, canCreate: a.canCreate === true };
   } else {
     if (!ownerKey) return json({ error: 'admin_disabled', hint: 'Set LAB_ADMIN_KEY (16+ characters) in Netlify environment variables.' }, 503);
+    if (await keyAttemptsOver(registry, req, now)) return TOO_MANY();
     who = await admin.authAdmin(registry, key, ownerKey, now);
+    if (!who) await noteKeyFailure(registry, req, now);
     if (!who || who.role !== 'owner') return json({ error: 'forbidden' }, 403);
   }
   const isOwner = who.role === 'owner', post = req.method === 'POST';

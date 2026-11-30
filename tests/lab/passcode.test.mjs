@@ -5,6 +5,7 @@ import * as E from '../../netlify/lib/lab/engine.mjs';
 import { exportDesign } from '../../netlify/lib/lab/studyfile.mjs';
 import assert from 'node:assert/strict';
 import { memStore } from './memstore.mjs';
+import { allowUnsealed, allowUnsealedHttp } from './seal-helpers.mjs';
 
 const store = memStore({ latency: 0, name: 'passcode-test' });
 let now = Date.UTC(2026, 10, 23, 15);
@@ -19,6 +20,7 @@ assert(content.validateContent(c).some(e => /access code/.test(e)), 'spaces and 
 c.enrollment.passcode = 'Demo-7';
 assert.deepEqual(content.validateContent(c), [], 'a short word with a hyphen is accepted');
 await content.saveContent(store, c, 't', 0, now);
+await allowUnsealed(store);
 const pub = content.publicContent(await content.getContent(store));
 assert.equal(pub.passcode, true); assert(!JSON.stringify(pub).includes('Demo-7'), 'code sent to the browser');
 
@@ -43,7 +45,7 @@ console.log('email, participant-code and empty sign-ins need the code; preview l
 assert.equal((await exportDesign(S(store), { now })).content.enrollment.passcode, '');
 assert.equal((await exportDesign(S(store), { redact: false, now })).content.enrollment.passcode, 'Demo-7');
 
-// Wrong guesses: capped for the whole study per window, then the right code is refused too until the window passes.
+// Wrong guesses: capped per address per window, then the right code is refused too from that address until the window passes.
 const before = (await store.list('passcode-try/')).length; assert.equal(before, 0, 'sign-ins that sent no password are refused but not counted');
 assert.equal((await core.login(store, { code: pa, passcode: 'nope' }, now)).error, 'passcode');
 assert.equal((await store.list('passcode-try/')).length, 1, 'a wrong password is counted');

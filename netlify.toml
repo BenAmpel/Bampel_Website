@@ -254,6 +254,7 @@
     Permissions-Policy = "accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(self), payment=(), usb=(), autoplay=(self), fullscreen=(self)"
     X-Robots-Tag = "noindex"
     Referrer-Policy = "same-origin"
+    Cache-Control = "no-store"
 
 [[headers]]
   for = "/lab/admin/*"

@@ -52,8 +52,18 @@
     var read = data instanceof Blob ? data.text() : Promise.resolve(String(data));
     read.then(function (text) {
       if (text.search(LabSeal.RE) < 0) return saveRaw(data, name, type);
+      // A bonus upload file is only useful with the real participant IDs: it is never saved with encrypted ones in it.
+      var bonus = /prolific_bonus(_[0-9-]+)?\.csv$/i.test(name);
+      if (bonus && !LabSeal.loaded()) return err('The participant IDs in this file are encrypted, so nothing was saved. Load the study\'s key file under More → Encryption, then download the bonus file again.');
       if (!LabSeal.loaded()) { saveRaw(data, name, type); return err('This file has encrypted values (they start with "sealed:v1"). To open them, unlock More → Encryption with the study\'s key file and download again, or run node scripts/lab/seal.mjs open.'); }
       return LabSeal.openText(text, /\.jsonl?$/i.test(name) ? 'json' : 'csv').then(function (r) {
+        // A bonus file never holds a token: lines whose ID needs another key file (after a key change) are left out and counted.
+        if (bonus && r.other) {
+          var keep = r.text.split('\n').filter(function (l) { return l && l.search(LabSeal.RE) < 0; });
+          if (!keep.length) return err(r.other + ' participant ID' + (r.other === 1 ? ' is' : 's are') + ' encrypted with a different key, so nothing was saved. Load the key file that opens ' + (r.other === 1 ? 'it' : 'them') + ' and download the bonus file again.');
+          r = { text: keep.join('\n') + '\n', other: 0, left: r.other };
+          err(r.left + ' participant ID' + (r.left === 1 ? ' was' : 's were') + ' encrypted with a different key and ' + (r.left === 1 ? 'is' : 'are') + ' not in this file. Load the older key file and download again to get ' + (r.left === 1 ? 'it' : 'them') + '.');
+        }
         saveRaw(new Blob([r.text], { type: (data instanceof Blob && data.type) || type || 'text/plain' }), name, type);
         if (r.other) err(r.other + ' value' + (r.other === 1 ? ' was' : 's were') + ' encrypted with a different key and ' + (r.other === 1 ? 'was' : 'were') + ' left as is. Unlock with the older key file to open ' + (r.other === 1 ? 'it' : 'them') + '.');
       });
@@ -944,6 +954,7 @@
             checkbox('data-path="consent.recording.required" data-bool="1"', draft.consent.recording.required, 'Required to take part (if unticked, people who decline type instead of speaking)') +
             '<p class="muted">Recordings stay on the lab server, are listed under Recordings &amp; calls (managers and owners), and are never copied to the hourly backup. Delete them on the schedule your IRB approved.</p>' : '') : '') +
         '<h3 style="margin:20px 0 8px">Consent</h3>' + field('Minutes per session (write {minutes} in any text to insert it)', num('minutesPerSession', draft.minutesPerSession, 1, 180)) +
+        '<p class="muted">If the study uses the AI chatbot, voice or speech services, or media hosted by another company, the consent text should name those services and say what they receive.</p>' +
         field('Consent text (leave a blank line between paragraphs; email addresses become links)', '<textarea id="consenttext" rows="14">' + esc(draft.consent.paragraphs.join('\n\n')) + '</textarea>') +
         field('Agreement checkbox label', inp('consent.agreeLabel', draft.consent.agreeLabel)) +
         checkbox('data-path="consent.approved" data-bool="1"', draft.consent.approved, 'This is the IRB-approved consent text (removes the "draft" banner participants see)');
@@ -1178,11 +1189,20 @@
       $('sealstatus').innerHTML = s.enabled
         ? '<p><strong>On.</strong> New values are encrypted with key <code>' + esc(s.kid) + '</code>, set ' + esc(fmt(s.setAt)) + ' by ' + esc(s.setBy || '') + '.</p>'
         : '<div class="warn">Off. Emails, panel IDs and free-text answers are stored in readable form. An owner can turn encryption on below.</div>';
+      if (!s.enabled && !s.unsealedOk && !s.live) $('sealstatus').innerHTML += '<div class="warn">New participants cannot sign up until you add an encryption key or choose to run without one.</div>' + (can('owner') ? '<p><button type="button" class="secondary small" id="sealnokey">Run without a key</button></p>' : '');
+      if (!s.enabled && s.unsealedOk && can('owner')) $('sealstatus').innerHTML += '<p class="muted">This study may take sign-ups without a key. <button type="button" class="secondary small" id="sealnokeyoff">Require a key again</button></p>';
       if (prev.length) $('sealstatus').innerHTML += '<p class="muted">Older keys (values saved while they were in use need their file): ' + prev.map(function (k) { return '<code>' + esc(k) + '</code>'; }).join(', ') + '</p>';
       $('sealoff').hidden = !s.enabled;
       $('sealbrowser').hidden = !s.enabled; $('sealreq').checked = !!s.requireBrowser;
     }).catch(function (e) { err(e.message); });
   }
+  $('sealstatus').addEventListener('click', function (e) {
+    var id = e.target && e.target.id;
+    if (id === 'sealnokey') {
+      if (prompt('Participants\' emails, panel IDs and free-text answers will be stored in readable form. Type NO KEY to run this study without a key.') !== 'NO KEY') return;
+      postJSON('seal-set', { allowUnsealed: true, confirm: 'NO KEY' }).then(loadSeal).catch(function (x) { err(x.message); });
+    } else if (id === 'sealnokeyoff') postJSON('seal-set', { allowUnsealed: false }).then(loadSeal).catch(function (x) { err(x.message); });
+  });
   $('sealreq').addEventListener('change', function () {
     var on = this.checked; err();
     if (on && !confirm('Refuse answers from browsers that cannot encrypt? Participants on older browsers will be asked to switch browsers before they start.')) { this.checked = false; return; }
@@ -1222,18 +1242,26 @@
     }).catch(function (e) { err(e.message); });
   });
   var pendingPub = null;
+  // Setting a key on a study that already has another one asks the owner to type REPLACE first (the server answers 409 replace_key).
+  function setSealKeyConfirmed(pub) {
+    return postJSON('seal-set', { publicKey: pub }).catch(function (e) {
+      if (e.code !== 'replace_key') throw e;
+      if (prompt('This study already seals with another key. Data sealed from now on needs the new private key. Type REPLACE to continue.') !== 'REPLACE') return null;
+      return postJSON('seal-set', { publicKey: pub, confirm: 'REPLACE' });
+    });
+  }
   $('sealcheck').addEventListener('change', function () {
     err(); var input = this;
     readKeyFile(input).then(loadKeyText).then(function (k) {
       if (!pendingKid || k.kid !== pendingKid) throw new Error('That is not the key file just made (' + (pendingKid || 'none') + '). Choose the file that was downloaded.');
-      return postJSON('seal-set', { publicKey: pendingPub });
+      return setSealKeyConfirmed(pendingPub);
     }).then(function () { pendingKid = pendingPub = null; $('sealconfirm').hidden = true; loadSeal(); }).catch(function (e) { err(e.message); });
   });
   $('sealpubform').addEventListener('submit', function (e) {
     e.preventDefault(); err();
     var pub = $('sealpub').value.trim(); if (!pub) return err('Paste the public key.');
     if (!confirm('Encrypt new values with this key? Make sure you hold its private key file.')) return;
-    postJSON('seal-set', { publicKey: pub }).then(function () { $('sealpub').value = ''; loadSeal(); }).catch(function (e) { err(e.message); });
+    setSealKeyConfirmed(pub).then(function () { $('sealpub').value = ''; loadSeal(); }).catch(function (e) { err(e.message); });
   });
   $('sealoff').addEventListener('click', function () {
     if (!confirm('Stop encrypting? New emails, panel IDs and free-text answers will be stored in readable form. Values already encrypted stay encrypted.')) return;

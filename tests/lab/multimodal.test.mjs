@@ -11,6 +11,7 @@ import { TEMPLATES, templateList } from '../../netlify/lib/lab/templates.mjs';
 import { typeFor } from '../../netlify/lib/lab/registry.mjs';
 import * as content from '../../netlify/lib/lab/content.mjs';
 import * as Seal from '../../netlify/lib/lab/seal.mjs';
+import { allowUnsealed, allowUnsealedHttp } from './seal-helpers.mjs';
 
 // ---------- mouse-tracking measures ----------
 {
@@ -254,7 +255,8 @@ assert.equal(row.call_intent, callItem.call.caller === 'Harborview Bank' ? 'atta
 assert.equal(row.decision, 'suspicious'); assert.equal(row.decision_changes, 1); assert.equal(row.a_confidence, '70');
 assert.equal(rows.find(x => x.trial_index === c2).call_outcome, 'declined');
 r = await call(P + 'admin/calls.csv', { key: OWNER });
-assert.equal(r.status, 200); assert(r.text.includes('[number]'), 'transcripts are stored redacted'); assert(!r.text.includes('4417'));
+assert.equal(r.status, 200); assert(Seal.SEAL_RE.test(r.text) && !r.text.includes('[number]'), 'with a study key, call text is sealed at rest'); Seal.SEAL_RE.lastIndex = 0;
+{ const opened = Seal.unsealText(r.text, keys.privateKey); assert(opened.opened > 0 && opened.text.includes('[number]'), 'transcripts are stored redacted'); assert(!opened.text.includes('4417')); }
 assert(r.text.split('\n')[0].startsWith('code,session,trial_index,turn'));
 // recordings: list, download (managers and up), delete (owner)
 r = await call(P + 'admin/recordings', { key: OWNER }); assert.equal(r.json.length, 1); assert.equal(r.json[0].kind, 'call');
@@ -280,7 +282,8 @@ assert.equal((await call(P + 'admin/recording?key=contact/x', { key: OWNER })).j
   assert.equal(Seal.openBytes(Buffer.from(got.data, 'base64'), keys.privateKey, got.aad).toString(), 'OggS a browser recording');
   // the key it replaced is accepted for 24 hours; with browser sealing required, readable uploads are refused
   const k2 = Seal.generateKeys('calls-pilot');
-  assert((await call(P + 'admin/seal-set', { key: OWNER, body: { publicKey: k2.publicKey } })).json.ok);
+  assert.equal((await call(P + 'admin/seal-set', { key: OWNER, body: { publicKey: k2.publicKey } })).json.error, 'replace_key');
+  assert((await call(P + 'admin/seal-set', { key: OWNER, body: { publicKey: k2.publicKey, confirm: 'REPLACE' } })).json.ok);
   assert((await call(P + 'admin/seal-set', { key: OWNER, body: { requireBrowser: true } })).json.ok);
   const voiceUp = body => call(P + 'media/upload', { body: { token: tok, session: 1, index: c3, kind: 'voice', mime: 'audio/ogg', ...body } });
   assert.equal((await voiceUp({ data: audio })).json.error, 'seal_required');
@@ -328,6 +331,7 @@ console.log('deleting a participant removes their call logs and recordings');
 // the five-arm template: preview a chosen arm, Prolific sign-in, mouse tracking
 r = await call('/api/lab/_lab/create', { key: OWNER, body: { id: 'vishing-isr', name: 'Vishing training', template: 'vishing-training' } }); assert(r.json.ok, r.text);
 const V = '/api/lab/vishing-isr/';
+await allowUnsealedHttp(call, V + 'admin/', OWNER);
 r = await call(V + 'admin/preview', { key: OWNER, body: { condition: 'a3' } }); assert.equal(r.json.condition, 'a3');
 assert.equal((await call(V + 'admin/preview', { key: OWNER, body: { condition: 'zz' } })).json.error, 'bad_condition');
 const t3 = (await call(V + 'login', { body: { code: r.json.code } })).json.token;

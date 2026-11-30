@@ -18,6 +18,7 @@
 //   meta/pepper, content/*, admins/*, audit/*, selftest/*
 import { createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { setNew, update, getMany, inBatches, deleteKeys } from './store.mjs';
+import { getPepper } from './atrest.mjs';
 import { getContent, itemsFor, domainAllowed } from './content.mjs';
 import { resolve as resolveLogic, publicQuestions } from './logic.mjs';
 import { asrHealthy } from './asr.mjs';
@@ -28,7 +29,8 @@ import { quotaState } from './quota.mjs';
 import { cleanFullscreen } from './envcheck.mjs';
 import { chooseRow, applyRow, markerKey, latinColumns } from './latin.mjs';
 import { EXTRA_TYPES, cleanExtra } from './questiontypes.mjs';
-import { sealerFor, sensitiveEmbedded, isSealed } from './seal.mjs';
+import { failureCount, recordFailure } from './limits.mjs';
+import { sealerFor, sensitiveEmbedded, isSealed, sealInfo } from './seal.mjs';
 
 export const TOKEN_HOURS = 12;
 const DEFAULT_GAP = 6;
@@ -48,8 +50,10 @@ const CODE_RE = /^[A-Z]{2}-[A-Z0-9]{4}-[A-Z0-9]{4}$/;
 
 // ---------- identity ----------
 // Students sign in with their email (no password; the first sign-in asks them to confirm it). The study
-// ID is a keyed hash of the email; the key ("pepper") lives in the study's store, so anyone with access
-// to the Netlify site can re-identify participants. The email is stored only under contact/{id}.
+// ID is a keyed hash of the email; the key ("pepper") lives in the study's store. Without LAB_DATA_KEY it is stored
+// readable, so anyone who can read the store (or a backup) can re-identify participants. With LAB_DATA_KEY set (atrest.mjs)
+// it is stored encrypted, so a copy of the store or a backup does not reveal it; whoever holds both the store and that key
+// still can. The email is stored only under contact/{id}.
 
 const EMAIL_RE = /^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/;
 export const PID_RE = /^P-[0-9a-f]{16}$/;
@@ -57,11 +61,6 @@ export function normalizeEmail(e) { return String(e || '').trim().toLowerCase();
 const hmac = (key, s) => createHmac('sha256', key).update(s).digest();
 export function pidFor(pepper, email) { return 'P-' + hmac(pepper, 'email|' + normalizeEmail(email)).toString('hex').slice(0, 16); }
 
-async function getPepper(store, create = false) {
-  let m = await store.get('meta/pepper');
-  if (!m && create) { await setNew(store, 'meta/pepper', { value: randomBytes(32).toString('hex'), createdAt: Date.now() }); m = await store.get('meta/pepper'); }
-  return m ? m.value : null;
-}
 async function issueToken(store, pid, now) {
   const pepper = await getPepper(store, true), exp = now + TOKEN_HOURS * 3600000;
   return `${pid}.${exp}.${hmac(pepper, `tok|${pid}|${exp}`).toString('base64url')}`;
@@ -238,30 +237,33 @@ export function accessCodeMatches(sent, want) {
   const x = codeNorm(sent), y = codeNorm(want);
   return timingSafeEqual(pad(x), pad(y)) && x.length === y.length && y.length > 0;
 }
-async function accessGateCheck(store, sent, want, now) {
-  const since = now - PASSCODE_WINDOW_MS, keys = await store.list('passcode-try/');
-  const recent = keys.filter(k => Number(k.slice(13).split('-')[0]) >= since);
-  await Promise.all(keys.filter(k => !recent.includes(k)).map(k => store.delete(k)));   // old failures
-  if (recent.length >= PASSCODE_FAIL_LIMIT) return { error: 'too_many_tries', status: 429 };
+async function accessGateCheck(store, sent, want, now, ip) {
+  if ((await failureCount(store, 'passcode-try/', ip, now, PASSCODE_WINDOW_MS)) >= PASSCODE_FAIL_LIMIT) return { error: 'too_many_tries', status: 429 };
   if (accessCodeMatches(sent, want)) return null;
   // Only a real guess counts toward the cap: a link that signs in on its own without the password (a code in the
-  // URL) is refused but must not lock everyone else out.
+  // URL) is refused but must not count against the address.
   if (!codeNorm(sent)) return { error: 'passcode', status: 401 };
-  await store.set(`passcode-try/${now}-${randomBytes(4).toString('hex')}`, { at: now });
+  await recordFailure(store, 'passcode-try/', ip, now, PASSCODE_WINDOW_MS);
   return { error: 'passcode', status: 401 };
 }
 
-export async function login(S, creds = {}, now = Date.now()) {
+// Participant codes: wrong codes are counted per address (failures only), generously, because a classroom shares one address.
+export const CODE_WINDOW_MS = 15 * 60000;
+export const CODE_FAIL_LIMIT = 30;
+
+export async function login(S, creds = {}, now = Date.now(), opts = {}) {
+  const ip = opts.ip || '';
   const store = S.store;
   const gate = (await getContent(store, S.type)).enrollment.passcode;
   // Preview and self-test links (test participants made by the research team) skip the access code.
-  if (gate && creds.code != null) { const t = await loadParticipant(S, creds.code); if (!(t && t.test)) { const bad = await accessGateCheck(store, creds.passcode, gate, now); if (bad) return bad; } }
-  else if (gate) { const bad = await accessGateCheck(store, creds.passcode, gate, now); if (bad) return bad; }
+  if (gate && creds.code != null) { const t = await loadParticipant(S, creds.code); if (!(t && t.test)) { const bad = await accessGateCheck(store, creds.passcode, gate, now, ip); if (bad) return bad; } }
+  else if (gate) { const bad = await accessGateCheck(store, creds.passcode, gate, now, ip); if (bad) return bad; }
   let p;
   if (gate && creds.email == null && creds.panelId == null && creds.code == null) {
     // The access code alone: a new anonymous participant (the browser keeps the sign-in, so a reload goes on).
     const c0 = await getContent(store, S.type), en = c0.enrollment;
     if (notOpen(S, c0)) return NOT_OPEN;
+    { const g = await sealGate(S, now); if (g) return g; }
     [p] = (await createParticipants(S, 1, { gapDays: en.gapDays, label: 'access-code', selfSignup: true }, now)).created;
     p = await loadParticipant(S, p.code);
   } else if (creds.email != null) {
@@ -275,6 +277,7 @@ export async function login(S, creds = {}, now = Date.now()) {
     if (!p) {
       if (!canSignUp) return notEnrolled;
       if (notOpen(S, c0)) return NOT_OPEN;
+      { const g = await sealGate(S, now); if (g) return g; }
       if (!creds.confirm) return { error: 'confirm_new', status: 401, email };
       [p] = await enroll(S, [pid], { gapDays: en.gapDays, label: en.label || null, selfSignup: true }, now, Math.random);
     }
@@ -290,14 +293,16 @@ export async function login(S, creds = {}, now = Date.now()) {
     const pepper = await getPepper(store, true), pid = 'P-' + hmac(pepper, 'panel|' + id).toString('hex').slice(0, 16);
     p = await store.get(pKey(pid));
     if (!p && notOpen(S, c0)) return NOT_OPEN;
+    if (!p) { const g = await sealGate(S, now); if (g) return g; }
     if (!p) [p] = await enroll(S, [pid], { gapDays: en.gapDays, label: panel.label || 'panel', selfSignup: true }, now, Math.random);
     // keepId: false (a study whose consent promises the panel ID is stored only hashed) skips the raw copy; the
     // record is still found again from the same ID, but bonus lists and {pid} completion links cannot name it.
     if (panel.keepId !== false) { const seal = await sealerFor(S); await setNew(store, contactKey(p.code), { panelId: seal ? seal(id) : id, firstSeenAt: now }); }
     await recordPanelMeta(S, p.code, creds.panelMeta, now);   // the panel's study and session IDs (not identifying)
   } else {
+    if ((await failureCount(store, 'code-try/', ip, now, CODE_WINDOW_MS)) >= CODE_FAIL_LIMIT) return { error: 'too_many_tries', status: 429 };
     p = await loadParticipant(S, creds.code);
-    if (!p || PID_RE.test(p.code)) return { error: 'invalid_code', status: 401 };
+    if (!p || PID_RE.test(p.code)) { await recordFailure(store, 'code-try/', ip, now, CODE_WINDOW_MS); return { error: 'invalid_code', status: 401 }; }
   }
   const u = await update(store, pKey(p.code), d => { d.lastSeenAt = now; });   // informational
   const rec = u.value || p;
@@ -416,7 +421,7 @@ export async function saveTrial(S, code, session, index, data, now = Date.now())
   if (!p) return { error: 'invalid_code', status: 401 };
   const kind = index === 'practice' ? 'practice' : 'trial';
   const key = kind === 'trial' ? `data/${p.code}/s${session}/t${index}` : `data/${p.code}/s${session}/practice`;
-  if (await store.get(key)) return { ok: true, repeat: true };   // re-sends never overwrite the first answer
+  if (await store.get(key)) { await sealAfterSave(S, p, session, index); return { ok: true, repeat: true }; }   // re-sends never overwrite the first answer
   const c = await getContent(store, S.type), prog = await progressOf(S, p);
   const st = status(p, now, totalFor(S, p, c, prog), prog.completed);
   const plan = await getPlan(S, p, session);
@@ -444,13 +449,25 @@ export async function saveTrial(S, code, session, index, data, now = Date.now())
     // edits never change this record.
     const rec = { code: p.code, condition: p.condition, session, index, ...S.type.recordFields(t, plan), contentVersion: plan.contentVersion, receivedAt: now, data: clean,
       ...(plan.order?.questions ? { shown: plan.order.questions } : {}), ...(plan.latin ? { latin: plan.latin } : {}) };
-    if (!(await setNew(store, key, rec))) return { ok: true, repeat: true };
+    if (!(await setNew(store, key, rec))) { await sealAfterSave(S, p, session, index); return { ok: true, repeat: true }; }
     if (raw.length) await store.set(`raw/${p.code}/s${session}/t${index}`, { code: p.code, session, index, events: raw });
     // A gate item (for example an equipment check) can end the study for this participant.
     const why = S.type.screenOutReason ? S.type.screenOutReason(rec, t) : null;
-    if (why) { await screenOut(S, p.code, why, now); return { ok: true, screenedOut: true }; }
-  } else if (!(await setNew(store, key, { code: p.code, session, contentVersion: plan.contentVersion, receivedAt: now, data: clean }))) return { ok: true, repeat: true };
+    if (why) { await sealAfterSave(S, p, session, index); await screenOut(S, p.code, why, now); return { ok: true, screenedOut: true }; }
+  } else if (!(await setNew(store, key, { code: p.code, session, contentVersion: plan.contentVersion, receivedAt: now, data: clean }))) { await sealAfterSave(S, p, session, index); return { ok: true, repeat: true }; }
+  await sealAfterSave(S, p, session, index);
   return { ok: true };
+}
+
+// A type that keeps readable working records while an item runs (a conversation's turns, which the server needs for the next
+// reply) seals them here, once the item's answer is stored. Without a study key nothing changes. Safe to run again: a repeated
+// save runs it too, so a failure part-way is finished by the retry, and values that are already sealed stay as they are.
+async function sealAfterSave(S, p, session, index) {
+  if (!S.type.sealAfterSave) return;
+  const seal = await sealerFor(S);
+  if (!seal) return;
+  const plan = await getPlan(S, p, session);
+  if (plan) await S.type.sealAfterSave(S, p, plan, index, seal);
 }
 
 // The raw event log is stored when it fits (20,000 events, about 3 MB). A longer log keeps every event except
@@ -498,6 +515,16 @@ export async function saveSurvey(S, code, session, kind, data, now = Date.now())
 // A builder study whose consent is not marked IRB-approved takes no new self sign-ups: the first real one would lock its
 // structure (lockStructure), and the draft consent banner already says not to enroll. Previews and staff-made codes still work.
 const NOT_OPEN = { error: 'not_open', status: 403 };
+// A study does not start taking real sign-ups without a sealing key unless its owner chose that (meta/unsealed-ok).
+// A study that already has a real sign-up is let through (and marked, so the scan runs at most once). Applies to every
+// study, built-in ones included: they use the same per-study key and owner override. Only new self-sign-ups come here;
+// test participants and people signing in again never do.
+async function sealGate(S, now) {
+  if ((await sealInfo(S.store)).enabled) return null;
+  if (await S.store.get('meta/unsealed-ok')) return null;
+  if (await hasRealSignup(S)) { await S.store.set('meta/unsealed-ok', { reason: 'existing', at: now }); return null; }
+  return { error: 'not_ready', status: 503, hint: 'This study is not open yet. Please try again later.' };
+}
 const notOpen = (S, c) => !!(S.type.structureOf && c.builder && !(c.consent && c.consent.approved));
 // Conditions are assigned by minimization: the condition with the fewest participants so far (ties at
 // random), counted from write-once marker keys. Test participants are counted separately.

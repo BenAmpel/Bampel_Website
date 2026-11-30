@@ -144,7 +144,7 @@ const ok2 = (r, status) => { if (status) { assert.equal(r.status, status); retur
 const editable = c => { for (const k of Object.keys(c)) if (k[0] === '_') delete c[k]; return c; };
 assert((await call('/api/lab/_lab/create', { key: OWNER, body: { id: 'seal-test', name: 'Seal test', template: 'survey' } })).json.ok);
 const P = '/api/lab/seal-test/', A = P + 'admin/';
-assert.deepEqual((await call(A + 'seal', { key: OWNER })).json, { enabled: false, previous: [] });
+assert.deepEqual((await call(A + 'seal', { key: OWNER })).json, { enabled: false, previous: [], unsealedOk: false, live: false });
 const viewerKey = (await call(A + 'team-add', { key: OWNER, body: { name: 'V', role: 'viewer' } })).json.key;
 assert.equal((await call(A + 'seal', { key: viewerKey })).status, 200, 'a viewer may see whether sealing is on');
 assert.equal((await call(A + 'seal-set', { key: viewerKey, body: { publicKey } })).status, 403, 'only an owner sets the key');

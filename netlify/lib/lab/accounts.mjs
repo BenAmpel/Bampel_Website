@@ -34,6 +34,7 @@
 // disabling bumps it, so only the newest unused link of the right kind works.
 import { createHash, createHmac, randomBytes, randomInt, scrypt, timingSafeEqual } from 'node:crypto';
 import { setNew, update } from './store.mjs';
+import { sealTotp, openTotp, needsUpgrade } from './atrest.mjs';
 import { ROLES, audit } from './admin.mjs';
 
 export const SESSION_HOURS = 8;
@@ -477,8 +478,9 @@ export async function signIn(registry, { email, password, code }, { now, ip }) {
     const c = String(code == null ? '' : code).trim();
     if (!c) { await g.release(); return { error: 'code_required', status: 401, hint: 'Enter the 6-digit code from your authenticator app, or a recovery code.' }; }
     let accepted = false;
-    const step = totpMatch(acct.totp.secret, c, now);
+    const step = totpMatch(openTotp(acct.id, acct.totp), c, now);
     if (step != null) accepted = await claim(registry, `totp-used/${h}/${step}`, { at: now });   // the same step cannot be used twice
+    if (accepted && needsUpgrade(acct.totp)) await update(registry, `accounts/${acct.id}`, d => { if (needsUpgrade(d.totp)) d.totp = { ...sealTotp(acct.id, d.totp.secret), enabledAt: d.totp.enabledAt }; }).catch(() => {});   // an older plaintext secret is re-stored encrypted when a key is set
     else if (!/^\d{6}$/.test(c.replace(/\s/g, ''))) {
       const rh = await recoveryHash(registry, h, c);
       if (rh && (acct.recovery || []).includes(rh) && (accepted = await claim(registry, `recovery-used/${h}/${rh}`, { at: now }))) await audit(registry, { name: acct.name, role: 'researcher' }, 'recovery.used', acct.email, now);
@@ -524,18 +526,18 @@ export async function renameSelf(registry, acct, name) {
 export async function totpSetup(registry, acct) {
   if (acct.totp && acct.totp.enabledAt) return { error: 'already_enabled', status: 400, hint: 'An authenticator is already set up. Turn it off first to set up a new one.' };
   const secret = newTotpSecret();
-  const r = await update(registry, `accounts/${acct.id}`, d => { d.totpPending = { secret, at: Date.now() }; });
+  const r = await update(registry, `accounts/${acct.id}`, d => { d.totpPending = { ...sealTotp(acct.id, secret), at: Date.now() }; });
   return r.error ? r : { ok: true, secret, uri: otpauthUri(secret, acct.email) };
 }
 
 export async function totpEnable(registry, acct, code, now) {
   const cur = await registry.get(`accounts/${acct.id}`);
   if (!cur || !cur.totpPending) return { error: 'no_setup', status: 400, hint: 'Start the setup first.' };
-  const step = totpMatch(cur.totpPending.secret, code, now);
+  const step = totpMatch(openTotp(acct.id, cur.totpPending), code, now);
   if (step == null) return { error: 'bad_code', status: 400, hint: 'That code was not accepted. Check the code in your app and your device clock, then try again.' };
   await claim(registry, `totp-used/${acct.id}/${step}`, { at: now });
   const codes = newRecoveryCodes(), hashes = await Promise.all(codes.map(c => recoveryHash(registry, acct.id, c, true)));
-  const r = await update(registry, `accounts/${acct.id}`, d => { d.totp = { secret: d.totpPending.secret, enabledAt: now }; d.totpPending = null; d.recovery = hashes; d.recoveryAt = now; });
+  const r = await update(registry, `accounts/${acct.id}`, d => { d.totp = { ...sealTotp(acct.id, openTotp(acct.id, d.totpPending)), enabledAt: now }; d.totpPending = null; d.recovery = hashes; d.recoveryAt = now; });
   if (r.error) return r;
   await audit(registry, { name: acct.name, role: 'researcher' }, 'totp.enabled', acct.email, now);
   return { ok: true, recoveryCodes: codes };
