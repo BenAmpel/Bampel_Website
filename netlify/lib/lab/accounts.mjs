@@ -360,7 +360,11 @@ export async function setStudyMember(registry, studyId, { email, name, role }, w
     if (r.error) return r;
   }
   const after = await getAccount(registry, id);
-  const link = role && !after.pwHash ? await issueLink(registry, 'invite', { id }, who, now) : null;
+  // A fresh invitation link only for an account that belongs to this study alone. The link signs in as the whole
+  // account, so a pending account with roles on other studies (or the right to create studies) keeps the invitation
+  // the lab owner or another study sent; a new link here would hand this study's owner that account and revoke the real one.
+  const onlyHere = Object.keys(after.studyRoles || {}).every(s => s === studyId) && !after.canCreate && !after.labOwner;
+  const link = role && !after.pwHash && onlyHere ? await issueLink(registry, 'invite', { id }, who, now) : null;
   if (link && link.error) return link;
   await audit(registry, who, 'study.member', `${studyId}: ${email} ${role ? 'is ' + role : 'removed'}`, now);
   return { ok: true, member: { id, name: after.name, email, role, status: after.pwHash ? 'active' : 'invited' }, ...(link ? { link } : {}) };

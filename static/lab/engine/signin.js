@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   var A = window.LabAuth, esc = A.esc, root = document.getElementById('signin');
-  var next = (function () { var n = new URLSearchParams(location.search).get('next') || ''; return /^\/lab\/[A-Za-z0-9\/_.#?=&-]*$/.test(n) && n.indexOf('//') < 0 ? n : '/lab/admin/'; })();
+  var next = (function () { var n = new URLSearchParams(location.search).get('next') || ''; return /^\/lab\/[A-Za-z0-9\/_.#?=&-]*$/.test(n) && n.indexOf('//') < 0 && n.indexOf('..') < 0 ? n : '/lab/admin/'; })();
   // The view shown on page load leaves focus at the top of the page, so the first Tab reaches the skip link; later views
   // (an error, the code step, a link form) move focus to their heading or field as before.
   var initial = true;

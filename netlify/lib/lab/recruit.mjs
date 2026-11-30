@@ -8,6 +8,7 @@
 // study and session IDs (STUDY_ID, SESSION_ID) are not identifying and are kept on the participant record
 // (participants/{id}.panel), so they appear in the exports.
 
+import { randomInt } from 'node:crypto';
 import { update } from './store.mjs';
 import { isSealed } from './seal.mjs';
 
@@ -40,7 +41,7 @@ export const presetList = () => Object.entries(PRESETS).map(([id, p]) => ({ id, 
 // A fresh code for the researcher to paste into the panel (8 characters, no look-alike letters).
 export function newPanelCode(rand = Math.random) {
   let s = '';
-  for (let i = 0; i < 8; i++) s += CODE_ALPHABET[Math.floor(rand() * CODE_ALPHABET.length)];
+  for (let i = 0; i < 8; i++) s += CODE_ALPHABET[rand === Math.random ? randomInt(CODE_ALPHABET.length) : Math.floor(rand() * CODE_ALPHABET.length)];
   return s;
 }
 
