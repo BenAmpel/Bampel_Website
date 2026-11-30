@@ -3,10 +3,13 @@
 import assert from 'node:assert/strict';
 import { core } from './compat.mjs';
 import { memStore } from './memstore.mjs';
+import { allowUnsealed } from './seal-helpers.mjs';
 import { handle } from '../../netlify/lib/lab/router.mjs';
 import * as acc from '../../netlify/lib/lab/accounts.mjs';
 import * as AR from '../../netlify/lib/lab/atrest.mjs';
 import { runBackup } from '../../netlify/lib/lab/backup.mjs';
+// A study store that takes sign-ups without a sealing key: these tests are about the pepper, not sealing.
+const studyStore = async () => { const s = memStore(); await allowUnsealed(s); return s; };
 
 const KEY = 'k'.repeat(16) + 'Zq9'.repeat(6), KEY2 = 'other-key-'.repeat(4);
 const saved = process.env.LAB_DATA_KEY;
@@ -26,7 +29,7 @@ try {
   console.log('helpers: round trip, fresh nonce, wrong key / purpose / location / tampering refused, short key refused');
 
   // ---------- 1. key unset: as before ----------
-  let s = memStore();
+  let s = await studyStore();
   setKey(null);
   const a = await core.login(s, { email: EM, confirm: true }, T);
   const rec = s.m.get('meta/pepper').v;
@@ -39,7 +42,7 @@ try {
   console.log('key unset: plaintext pepper, stable IDs, token verifies, record untouched');
 
   // ---------- 2. key set, new study: stored wrapped ----------
-  s = memStore(); setKey(KEY);
+  s = await studyStore(); setKey(KEY);
   const a2 = await core.login(s, { email: EM, confirm: true }, T);
   const r2 = s.m.get('meta/pepper').v;
   assert(r2.wrapped?.startsWith('v1:') && r2.value === undefined && typeof r2.createdAt === 'number');
@@ -51,7 +54,7 @@ try {
   console.log('key set: new pepper stored wrapped, IDs stable, no plaintext value');
 
   // ---------- 3. existing plaintext pepper, key then set: same values, upgraded ----------
-  s = memStore(); setKey(null);
+  s = await studyStore(); setKey(null);
   const a3 = await core.login(s, { email: EM, confirm: true }, T), pid3 = await core.verifyToken(s, a3.token, T), plain = s.m.get('meta/pepper').v.value;
   setKey(KEY);
   assert.equal(await core.verifyToken(s, a3.token, T), pid3, 'a token issued before still verifies');
@@ -61,13 +64,13 @@ try {
   const b3 = await core.login(s, { email: EM }, T); assert.equal(await core.verifyToken(s, b3.token, T), pid3, 'same participant ID after the upgrade');
   assert(!(await core.login(s, { email: 'new@student.gsu.edu' }, T)).token, 'new sign-ups still ask for confirmation');
   // concurrent first reads after the key is set: one value, wrapped once
-  s = memStore(); setKey(null); await AR.getPepper(s, true); const plain4 = s.m.get('meta/pepper').v.value; setKey(KEY);
+  s = await studyStore(); setKey(null); await AR.getPepper(s, true); const plain4 = s.m.get('meta/pepper').v.value; setKey(KEY);
   const got = await Promise.all(Array.from({ length: 8 }, () => AR.getPepper(s)));
   assert(got.every(v => v === plain4)); assert.equal(await AR.getPepper(s), plain4); assert(s.m.get('meta/pepper').v.wrapped);
   console.log('plaintext pepper + key: same IDs and tokens before and after, record now wrapped, concurrent reads agree');
 
   // ---------- 4. wrapped pepper, key removed or wrong: fail closed ----------
-  s = memStore(); setKey(KEY); const a5 = await core.login(s, { email: EM, confirm: true }, T);
+  s = await studyStore(); setKey(KEY); const a5 = await core.login(s, { email: EM, confirm: true }, T);
   const before = structuredClone(s.m.get('meta/pepper').v);
   for (const k of [null, KEY2]) {
     setKey(k);
@@ -81,7 +84,7 @@ try {
   console.log('wrapped pepper without the right key: error, no new pepper, record untouched');
 
   // ---------- 5. backups carry no plaintext pepper when the key is set ----------
-  s = memStore(); setKey(KEY); await core.login(s, { email: EM, confirm: true }, T);
+  s = await studyStore(); setKey(KEY); await core.login(s, { email: EM, confirm: true }, T);
   const value = await AR.getPepper(s), bk = memStore();
   await runBackup(s, bk, { now: T });
   assert(bk.m.has('m/meta/pepper')); assert(!JSON.stringify([...bk.m.values()]).includes(value), 'backup has no plaintext pepper');

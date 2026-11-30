@@ -255,7 +255,8 @@ assert.equal(row.call_intent, callItem.call.caller === 'Harborview Bank' ? 'atta
 assert.equal(row.decision, 'suspicious'); assert.equal(row.decision_changes, 1); assert.equal(row.a_confidence, '70');
 assert.equal(rows.find(x => x.trial_index === c2).call_outcome, 'declined');
 r = await call(P + 'admin/calls.csv', { key: OWNER });
-assert.equal(r.status, 200); assert(r.text.includes('[number]'), 'transcripts are stored redacted'); assert(!r.text.includes('4417'));
+assert.equal(r.status, 200); assert(Seal.SEAL_RE.test(r.text) && !r.text.includes('[number]'), 'with a study key, call text is sealed at rest'); Seal.SEAL_RE.lastIndex = 0;
+{ const opened = Seal.unsealText(r.text, keys.privateKey); assert(opened.opened > 0 && opened.text.includes('[number]'), 'transcripts are stored redacted'); assert(!opened.text.includes('4417')); }
 assert(r.text.split('\n')[0].startsWith('code,session,trial_index,turn'));
 // recordings: list, download (managers and up), delete (owner)
 r = await call(P + 'admin/recordings', { key: OWNER }); assert.equal(r.json.length, 1); assert.equal(r.json[0].kind, 'call');

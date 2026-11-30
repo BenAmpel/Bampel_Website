@@ -9,6 +9,7 @@ import * as Seal from '../../netlify/lib/lab/seal.mjs';
 import { core, content } from './compat.mjs';
 import assert from 'node:assert/strict';
 import { memStore } from './memstore.mjs';
+import { allowUnsealed } from './seal-helpers.mjs';
 
 const OWNER = 'owner-key-0123456789abcdef', NOW = 1_800_000_000_000, L = '/api/lab/_lab/', P = '/api/lab/lim-a/';
 const stores = new Map();
@@ -50,6 +51,7 @@ assert.equal((await call(L + 'create', { key: OWNER, body: { id: 'lim-a', name: 
 // ---------- 2. access code guesses: per address, an empty one is not counted ----------
 {
   const store = memStore({ latency: 0, name: 'lim-passcode' });
+  await allowUnsealed(store);   // access-code sign-ups on a study that runs without a sealing key
   const c = structuredClone(await content.getContent(store)); c.enrollment.passcode = 'Demo-7';
   await content.saveContent(store, c, 't', 0, NOW);
   for (let i = 0; i < E.PASSCODE_FAIL_LIMIT; i++) assert.equal((await core.login(store, { passcode: 'g' + i }, NOW + i, { ip: '10.2.2.2' })).error, 'passcode');
