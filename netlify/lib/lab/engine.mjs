@@ -28,6 +28,7 @@ import { quotaState } from './quota.mjs';
 import { cleanFullscreen } from './envcheck.mjs';
 import { chooseRow, applyRow, markerKey, latinColumns } from './latin.mjs';
 import { EXTRA_TYPES, cleanExtra } from './questiontypes.mjs';
+import { failureCount, recordFailure } from './limits.mjs';
 import { sealerFor, sensitiveEmbedded, isSealed } from './seal.mjs';
 
 export const TOKEN_HOURS = 12;
@@ -238,25 +239,27 @@ export function accessCodeMatches(sent, want) {
   const x = codeNorm(sent), y = codeNorm(want);
   return timingSafeEqual(pad(x), pad(y)) && x.length === y.length && y.length > 0;
 }
-async function accessGateCheck(store, sent, want, now) {
-  const since = now - PASSCODE_WINDOW_MS, keys = await store.list('passcode-try/');
-  const recent = keys.filter(k => Number(k.slice(13).split('-')[0]) >= since);
-  await Promise.all(keys.filter(k => !recent.includes(k)).map(k => store.delete(k)));   // old failures
-  if (recent.length >= PASSCODE_FAIL_LIMIT) return { error: 'too_many_tries', status: 429 };
+async function accessGateCheck(store, sent, want, now, ip) {
+  if ((await failureCount(store, 'passcode-try/', ip, now, PASSCODE_WINDOW_MS)) >= PASSCODE_FAIL_LIMIT) return { error: 'too_many_tries', status: 429 };
   if (accessCodeMatches(sent, want)) return null;
   // Only a real guess counts toward the cap: a link that signs in on its own without the password (a code in the
-  // URL) is refused but must not lock everyone else out.
+  // URL) is refused but must not count against the address.
   if (!codeNorm(sent)) return { error: 'passcode', status: 401 };
-  await store.set(`passcode-try/${now}-${randomBytes(4).toString('hex')}`, { at: now });
+  await recordFailure(store, 'passcode-try/', ip, now, PASSCODE_WINDOW_MS);
   return { error: 'passcode', status: 401 };
 }
 
-export async function login(S, creds = {}, now = Date.now()) {
+// Participant codes: wrong codes are counted per address (failures only), generously, because a classroom shares one address.
+export const CODE_WINDOW_MS = 15 * 60000;
+export const CODE_FAIL_LIMIT = 30;
+
+export async function login(S, creds = {}, now = Date.now(), opts = {}) {
+  const ip = opts.ip || '';
   const store = S.store;
   const gate = (await getContent(store, S.type)).enrollment.passcode;
   // Preview and self-test links (test participants made by the research team) skip the access code.
-  if (gate && creds.code != null) { const t = await loadParticipant(S, creds.code); if (!(t && t.test)) { const bad = await accessGateCheck(store, creds.passcode, gate, now); if (bad) return bad; } }
-  else if (gate) { const bad = await accessGateCheck(store, creds.passcode, gate, now); if (bad) return bad; }
+  if (gate && creds.code != null) { const t = await loadParticipant(S, creds.code); if (!(t && t.test)) { const bad = await accessGateCheck(store, creds.passcode, gate, now, ip); if (bad) return bad; } }
+  else if (gate) { const bad = await accessGateCheck(store, creds.passcode, gate, now, ip); if (bad) return bad; }
   let p;
   if (gate && creds.email == null && creds.panelId == null && creds.code == null) {
     // The access code alone: a new anonymous participant (the browser keeps the sign-in, so a reload goes on).
@@ -296,8 +299,9 @@ export async function login(S, creds = {}, now = Date.now()) {
     if (panel.keepId !== false) { const seal = await sealerFor(S); await setNew(store, contactKey(p.code), { panelId: seal ? seal(id) : id, firstSeenAt: now }); }
     await recordPanelMeta(S, p.code, creds.panelMeta, now);   // the panel's study and session IDs (not identifying)
   } else {
+    if ((await failureCount(store, 'code-try/', ip, now, CODE_WINDOW_MS)) >= CODE_FAIL_LIMIT) return { error: 'too_many_tries', status: 429 };
     p = await loadParticipant(S, creds.code);
-    if (!p || PID_RE.test(p.code)) return { error: 'invalid_code', status: 401 };
+    if (!p || PID_RE.test(p.code)) { await recordFailure(store, 'code-try/', ip, now, CODE_WINDOW_MS); return { error: 'invalid_code', status: 401 }; }
   }
   const u = await update(store, pKey(p.code), d => { d.lastSeenAt = now; });   // informational
   const rec = u.value || p;

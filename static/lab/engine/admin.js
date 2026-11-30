@@ -1222,18 +1222,26 @@
     }).catch(function (e) { err(e.message); });
   });
   var pendingPub = null;
+  // Setting a key on a study that already has another one asks the owner to type REPLACE first (the server answers 409 replace_key).
+  function setSealKeyConfirmed(pub) {
+    return postJSON('seal-set', { publicKey: pub }).catch(function (e) {
+      if (e.code !== 'replace_key') throw e;
+      if (prompt('This study already seals with another key. Data sealed from now on needs the new private key. Type REPLACE to continue.') !== 'REPLACE') return null;
+      return postJSON('seal-set', { publicKey: pub, confirm: 'REPLACE' });
+    });
+  }
   $('sealcheck').addEventListener('change', function () {
     err(); var input = this;
     readKeyFile(input).then(loadKeyText).then(function (k) {
       if (!pendingKid || k.kid !== pendingKid) throw new Error('That is not the key file just made (' + (pendingKid || 'none') + '). Choose the file that was downloaded.');
-      return postJSON('seal-set', { publicKey: pendingPub });
+      return setSealKeyConfirmed(pendingPub);
     }).then(function () { pendingKid = pendingPub = null; $('sealconfirm').hidden = true; loadSeal(); }).catch(function (e) { err(e.message); });
   });
   $('sealpubform').addEventListener('submit', function (e) {
     e.preventDefault(); err();
     var pub = $('sealpub').value.trim(); if (!pub) return err('Paste the public key.');
     if (!confirm('Encrypt new values with this key? Make sure you hold its private key file.')) return;
-    postJSON('seal-set', { publicKey: pub }).then(function () { $('sealpub').value = ''; loadSeal(); }).catch(function (e) { err(e.message); });
+    setSealKeyConfirmed(pub).then(function () { $('sealpub').value = ''; loadSeal(); }).catch(function (e) { err(e.message); });
   });
   $('sealoff').addEventListener('click', function () {
     if (!confirm('Stop encrypting? New emails, panel IDs and free-text answers will be stored in readable form. Values already encrypted stay encrypted.')) return;

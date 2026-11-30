@@ -43,7 +43,7 @@ console.log('email, participant-code and empty sign-ins need the code; preview l
 assert.equal((await exportDesign(S(store), { now })).content.enrollment.passcode, '');
 assert.equal((await exportDesign(S(store), { redact: false, now })).content.enrollment.passcode, 'Demo-7');
 
-// Wrong guesses: capped for the whole study per window, then the right code is refused too until the window passes.
+// Wrong guesses: capped per address per window, then the right code is refused too from that address until the window passes.
 const before = (await store.list('passcode-try/')).length; assert.equal(before, 0, 'sign-ins that sent no password are refused but not counted');
 assert.equal((await core.login(store, { code: pa, passcode: 'nope' }, now)).error, 'passcode');
 assert.equal((await store.list('passcode-try/')).length, 1, 'a wrong password is counted');

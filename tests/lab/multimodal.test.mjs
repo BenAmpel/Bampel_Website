@@ -280,7 +280,8 @@ assert.equal((await call(P + 'admin/recording?key=contact/x', { key: OWNER })).j
   assert.equal(Seal.openBytes(Buffer.from(got.data, 'base64'), keys.privateKey, got.aad).toString(), 'OggS a browser recording');
   // the key it replaced is accepted for 24 hours; with browser sealing required, readable uploads are refused
   const k2 = Seal.generateKeys('calls-pilot');
-  assert((await call(P + 'admin/seal-set', { key: OWNER, body: { publicKey: k2.publicKey } })).json.ok);
+  assert.equal((await call(P + 'admin/seal-set', { key: OWNER, body: { publicKey: k2.publicKey } })).json.error, 'replace_key');
+  assert((await call(P + 'admin/seal-set', { key: OWNER, body: { publicKey: k2.publicKey, confirm: 'REPLACE' } })).json.ok);
   assert((await call(P + 'admin/seal-set', { key: OWNER, body: { requireBrowser: true } })).json.ok);
   const voiceUp = body => call(P + 'media/upload', { body: { token: tok, session: 1, index: c3, kind: 'voice', mime: 'audio/ogg', ...body } });
   assert.equal((await voiceUp({ data: audio })).json.error, 'seal_required');
