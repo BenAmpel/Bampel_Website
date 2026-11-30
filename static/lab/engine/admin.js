@@ -267,7 +267,8 @@
     return new Promise(function (res) {
       if (types[type]) return res(types[type]);
       var s = document.createElement('script'); s.src = '/lab/engine/types/' + type + '-admin.js';
-      s.onload = function () { var p = types[type] || {}; Promise.all((p.scripts || []).map(loadScript)).then(function () { res(p); }); };   // a plugin's helper scripts load before its first render s.onerror = function () { res({}); };
+      s.onload = function () { var p = types[type] || {}; Promise.all((p.scripts || []).map(loadScript)).then(function () { res(p); }); };   // a plugin's helper scripts load before its first render
+      s.onerror = function () { res({}); };   // no plugin file (or it failed to load): open the console without the type's extras
       document.head.appendChild(s);
     });
   }
