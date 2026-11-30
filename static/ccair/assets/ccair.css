@@ -593,3 +593,8 @@ a.chip:active { transform: scale(0.97); }
 /* Skip-link target: focused programmatically, no ring around the whole page */
 #main-content:focus { outline: none; }
 
+/* Not-found page (scripts/build-ccair.js, writeNotFoundShell): the no-JavaScript summary in /ccair/404.html; React replaces it on mount. */
+.nf-static { padding: 64px 0; }
+.nf-static h1 { font-size: 40px; line-height: 1.1; font-weight: 300; margin-bottom: 20px; }
+.nf-static .lede { margin-bottom: 16px; }
+.nf-noscript { padding-top: 24px; }

@@ -106,6 +106,36 @@ function HeroGlow({ heroRef, innerRef }) {
 }
 const STAT_STYLE = { display: 'flex', flexDirection: 'column-reverse', justifyContent: 'flex-end' };
 
+// Not a Page function on purpose: scripts/build-ccair.js, build-ccair-og.mjs and the lastmod store treat every
+// function <Name>Page() as a route. Unknown address under /ccair/ (scripts/build-ccair.js writes the matching /ccair/404.html shell; netlify.toml serves it
+// with status 404). Keep the section list in step with NAV_PAGES.
+const NOT_FOUND_LINKS = [
+  { id: 'home', label: 'Home', desc: 'What the center is and what it works on.' },
+  { id: 'research', label: 'Research', desc: 'Research areas and the questions behind them.' },
+  { id: 'publications', label: 'Publications', desc: 'Papers by the center and its collaborators.' },
+  { id: 'people', label: 'People', desc: 'The director, researchers and mentees.' },
+  { id: 'resources', label: 'Resources', desc: 'Datasets, benchmarks and tools.' },
+  { id: 'materials', label: 'Materials', desc: 'Data, stimuli, instruments and tools from our studies.' },
+  { id: 'about', label: 'About', desc: 'The talent pipeline, funding and courses.' },
+  { id: 'contact', label: 'Contact', desc: 'How to reach us.' },
+];
+function NotFoundView() {
+  return (
+    <div className="page">
+      <PageHead eyebrow="Page not found" title="We could not find that page"
+        lede="The address may be mistyped, or the page may have moved. These are the main sections of the center." />
+      <Section id="sections" title="Sections" intro="Pick one to continue.">
+        <div className="grid grid-3">
+          {NOT_FOUND_LINKS.map((l) => <LinkCard key={l.id} href={hrefFor(l.id)} title={l.label} more={null}><p>{l.desc}</p></LinkCard>)}
+        </div>
+      </Section>
+    </div>
+  );
+}
+
+Object.assign(window.CCAIR = window.CCAIR || {}, { NotFoundView });
+Object.assign(window, { NotFoundView });
+
 function HomePage() {
   const { publications, people, news, courses, paperPages } = useData();
   const phdCount = (people.students || []).length + (people.mentees || []).length;

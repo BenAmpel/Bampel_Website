@@ -477,3 +477,13 @@
   to = "/workshop_publication/media-bias-blackboxnlp-2026/"
   status = 301
   force = true
+
+# Not-found page for unknown /ccair/ addresses (2026-11-30). scripts/build-ccair.js writes /ccair/404.html (CCAIR header,
+# noindex, links to the sections). A status 404 rule applies only when no file matches the path and is not forced, so real
+# CCAIR pages, assets and data files are served as before and the redirects above (including /care/*) still win. Keep this
+# the LAST /ccair rule: Netlify applies the first match from the top, so a rule below it would never be reached.
+# Everything outside /ccair/ keeps the site's own /404.html.
+[[redirects]]
+  from = "/ccair/*"
+  to = "/ccair/404.html"
+  status = 404
