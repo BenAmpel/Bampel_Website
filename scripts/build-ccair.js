@@ -280,7 +280,36 @@ function writeRoutePages() {
     fs.writeFileSync(path.join(ccairDir, f.name, 'index.html'), html);
     written++;
   });
+  writeNotFoundShell(shell, esc, pagesSrc, titles);
   return written;
+}
+// /ccair/404.html (2026-11-30): the not-found page for unknown addresses under /ccair/. netlify.toml serves it with
+// status 404 from a "/ccair/*" rule placed after every other /ccair rule and without force, so real files and the
+// redirects win. It is a copy of the home shell with noindex, no canonical or og:url, no hero preload and a static
+// list of the sections; the app (pageFromPath in ccair-app.jsx) mounts on it and shows NotFoundView, so the view
+// matches the static text. scripts/fingerprint-ccair.mjs rewrites its asset names like the other shells.
+function writeNotFoundShell(shell, esc, pagesSrc, titles) {
+  const title = titles.notfound;
+  if (!title) throw new Error("ccair-app.jsx: TITLES has no 'notfound' entry");
+  const links = pageConst(pagesSrc, 'NOT_FOUND_LINKS');
+  const lede = 'The address may be mistyped, or the page may have moved. These are the main sections of the center.';
+  const swap = (html, re, value) => { if (!re.test(html)) throw new Error(`index.html: ${re} not found`); return html.replace(re, value); };
+  let html = shell;
+  html = swap(html, /<title>[^<]*<\/title>/, `<title>${esc(title)}</title>`);
+  html = swap(html, /(<meta name="description" content=")[^"]*/, `$1${esc(lede)}`);
+  html = swap(html, /<link rel="canonical" href="[^"]*">\n/, '');
+  html = swap(html, /<meta property="og:url" content="[^"]*">\n/, '');
+  html = swap(html, /(<meta property="og:title" content=")[^"]*/, `$1${esc(title)}`);
+  html = swap(html, /(<meta property="og:description" content=")[^"]*/, `$1${esc(lede)}`);
+  html = swap(html, /(<meta name="twitter:title" content=")[^"]*/, `$1${esc(title)}`);
+  html = swap(html, /(<meta name="twitter:description" content=")[^"]*/, `$1${esc(lede)}`);
+  html = swap(html, /(<meta name="viewport"[^>]*>\n)/, '$1  <meta name="robots" content="noindex">\n');
+  html = swap(html, /\n  <script src="\/ccair\/dist\/hero-preload.js"><\/script>\n  /, '');
+  html = swap(html, /<noscript><p class="narrow" style="[^"]*">/, '<noscript><p class="narrow nf-noscript">');
+  const items = links.map((l) => `          <li><a href="${l.id === 'home' ? '/ccair/' : `/ccair/${l.id}/`}">${esc(l.label)}</a>: ${esc(l.desc)}</li>`).join('\n');
+  html = swap(html, /<div class="narrow" style="padding:64px 0">[\s\S]*?<\/nav>\n    <\/div>/,
+    `<main id="main-content">\n    <div class="narrow nf-static">\n      <h1>We could not find that page</h1>\n      <p class="lede">${esc(lede)}</p>\n        <ul class="people-list">\n${items}\n        </ul>\n    </div>\n    </main>`);
+  fs.writeFileSync(path.join(ccairDir, '404.html'), html);
 }
 console.log('CCAIR pages: %d prerendered page shells written to /ccair/<page>/index.html', writeRoutePages());
 
