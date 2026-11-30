@@ -22,7 +22,7 @@
 // Participant renderer: static/lab/engine/types/multimodal.js. Editor: multimodal-admin.js.
 import { randomBytes } from 'node:crypto';
 import { cleanAnswers, loadParticipant, toCsv } from '../engine.mjs';
-import { sealLog, logValue, sealBytes, binAad, audioMime, acceptsKid, goodPoint, AUDIO_KEY_RE, SEAL_OVERHEAD } from '../seal.mjs';
+import { sealLog, logValue, sealBytes, binAad, audioMime, acceptsKid, goodPoint, AUDIO_KEY_RE, SEAL_OVERHEAD, sealFields, isSealed } from '../seal.mjs';
 import { validateQuestions, getContent } from '../content.mjs';
 import { publicQuestions, evalDisplay, orderItems } from '../logic.mjs';
 import { getMany, setNew, deleteKeys } from '../store.mjs';
@@ -226,6 +226,10 @@ async function trialContext(S, pid, body) {
   return { p, plan, trial, session, idx, tag: `${p.code}/s${session}/${idx === 'practice' ? 'practice' : 't' + idx}` };
 }
 
+// A call's text is sealed once its item is submitted (sealCall below), so a sealed value is not shown to the participant or
+// passed to the caller model as if it were words; both only ever read a call that is still open.
+const readable = v => !!v && !isSealed(v);
+
 async function callTurn(S, pid, body, now) {
   const t0 = Date.now(), ctx = await trialContext(S, pid, body);
   if (ctx.error) return ctx;
@@ -291,7 +295,7 @@ async function callTurn(S, pid, body, now) {
   if (call.code && ctx.trial.callCode && after.state === (call.code.at || 'ask') && !turns.some(t => t.codeSent)) rec.codeSent = true;
   rec.after = after;
   if (line) {
-    const history = turns.flatMap(t => [t.heard ? { speaker: 'participant', text: t.heard } : null, t.say ? { speaker: 'caller', text: t.say } : null]).filter(Boolean);
+    const history = turns.flatMap(t => [readable(t.heard) ? { speaker: 'participant', text: t.heard } : null, readable(t.say) ? { speaker: 'caller', text: t.say } : null]).filter(Boolean);
     const recorded = call.audio && call.audio[after.state];
     const scripted = call.llm === false || !!(ctx.p.flags && ctx.p.flags.scripted);   // pilot: the scripted fallback tree only
     // An open conversation's first line is the study's opener, word for word.
@@ -303,6 +307,16 @@ async function callTurn(S, pid, body, now) {
   rec.serverMs = Date.now() - t0;
   if (!(await setNew(S.store, key, rec))) return pub(await S.store.get(key));
   return pub(rec, kind === 'say' ? said.slice(0, 600) : null);
+}
+
+// With a study key, a call's text (what the participant said, what the caller said) is sealed at rest once the call's item is
+// submitted, not per turn: the server reads the earlier turns to write the next line. A scored call in a study that shows a
+// debrief stays readable, because the debrief shows the participant their own transcript. Everything else in a turn stays readable.
+async function sealCall(S, tag, seal) {
+  for (const k of await S.store.list(`calls/${tag}/`)) {
+    const v = await S.store.get(k), out = sealFields(seal, v, ['heard', 'say']);
+    if (out) await S.store.set(k, out);
+  }
 }
 
 // ---------- open conversation ----------
@@ -334,8 +348,8 @@ export function openSystem(call, last) {
 function openHistory(turns) {
   const out = [], said = turns.filter(t => t.say || t.kind === 'say');
   for (const t of said) {
-    if (t.kind === 'answer') out.push({ user: '(The person answers the phone.)', bot: t.say });
-    else if (t.kind === 'say' && t.say) out.push({ user: t.heard || '(The person says nothing.)', bot: t.say });
+    if (t.kind === 'answer') { if (readable(t.say)) out.push({ user: '(The person answers the phone.)', bot: t.say }); }
+    else if (t.kind === 'say' && readable(t.say)) out.push({ user: readable(t.heard) ? t.heard : '(The person says nothing.)', bot: t.say });
   }
   return out;
 }
@@ -433,7 +447,7 @@ async function debrief(S, pid) {
       const tag = `${p.code}/s${plan.session}/t${t.index}`, s = await callSummary(S, tag, t, plan);
       const turns = (await getMany(S.store, (await S.store.list(`calls/${tag}/`)).sort())).map(([, v]) => v).filter(Boolean);
       out.push({ caller: t.item.call.debriefName || t.item.call.caller, intent: t.item.call.intent, outcome: s ? s.outcome : 'not reached', points: s ? s.points : 0, disclosed: s ? s.disclosed : [], callbacks: s ? s.callbacks : 0,
-        transcript: turns.flatMap(v => [v.heard ? { who: 'you', text: v.heard } : null, v.say ? { who: 'caller', text: v.say } : null]).filter(Boolean) });
+        transcript: turns.flatMap(v => [readable(v.heard) ? { who: 'you', text: v.heard } : null, readable(v.say) ? { who: 'caller', text: v.say } : null]).filter(Boolean) });
     }
   }
   return { calls: out, points: out.reduce((a, c) => a + (c.points || 0), 0) };
@@ -624,7 +638,7 @@ const adminRoutes = {
     await audit('recordings.delete', `${keys.length} recordings${code ? ' of ' + code : ''}`);
     return { ok: true, deleted: keys.length };
   } },
-  'calls.csv': { need: 'manager',   // transcripts are readable (redacted, not sealed): managers only (docs/designs/audio-sealing.md, T2)
+  'calls.csv': { need: 'manager',   // transcripts are readable (redacted) unless the study has a key and the call is submitted, when they are sealed tokens: managers only
     handler: async S => {
     const keys = (await S.store.list('calls/')).sort();
     const rows = [];
@@ -895,6 +909,13 @@ export default {
       }
     }
     return null;
+  },
+  sealAfterSave: async (S, p, plan, index, seal) => {
+    const t = index === 'practice' ? plan.practice : plan.trials[index];
+    if (!t || t.item.kind !== 'call' || !t.item.call) return;
+    const c = await getContent(S.store, S.type);
+    if (t.item.call.scored && c.debrief && c.debrief.body) return;
+    await sealCall(S, `${p.code}/s${plan.session}/${index === 'practice' ? 'practice' : 't' + index}`, seal);
   },
   purgeParticipant: async (S, p) => (await Promise.all([`calls/${p.code}/`, `callbacks/${p.code}/`, `audio/${p.code}/`, `checks/${p.code}/`, `alloc/`].map(k => S.store.list(k)))).flat()
     .filter(k => !k.startsWith('alloc/') || k.endsWith('/' + p.code)),

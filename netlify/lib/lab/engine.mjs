@@ -416,7 +416,7 @@ export async function saveTrial(S, code, session, index, data, now = Date.now())
   if (!p) return { error: 'invalid_code', status: 401 };
   const kind = index === 'practice' ? 'practice' : 'trial';
   const key = kind === 'trial' ? `data/${p.code}/s${session}/t${index}` : `data/${p.code}/s${session}/practice`;
-  if (await store.get(key)) return { ok: true, repeat: true };   // re-sends never overwrite the first answer
+  if (await store.get(key)) { await sealAfterSave(S, p, session, index); return { ok: true, repeat: true }; }   // re-sends never overwrite the first answer
   const c = await getContent(store, S.type), prog = await progressOf(S, p);
   const st = status(p, now, totalFor(S, p, c, prog), prog.completed);
   const plan = await getPlan(S, p, session);
@@ -444,13 +444,25 @@ export async function saveTrial(S, code, session, index, data, now = Date.now())
     // edits never change this record.
     const rec = { code: p.code, condition: p.condition, session, index, ...S.type.recordFields(t, plan), contentVersion: plan.contentVersion, receivedAt: now, data: clean,
       ...(plan.order?.questions ? { shown: plan.order.questions } : {}), ...(plan.latin ? { latin: plan.latin } : {}) };
-    if (!(await setNew(store, key, rec))) return { ok: true, repeat: true };
+    if (!(await setNew(store, key, rec))) { await sealAfterSave(S, p, session, index); return { ok: true, repeat: true }; }
     if (raw.length) await store.set(`raw/${p.code}/s${session}/t${index}`, { code: p.code, session, index, events: raw });
     // A gate item (for example an equipment check) can end the study for this participant.
     const why = S.type.screenOutReason ? S.type.screenOutReason(rec, t) : null;
-    if (why) { await screenOut(S, p.code, why, now); return { ok: true, screenedOut: true }; }
-  } else if (!(await setNew(store, key, { code: p.code, session, contentVersion: plan.contentVersion, receivedAt: now, data: clean }))) return { ok: true, repeat: true };
+    if (why) { await sealAfterSave(S, p, session, index); await screenOut(S, p.code, why, now); return { ok: true, screenedOut: true }; }
+  } else if (!(await setNew(store, key, { code: p.code, session, contentVersion: plan.contentVersion, receivedAt: now, data: clean }))) { await sealAfterSave(S, p, session, index); return { ok: true, repeat: true }; }
+  await sealAfterSave(S, p, session, index);
   return { ok: true };
+}
+
+// A type that keeps readable working records while an item runs (a conversation's turns, which the server needs for the next
+// reply) seals them here, once the item's answer is stored. Without a study key nothing changes. Safe to run again: a repeated
+// save runs it too, so a failure part-way is finished by the retry, and values that are already sealed stay as they are.
+async function sealAfterSave(S, p, session, index) {
+  if (!S.type.sealAfterSave) return;
+  const seal = await sealerFor(S);
+  if (!seal) return;
+  const plan = await getPlan(S, p, session);
+  if (plan) await S.type.sealAfterSave(S, p, plan, index, seal);
 }
 
 // The raw event log is stored when it fits (20,000 events, about 3 MB). A longer log keeps every event except
