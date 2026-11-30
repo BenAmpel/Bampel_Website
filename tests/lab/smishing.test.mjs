@@ -9,6 +9,7 @@ import { handle } from '../../netlify/lib/lab/router.mjs';
 import { memBlobs } from './memstore.mjs';
 import smishing, { CONDS, CELLS, conditionFor, orderTrials, warningFor } from '../../netlify/lib/lab/types/smishing.mjs';
 import { seeded, shuffle } from '../../netlify/lib/lab/engine.mjs';
+import { allowUnsealed } from './seal-helpers.mjs';
 
 const getStore = memBlobs(), OWNER = 'owner-key-0123456789abcdef';
 const call = async (path, { body, key } = {}) => {
@@ -64,6 +65,7 @@ const parseCsv = text => text.trim().split('\n').map(line => { const out = []; l
 let r = await call('/api/lab/_lab/create', { key: OWNER, body: { id: 'arg', name: 'ARGOS smishing', template: 'argos-smishing' } });
 assert(r.json.ok, r.text);
 const P = '/api/lab/arg/', store = getStore({ name: 'lab-arg' });
+await allowUnsealed({ set: (k, v) => store.setJSON(k, v) });   // sign-ups need a key or the owner's choice to go without
 const keys = async (prefix = '') => { const out = []; for await (const page of store.list({ prefix })) out.push(...page.blobs.map(b => b.key)); return out; };
 const pubText = (await call(P + 'content')).text, pub = JSON.parse(pubText);
 assert.equal(pub.type, 'smishing'); assert.equal(pub.consent.approved, true, 'approved consent (H26762 amendment)');

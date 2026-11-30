@@ -195,7 +195,10 @@ export async function handle(req, { getStore, env, now }) {
           _conditions: type.conditionsOf(c), _surveyRules: type.surveyRules || [], _questionTypes: content.QUESTION_TYPES, _panelPresets: recruit.presetList(), _languages: LANGUAGES });
         case 'content-history': return json(await content.contentHistory(S.store));
         case 'team': return json(await admin.listMembers(S.store));
-        case 'seal': return json(await sealInfo(S.store));
+        case 'seal': {
+          const info = await sealInfo(S.store), ok = await S.store.get('meta/unsealed-ok');
+          return json({ ...info, unsealedOk: !!ok, ...(info.enabled || ok ? {} : { live: !!(await E.hasRealSignup(S)) }) });   // live: only asked when it matters
+        }
         case 'members': return json(await acc.studyTeam(registry, study.id));   // researcher accounts with a role here
         case 'activity': return json(await admin.auditLog(S.store));
         case 'backup-status': return json(await backup.backupStatus(backupStore()));
@@ -304,6 +307,17 @@ export async function handle(req, { getStore, env, now }) {
           return reply(r);
         }
         case 'seal-set': {   // body.publicKey: base64url X25519 key, or null to stop sealing new values; or body.requireBrowser alone
+          if (body.publicKey === undefined && typeof body.allowUnsealed === 'boolean') {   // owner's choice to run without a key
+            if (body.allowUnsealed === true) {
+              if (body.confirm !== 'NO KEY') return json({ error: 'confirm_required', hint: 'Type NO KEY to run this study without an encryption key.' }, 400);
+              await S.store.set('meta/unsealed-ok', { reason: 'owner', by: who.name, at: clock() });
+              await admin.audit(S.store, who, 'seal.unsealed_ok', 'study allowed to take sign-ups without an encryption key', clock());
+            } else {
+              await S.store.delete('meta/unsealed-ok');
+              await admin.audit(S.store, who, 'seal.unsealed_ok', 'permission to run without an encryption key removed', clock());
+            }
+            return json({ ok: true, unsealedOk: body.allowUnsealed });
+          }
           if (body.publicKey === undefined && typeof body.requireBrowser === 'boolean') {
             const r = await setRequireBrowser(S.store, body.requireBrowser);
             if (r.ok) await admin.audit(S.store, who, 'seal.require_browser', r.requireBrowser ? 'free text and link data accepted only when sealed in the participant\'s browser' : 'the server may seal what a browser could not', clock());

@@ -29,7 +29,7 @@ import { cleanFullscreen } from './envcheck.mjs';
 import { chooseRow, applyRow, markerKey, latinColumns } from './latin.mjs';
 import { EXTRA_TYPES, cleanExtra } from './questiontypes.mjs';
 import { failureCount, recordFailure } from './limits.mjs';
-import { sealerFor, sensitiveEmbedded, isSealed } from './seal.mjs';
+import { sealerFor, sensitiveEmbedded, isSealed, sealInfo } from './seal.mjs';
 
 export const TOKEN_HOURS = 12;
 const DEFAULT_GAP = 6;
@@ -265,6 +265,7 @@ export async function login(S, creds = {}, now = Date.now(), opts = {}) {
     // The access code alone: a new anonymous participant (the browser keeps the sign-in, so a reload goes on).
     const c0 = await getContent(store, S.type), en = c0.enrollment;
     if (notOpen(S, c0)) return NOT_OPEN;
+    { const g = await sealGate(S, now); if (g) return g; }
     [p] = (await createParticipants(S, 1, { gapDays: en.gapDays, label: 'access-code', selfSignup: true }, now)).created;
     p = await loadParticipant(S, p.code);
   } else if (creds.email != null) {
@@ -278,6 +279,7 @@ export async function login(S, creds = {}, now = Date.now(), opts = {}) {
     if (!p) {
       if (!canSignUp) return notEnrolled;
       if (notOpen(S, c0)) return NOT_OPEN;
+      { const g = await sealGate(S, now); if (g) return g; }
       if (!creds.confirm) return { error: 'confirm_new', status: 401, email };
       [p] = await enroll(S, [pid], { gapDays: en.gapDays, label: en.label || null, selfSignup: true }, now, Math.random);
     }
@@ -293,6 +295,7 @@ export async function login(S, creds = {}, now = Date.now(), opts = {}) {
     const pepper = await getPepper(store, true), pid = 'P-' + hmac(pepper, 'panel|' + id).toString('hex').slice(0, 16);
     p = await store.get(pKey(pid));
     if (!p && notOpen(S, c0)) return NOT_OPEN;
+    if (!p) { const g = await sealGate(S, now); if (g) return g; }
     if (!p) [p] = await enroll(S, [pid], { gapDays: en.gapDays, label: panel.label || 'panel', selfSignup: true }, now, Math.random);
     // keepId: false (a study whose consent promises the panel ID is stored only hashed) skips the raw copy; the
     // record is still found again from the same ID, but bonus lists and {pid} completion links cannot name it.
@@ -502,6 +505,16 @@ export async function saveSurvey(S, code, session, kind, data, now = Date.now())
 // A builder study whose consent is not marked IRB-approved takes no new self sign-ups: the first real one would lock its
 // structure (lockStructure), and the draft consent banner already says not to enroll. Previews and staff-made codes still work.
 const NOT_OPEN = { error: 'not_open', status: 403 };
+// A study does not start taking real sign-ups without a sealing key unless its owner chose that (meta/unsealed-ok).
+// A study that already has a real sign-up is let through (and marked, so the scan runs at most once). Applies to every
+// study, built-in ones included: they use the same per-study key and owner override. Only new self-sign-ups come here;
+// test participants and people signing in again never do.
+async function sealGate(S, now) {
+  if ((await sealInfo(S.store)).enabled) return null;
+  if (await S.store.get('meta/unsealed-ok')) return null;
+  if (await hasRealSignup(S)) { await S.store.set('meta/unsealed-ok', { reason: 'existing', at: now }); return null; }
+  return { error: 'not_ready', status: 503, hint: 'This study is not open yet. Please try again later.' };
+}
 const notOpen = (S, c) => !!(S.type.structureOf && c.builder && !(c.consent && c.consent.approved));
 // Conditions are assigned by minimization: the condition with the fewest participants so far (ties at
 // random), counted from write-once marker keys. Test participants are counted separately.
