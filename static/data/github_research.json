@@ -1,12 +1,12 @@
 {
-  "refresh_date": "2026-11-23",
+  "refresh_date": "2026-11-30",
   "repos": [
     {
       "name": "x64dbg",
       "full_name": "x64dbg/x64dbg",
       "description": "An open-source user mode debugger for Windows. Optimized for reverse engineering and malware analysis.",
-      "stars": 50373,
-      "forks": 2959,
+      "stars": 50448,
+      "forks": 2971,
       "language": "C++",
       "topics": [
         "binary-analysis",
@@ -22,8 +22,8 @@
       "name": "Anthropic-Cybersecurity-Skills",
       "full_name": "mukul975/Anthropic-Cybersecurity-Skills",
       "description": "817 structured cybersecurity skills for AI agents \u00b7 Mapped to 6 frameworks: MITRE ATT&CK, NIST CSF 2.0, MITRE ATLAS, D3FEND, NIST AI RMF & MITRE F3 (Fight Fraud) \u00b7 agentskills.io standard \u00b7 Works with Claude Code, GitHub Copilot, Codex CLI, Cursor, Gemini CLI & 20+ platforms \u00b7 29 security domains \u00b7 Apache 2.0",
-      "stars": 36630,
-      "forks": 4481,
+      "stars": 36977,
+      "forks": 4525,
       "language": "Python",
       "topics": [
         "ai-agents",
@@ -39,8 +39,8 @@
       "name": "nuclei",
       "full_name": "projectdiscovery/nuclei",
       "description": "Nuclei is a fast, customizable vulnerability scanner powered by the global security community and built on a simple YAML-based DSL, enabling collaboration to tackle trending vulnerabilities on the internet. It helps you find vulnerabilities in your applications, APIs, networks, DNS, and cloud configurations.",
-      "stars": 33227,
-      "forks": 4054,
+      "stars": 33463,
+      "forks": 4096,
       "language": "Go",
       "topics": [
         "attack-surface",
@@ -50,14 +50,14 @@
         "nuclei-engine"
       ],
       "url": "https://github.com/projectdiscovery/nuclei",
-      "pushed_at": "2026-11-23"
+      "pushed_at": "2026-11-30"
     },
     {
       "name": "radare2",
       "full_name": "radareorg/radare2",
       "description": "UNIX-like reverse engineering framework and command-line toolset",
-      "stars": 25495,
-      "forks": 3461,
+      "stars": 25541,
+      "forks": 3470,
       "language": "C",
       "topics": [
         "binary-analysis",
@@ -67,14 +67,14 @@
         "forensics"
       ],
       "url": "https://github.com/radareorg/radare2",
-      "pushed_at": "2026-11-23"
+      "pushed_at": "2026-11-30"
     },
     {
       "name": "spiderfoot",
       "full_name": "smicallef/spiderfoot",
       "description": "SpiderFoot automates OSINT for threat intelligence and mapping your attack surface.",
-      "stars": 24880,
-      "forks": 4153,
+      "stars": 25135,
+      "forks": 4201,
       "language": "Python",
       "topics": [
         "attacksurface",
@@ -90,8 +90,8 @@
       "name": "Mobile-Security-Framework-MobSF",
       "full_name": "MobSF/Mobile-Security-Framework-MobSF",
       "description": "Mobile Security Framework (MobSF) is an automated, all-in-one mobile application (Android/iOS/Windows) pen-testing, malware analysis and security assessment framework capable of performing static and dynamic analysis.",
-      "stars": 22308,
-      "forks": 3823,
+      "stars": 22392,
+      "forks": 3840,
       "language": "Python",
       "topics": [
         "android-security",
@@ -101,14 +101,14 @@
         "devsecops"
       ],
       "url": "https://github.com/MobSF/Mobile-Security-Framework-MobSF",
-      "pushed_at": "2026-11-18"
+      "pushed_at": "2026-11-25"
     },
     {
       "name": "crowdsec",
       "full_name": "crowdsecurity/crowdsec",
       "description": "Open-source IDS/IPS, WAF and bot detection for Linux, Windows, Docker and Kubernetes, with a crowdsourced blocklist of malicious IPs.",
-      "stars": 15767,
-      "forks": 778,
+      "stars": 15866,
+      "forks": 788,
       "language": "Go",
       "topics": [
         "anti-bot",
@@ -118,14 +118,14 @@
         "cybersecurity"
       ],
       "url": "https://github.com/crowdsecurity/crowdsec",
-      "pushed_at": "2026-11-23"
+      "pushed_at": "2026-11-30"
     },
     {
       "name": "ecapture",
       "full_name": "gojue/ecapture",
       "description": "Capture SSL/TLS plaintext with eBPF\u2014no MITM proxy or custom CA installation. Supports Linux and Android on x86_64\\arm64 and loong64.",
-      "stars": 15581,
-      "forks": 1659,
+      "stars": 15591,
+      "forks": 1662,
       "language": "C",
       "topics": [
         "android",
@@ -135,14 +135,14 @@
         "golang"
       ],
       "url": "https://github.com/gojue/ecapture",
-      "pushed_at": "2026-11-22"
+      "pushed_at": "2026-11-28"
     },
     {
       "name": "amass",
       "full_name": "owasp-amass/amass",
       "description": "In-depth attack surface mapping and asset discovery",
-      "stars": 15552,
-      "forks": 2212,
+      "stars": 15582,
+      "forks": 2222,
       "language": "Go",
       "topics": [
         "attack-surfaces",
@@ -152,14 +152,14 @@
         "golang"
       ],
       "url": "https://github.com/owasp-amass/amass",
-      "pushed_at": "2026-11-23"
+      "pushed_at": "2026-11-30"
     },
     {
       "name": "brook",
       "full_name": "txthinking/brook",
       "description": "A cross-platform programmable network tool",
-      "stars": 15199,
-      "forks": 2361,
+      "stars": 15204,
+      "forks": 2358,
       "language": "Go",
       "topics": [
         "android",
@@ -169,14 +169,14 @@
         "ios"
       ],
       "url": "https://github.com/txthinking/brook",
-      "pushed_at": "2026-11-18"
+      "pushed_at": "2026-11-25"
     },
     {
       "name": "hexstrike-ai",
       "full_name": "0x4m4/hexstrike-ai",
       "description": "HexStrike AI MCP Agents is an advanced MCP server that lets AI agents (Claude, GPT, Copilot, etc.) autonomously run 150+ cybersecurity tools for automated pentesting, vulnerability discovery, bug bounty automation, and security research. Seamlessly bridge LLMs with real-world offensive security capabilities.",
-      "stars": 13850,
-      "forks": 2846,
+      "stars": 14020,
+      "forks": 2901,
       "language": "Python",
       "topics": [
         "0x4m4",
@@ -192,7 +192,7 @@
       "name": "theZoo",
       "full_name": "ytisf/theZoo",
       "description": "A repository of LIVE malwares for your own joy and pleasure. theZoo is a project created to make the possibility of malware analysis open and available to the public.",
-      "stars": 13601,
+      "stars": 13619,
       "forks": 2782,
       "language": "Python",
       "topics": [
@@ -209,8 +209,8 @@
       "name": "scapy",
       "full_name": "secdev/scapy",
       "description": "Scapy: the Python-based interactive packet manipulation program & library.",
-      "stars": 12712,
-      "forks": 2297,
+      "stars": 12720,
+      "forks": 2306,
       "language": "Python",
       "topics": [
         "network",
@@ -220,14 +220,14 @@
         "network-visualization"
       ],
       "url": "https://github.com/secdev/scapy",
-      "pushed_at": "2026-11-23"
+      "pushed_at": "2026-11-29"
     },
     {
       "name": "thc-hydra",
       "full_name": "vanhauser-thc/thc-hydra",
       "description": "hydra",
-      "stars": 12565,
-      "forks": 2716,
+      "stars": 12620,
+      "forks": 2720,
       "language": "C",
       "topics": [
         "brute-force",
@@ -237,13 +237,13 @@
         "bruteforce-attacks"
       ],
       "url": "https://github.com/vanhauser-thc/thc-hydra",
-      "pushed_at": "2026-11-15"
+      "pushed_at": "2026-11-27"
     },
     {
       "name": "vuls",
       "full_name": "future-architect/vuls",
       "description": "Agent-less vulnerability scanner for Linux, FreeBSD, Container, WordPress, Programming language libraries, Network devices",
-      "stars": 12364,
+      "stars": 12371,
       "forks": 1247,
       "language": "Go",
       "topics": [
@@ -254,14 +254,14 @@
         "golang"
       ],
       "url": "https://github.com/future-architect/vuls",
-      "pushed_at": "2026-11-23"
+      "pushed_at": "2026-11-30"
     },
     {
       "name": "kubeshark",
       "full_name": "kubeshark/kubeshark",
       "description": "eBPF-powered network observability for Kubernetes. Indexes L4/L7 traffic with full K8s context, decrypts TLS without keys. Queryable by AI agents via MCP and humans via dashboard.",
-      "stars": 12144,
-      "forks": 559,
+      "stars": 12149,
+      "forks": 560,
       "language": "Go",
       "topics": [
         "cloud-native",
@@ -271,14 +271,14 @@
         "golang"
       ],
       "url": "https://github.com/kubeshark/kubeshark",
-      "pushed_at": "2026-11-10"
+      "pushed_at": "2026-11-24"
     },
     {
       "name": "Detect-It-Easy",
       "full_name": "horsicq/Detect-It-Easy",
       "description": "Program for determining types of files for Windows, Linux and MacOS.",
-      "stars": 11996,
-      "forks": 1010,
+      "stars": 12037,
+      "forks": 1014,
       "language": "JavaScript",
       "topics": [
         "binary-analysis",
@@ -288,14 +288,14 @@
         "disassembler"
       ],
       "url": "https://github.com/horsicq/Detect-It-Easy",
-      "pushed_at": "2026-11-23"
+      "pushed_at": "2026-11-30"
     },
     {
       "name": "osv-scanner",
       "full_name": "google/osv-scanner",
       "description": "Vulnerability scanner written in Go which uses the data provided by https://osv.dev",
-      "stars": 11604,
-      "forks": 858,
+      "stars": 11668,
+      "forks": 881,
       "language": "Go",
       "topics": [
         "scanner",
@@ -304,31 +304,14 @@
         "vulnerability-scanner"
       ],
       "url": "https://github.com/google/osv-scanner",
-      "pushed_at": "2026-11-23"
-    },
-    {
-      "name": "pwndbg",
-      "full_name": "pwndbg/pwndbg",
-      "description": "Exploit Development and Reverse Engineering with GDB & LLDB Made Easy",
-      "stars": 11243,
-      "forks": 1330,
-      "language": "Python",
-      "topics": [
-        "binary-ninja",
-        "capture-the-flag",
-        "ctf",
-        "debugging",
-        "disassembler"
-      ],
-      "url": "https://github.com/pwndbg/pwndbg",
-      "pushed_at": "2026-11-23"
+      "pushed_at": "2026-11-30"
     },
     {
       "name": "bbot",
       "full_name": "blacklanternsecurity/bbot",
       "description": "The recursive internet scanner for hackers. \ud83e\udde1",
-      "stars": 11184,
-      "forks": 1001,
+      "stars": 11377,
+      "forks": 1042,
       "language": "Python",
       "topics": [
         "asm",
@@ -338,14 +321,31 @@
         "cli"
       ],
       "url": "https://github.com/blacklanternsecurity/bbot",
-      "pushed_at": "2026-11-23"
+      "pushed_at": "2026-11-30"
+    },
+    {
+      "name": "pwndbg",
+      "full_name": "pwndbg/pwndbg",
+      "description": "Exploit Development and Reverse Engineering with GDB & LLDB Made Easy",
+      "stars": 11261,
+      "forks": 1338,
+      "language": "Python",
+      "topics": [
+        "binary-ninja",
+        "capture-the-flag",
+        "ctf",
+        "debugging",
+        "disassembler"
+      ],
+      "url": "https://github.com/pwndbg/pwndbg",
+      "pushed_at": "2026-11-30"
     },
     {
       "name": "opencti",
       "full_name": "OpenCTI-Platform/opencti",
       "description": "Open Cyber Threat Intelligence Platform",
-      "stars": 10429,
-      "forks": 1528,
+      "stars": 10472,
+      "forks": 1538,
       "language": "TypeScript",
       "topics": [
         "cti",
@@ -355,14 +355,14 @@
         "osint"
       ],
       "url": "https://github.com/OpenCTI-Platform/opencti",
-      "pushed_at": "2026-11-23"
+      "pushed_at": "2026-11-30"
     },
     {
       "name": "tpotce",
       "full_name": "telekom-security/tpotce",
       "description": "\ud83c\udf6f T-Pot - The All In One Multi Honeypot Platform \ud83d\udc1d",
-      "stars": 9749,
-      "forks": 1404,
+      "stars": 9786,
+      "forks": 1411,
       "language": "Shell",
       "topics": [
         "deception",
@@ -372,14 +372,14 @@
         "network-security"
       ],
       "url": "https://github.com/telekom-security/tpotce",
-      "pushed_at": "2026-11-22"
+      "pushed_at": "2026-11-30"
     },
     {
       "name": "flare-vm",
       "full_name": "mandiant/flare-vm",
       "description": "A collection of software installations scripts for Windows systems that allows you to easily setup and maintain a reverse engineering environment on a VM.",
-      "stars": 9353,
-      "forks": 1129,
+      "stars": 9385,
+      "forks": 1132,
       "language": "PowerShell",
       "topics": [
         "flare",
@@ -393,8 +393,8 @@
       "name": "Scanners-Box",
       "full_name": "We5ter/Scanners-Box",
       "description": "The Ultimate Open-Source Security Arsenal for Hackers, Enterprises, and AI Agents\u2014\u2014\u9762\u5411\u6781\u5ba2\u3001\u4f01\u4e1a\u4e0e AI \u667a\u80fd\u4f53\u7684\u5168\u57df\u5f00\u6e90\u7f51\u7edc\u5b89\u5168\u5de5\u5177\u77e9\u9635",
-      "stars": 9226,
-      "forks": 2435,
+      "stars": 9250,
+      "forks": 2432,
       "language": "",
       "topics": [
         "agent-security-audit",
@@ -410,7 +410,7 @@
       "name": "firezone",
       "full_name": "firezone/firezone",
       "description": "Blazing-fast remote access",
-      "stars": 9198,
+      "stars": 9206,
       "forks": 469,
       "language": "Elixir",
       "topics": [
@@ -421,7 +421,7 @@
         "liveview"
       ],
       "url": "https://github.com/firezone/firezone",
-      "pushed_at": "2026-11-23"
+      "pushed_at": "2026-11-30"
     }
   ]
 }

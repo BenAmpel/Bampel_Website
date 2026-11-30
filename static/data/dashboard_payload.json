@@ -188,7 +188,7 @@
       "abstract": "The increasing complexity of managerial decision-making for digital innovation activities accelerates cognitive biases like escalation of commitment (EoC). Decision aids (e.g., AI agents) can assist managers in avoiding EoC scenarios. However, how AI-based decision aids affect EoC in this context remains a critical yet understudied topic. To address this gap, we develop a theoretical model and propose a randomized controlled post-test vignette experiment with a fictive decision-making simulation to study the de-escalating effect of an AI-based decision aid in the digital innovation context. Our model accounts for moderating (AI familiarity, personality traits) and mediating (decision aid reliance) factors. By entangling the de-escalating effect of AI agent decision aid in decision-making scenarios about digital innovation projects we contribute to the digital innovation, AI agent, and the EoC literature. The future implementation of the proposed research design lays the foundation for designing AI agent decision support systems that de-bias managerial decision-making.",
       "award": null,
       "featured": false,
-      "citations": 3,
+      "citations": 5,
       "topic": "Other"
     },
     {
@@ -228,7 +228,7 @@
       "abstract": "Ransomware is a growing problem and significant threat to cybersecurity in the United States. One primary vector for ransomware payments is the Bitcoin network. Network science techniques are a potential approach to analyze ransomware payment networks to discover salient ransomware actors. In this study, we propose a design framework for labeling nodes in a ransomware payment network and identifying key ransomware Bitcoin addresses that can be targeted for disruption. By leveraging semi-supervised graph embedding methodology and updating the loss function of a prevailing algorithm, GraphSAGE, to manage dataset imbalance, we identify key wallets in our ransomware network. We demonstrate the utility of our approach with a case study identifying a Bitcoin wallet that has been reported as a ransomware actor as recently as December 2021 and has transferred over $450 million in Bitcoin.",
       "award": null,
       "featured": false,
-      "citations": 7,
+      "citations": 8,
       "topic": "AI / Deep Learning"
     },
     {
@@ -267,7 +267,7 @@
       "abstract": "Cyber-criminals often use information-sharing platforms such as paste sites (e.g., Pastebin) to share vast amounts of malicious text content, such as exploit source code. Careful analysis of malicious paste site content can provide Cyber Threat Intelligence (CTI) about potential threats. In this research, we propose a Convolutional BiLSTM Transformer multi-label classification method that automatically maps paste site exploit source code to the MITRE ATT&CK framework to identify adversarial techniques in support of proactive CTI. The Convolutional BiLSTM Transformer combines a convolutional neural network layer placed before a Transformer block, a concatenated pooling from a global max pooling and global average, and a BiLSTM pair-wise function within the Transformer to capture word and sequence orders. We conducted an multi-label classification experiment where our proposed Convolutional BiLSTM Transformer model achieved state-of-the-art results in terms of accuracy, recall, F1-score, and hamming loss. The results of a case study showed the tactics and tools that are used by malicious actors on paste sites.",
       "award": "Best Paper Award",
       "featured": true,
-      "citations": 10,
+      "citations": 12,
       "topic": "Cybersecurity"
     },
     {
@@ -357,7 +357,7 @@
       "abstract": "Cyberattacks have been increasing in volume and intensity, necessitating proactive measures. Cybersecurity risk management frameworks are deployed to provide actionable intelligence to mitigate potential threats by analyzing the available cybersecurity data. Existing frameworks, such as MITRE ATT&CK, provide timely mitigation strategies against attacker capabilities yet do not account for hacker data when developing cyber threat intelligence. Therefore, we developed a novel information technology artifact, ATT&CK-Link, which incorporates a novel transformer and multi-teacher knowledge distillation design, to link hacker threats to this broadly used framework. Here, we illustrated how hospital systems can use this framework to proactively protect their cyberinfrastructure against hacker threats. Our ATT&CK-Link framework has practical implications for cybersecurity professionals, who can implement our framework to generate strategic, operational, and tactical cyber threat intelligence. ATT&CK-Link also contributes to the information systems knowledge base by providing design principles to pursue targeted cybersecurity analytics, risk management, and broader text analytics research through simultaneous multi-modal (e.g., text and code) distillation and classification.",
       "award": null,
       "featured": true,
-      "citations": 84,
+      "citations": 86,
       "topic": "Cybersecurity"
     },
     {
@@ -716,7 +716,7 @@
       "topic": "Cybersecurity"
     },
     {
-      "title": "Identifying Protected Health Information in Hacker Communities: A Multi-Task Relation Learning Approach",
+      "title": "Identifying Protected Health Information in Online Hacker Communities: A Multi-Task Relation Learning Approach",
       "authors": [
         "Cade Dacosta",
         "Benjamin M. Ampel",
@@ -727,7 +727,7 @@
       "type": "journal",
       "venue": "Journal of Management Information Systems",
       "url": "/journal_publication/phi-hacker-jmis/",
-      "date": "2026-08-05",
+      "date": "2026-11-24",
       "abstract": "Encrypted messaging platforms (e.g., Telegram and Discord) have become increasingly utilized by malicious hacker communities for the procurement and sale of stolen Protected Health Information (PHI). However, discussions posted on these platforms often contain substantial irrelevant text, making it difficult to identify and analyze such content. In this research, we propose a novel framework, PHI Named Entity Extreme Text Classification (PHI-NEXT), to address this challenge. The framework incorporates extreme text classification, named entity recognition, and multi-task relation learning to automatically identify, extract, and analyze stolen health information within encrypted messaging platforms. Results from benchmark experiments suggest that our framework significantly outperforms existing methods in accuracy, precision, recall, and F1 score. We further demonstrate its potential value with a case study that illustrates how cybersecurity professionals can identify emerging trends in these communities. Our study provides practical value to the cybersecurity community by presenting a design that automates the identification and analysis of stolen health information. We also contribute to the Information Systems knowledge base through a nascent design theory for analyzing large volumes of user-generated text.",
       "award": null,
       "featured": true,
@@ -1053,7 +1053,7 @@
       {
         "id": 9,
         "name": "The Role of AI Agents for De-Escalating Commitment in Digital Innovation Projects",
-        "value": 3,
+        "value": 5,
         "year": 2021,
         "authors": [
           "Carolin Marx",
@@ -1063,7 +1063,7 @@
         "venue": "ICIS",
         "type": "conference",
         "topic": "Other",
-        "symbolSize": 14.484941211906902
+        "symbolSize": 17.51319134149782
       },
       {
         "id": 10,
@@ -1085,7 +1085,7 @@
       {
         "id": 11,
         "name": "Disrupting Ransomware Actors on the Bitcoin Blockchain: A Graph Embedding Approach",
-        "value": 7,
+        "value": 8,
         "year": 2023,
         "authors": [
           "Benjamin M. Ampel",
@@ -1097,7 +1097,7 @@
         "venue": "IEEE ISI",
         "type": "conference",
         "topic": "AI / Deep Learning",
-        "symbolSize": 19.775021196025975
+        "symbolSize": 20.723265836946414
       },
       {
         "id": 12,
@@ -1119,7 +1119,7 @@
       {
         "id": 13,
         "name": "Mapping Exploit Code on Paste Sites to the MITRE ATT&CK Framework: A Multi-label Transformer Approach",
-        "value": 10,
+        "value": 12,
         "year": 2023,
         "authors": [
           "Benjamin M. Ampel",
@@ -1130,7 +1130,7 @@
         "venue": "IEEE ISI",
         "type": "conference",
         "topic": "Cybersecurity",
-        "symbolSize": 22.364159848092005
+        "symbolSize": 23.751515966537326
       },
       {
         "id": 14,
@@ -1193,7 +1193,7 @@
       {
         "id": 18,
         "name": "Improving Threat Mitigation Through a Cybersecurity Risk Management Framework: A Computational Design Science Approach",
-        "value": 84,
+        "value": 86,
         "year": 2024,
         "authors": [
           "Benjamin M. Ampel",
@@ -1205,7 +1205,7 @@
         "venue": "Journal of Management Information Systems",
         "type": "journal",
         "topic": "Cybersecurity",
-        "symbolSize": 40.08912566628157
+        "symbolSize": 40.29603133030386
       },
       {
         "id": 19,
@@ -1507,7 +1507,7 @@
       },
       {
         "id": 38,
-        "name": "Identifying Protected Health Information in Hacker Communities: A Multi-Task Relation Learning Approach",
+        "name": "Identifying Protected Health Information in Online Hacker Communities: A Multi-Task Relation Learning Approach",
         "value": 0,
         "year": 2026,
         "authors": [
@@ -1790,7 +1790,7 @@
       {
         "source": 0,
         "target": 11,
-        "value": 12.456097639806256,
+        "value": 12.46619868807827,
         "reason": "1 Keywords, Same Venue, 1 Co-Authors",
         "types": {
           "topic": true,
@@ -1806,7 +1806,7 @@
       {
         "source": 0,
         "target": 13,
-        "value": 11.486198984382469,
+        "value": 11.505936111248735,
         "reason": "Same Venue, 1 Co-Authors",
         "types": {
           "topic": false,
@@ -1838,7 +1838,7 @@
       {
         "source": 0,
         "target": 18,
-        "value": 10.084429832466713,
+        "value": 10.097704255382187,
         "reason": "1 Co-Authors",
         "types": {
           "topic": false,
@@ -2126,7 +2126,7 @@
       {
         "source": 1,
         "target": 9,
-        "value": 7.602079402700426,
+        "value": 7.670272963815561,
         "reason": "1 Co-Authors",
         "types": {
           "topic": false,
@@ -2158,7 +2158,7 @@
       {
         "source": 1,
         "target": 11,
-        "value": 17.73550063172517,
+        "value": 17.76708074552192,
         "reason": "2 Keywords, Same Venue, 3 Co-Authors",
         "types": {
           "topic": true,
@@ -2190,7 +2190,7 @@
       {
         "source": 1,
         "target": 13,
-        "value": 12.8283137373023,
+        "value": 12.887144807032223,
         "reason": "Same Venue, 2 Co-Authors",
         "types": {
           "topic": false,
@@ -2254,7 +2254,7 @@
       {
         "source": 1,
         "target": 18,
-        "value": 15.190701577567637,
+        "value": 15.214702089587298,
         "reason": "3 Co-Authors",
         "types": {
           "topic": false,
@@ -2670,7 +2670,7 @@
       {
         "source": 2,
         "target": 11,
-        "value": 16.311438986055972,
+        "value": 16.33302209223412,
         "reason": "Same Venue, 3 Co-Authors",
         "types": {
           "topic": false,
@@ -2702,7 +2702,7 @@
       {
         "source": 2,
         "target": 13,
-        "value": 13.375278407684165,
+        "value": 13.416376868966337,
         "reason": "Same Venue, 2 Co-Authors",
         "types": {
           "topic": false,
@@ -2766,7 +2766,7 @@
       {
         "source": 2,
         "target": 18,
-        "value": 16.435689161722586,
+        "value": 16.456097639806256,
         "reason": "1 Keywords, 3 Co-Authors",
         "types": {
           "topic": true,
@@ -3102,7 +3102,7 @@
       {
         "source": 3,
         "target": 18,
-        "value": 7.641800173540344,
+        "value": 7.676284450877391,
         "reason": "2 Keywords",
         "types": {
           "topic": true,
@@ -3198,7 +3198,7 @@
       {
         "source": 4,
         "target": 9,
-        "value": 6.727359974682001,
+        "value": 6.847424036192305,
         "reason": "1 Co-Authors",
         "types": {
           "topic": false,
@@ -3230,7 +3230,7 @@
       {
         "source": 4,
         "target": 11,
-        "value": 16.958585994422887,
+        "value": 17.01122297413979,
         "reason": "2 Keywords, Same Venue, 3 Co-Authors",
         "types": {
           "topic": true,
@@ -3262,7 +3262,7 @@
       {
         "source": 4,
         "target": 13,
-        "value": 12.1112600358878,
+        "value": 12.205040571359802,
         "reason": "Same Venue, 2 Co-Authors",
         "types": {
           "topic": false,
@@ -3326,7 +3326,7 @@
       {
         "source": 4,
         "target": 18,
-        "value": 14.941219754396368,
+        "value": 14.969522480852941,
         "reason": "3 Co-Authors",
         "types": {
           "topic": false,
@@ -3694,7 +3694,7 @@
       {
         "source": 5,
         "target": 11,
-        "value": 9.376937697909742,
+        "value": 9.453877639491068,
         "reason": "1 Keywords, Same Venue, 1 Co-Authors",
         "types": {
           "topic": true,
@@ -3710,7 +3710,7 @@
       {
         "source": 5,
         "target": 13,
-        "value": 8.596842909197555,
+        "value": 8.727359974682,
         "reason": "Same Venue, 1 Co-Authors",
         "types": {
           "topic": false,
@@ -3742,7 +3742,7 @@
       {
         "source": 5,
         "target": 18,
-        "value": 9.806801516361837,
+        "value": 9.837730447165939,
         "reason": "1 Keywords, 1 Co-Authors",
         "types": {
           "topic": true,
@@ -3982,7 +3982,7 @@
       {
         "source": 6,
         "target": 11,
-        "value": 19.022354530813395,
+        "value": 19.119162312519755,
         "reason": "2 Keywords, Same Venue, 4 Co-Authors",
         "types": {
           "topic": true,
@@ -4014,7 +4014,7 @@
       {
         "source": 6,
         "target": 13,
-        "value": 12.29583686600433,
+        "value": 12.453877639491068,
         "reason": "1 Keywords, Same Venue, 2 Co-Authors",
         "types": {
           "topic": true,
@@ -4062,7 +4062,7 @@
       {
         "source": 6,
         "target": 18,
-        "value": 14.742962094733642,
+        "value": 14.775221402565087,
         "reason": "3 Co-Authors",
         "types": {
           "topic": false,
@@ -4366,7 +4366,7 @@
       {
         "source": 7,
         "target": 11,
-        "value": 12.158883083359672,
+        "value": 12.205040571359802,
         "reason": "Same Venue, 2 Co-Authors",
         "types": {
           "topic": false,
@@ -4398,7 +4398,7 @@
       {
         "source": 7,
         "target": 13,
-        "value": 17.293301321394203,
+        "value": 17.376656098126418,
         "reason": "2 Keywords, Same Venue, 3 Co-Authors",
         "types": {
           "topic": true,
@@ -4446,7 +4446,7 @@
       {
         "source": 7,
         "target": 18,
-        "value": 11.997301052503797,
+        "value": 12.024574531128582,
         "reason": "2 Co-Authors",
         "types": {
           "topic": false,
@@ -4734,7 +4734,7 @@
       {
         "source": 8,
         "target": 11,
-        "value": 12.024574531128582,
+        "value": 12.038027536102724,
         "reason": "2 Co-Authors",
         "types": {
           "topic": false,
@@ -4766,7 +4766,7 @@
       {
         "source": 8,
         "target": 13,
-        "value": 13.064576901751826,
+        "value": 13.090664515819629,
         "reason": "1 Keywords, 2 Co-Authors",
         "types": {
           "topic": true,
@@ -4830,7 +4830,7 @@
       {
         "source": 8,
         "target": 18,
-        "value": 12.814942173405006,
+        "value": 12.83081533740081,
         "reason": "2 Co-Authors",
         "types": {
           "topic": false,
@@ -5134,7 +5134,7 @@
       {
         "source": 9,
         "target": 40,
-        "value": 3.3744360978112327,
+        "value": 3.879144452743052,
         "reason": "Same Venue",
         "types": {
           "topic": false,
@@ -5142,7 +5142,7 @@
           "author": false
         },
         "lineStyle": {
-          "width": 2.3744360978112327,
+          "width": 2.879144452743052,
           "opacity": 0.35,
           "curveness": 0.2
         }
@@ -5150,7 +5150,7 @@
       {
         "source": 9,
         "target": 42,
-        "value": 3.3744360978112327,
+        "value": 3.879144452743052,
         "reason": "Same Venue",
         "types": {
           "topic": false,
@@ -5158,7 +5158,7 @@
           "author": false
         },
         "lineStyle": {
-          "width": 2.3744360978112327,
+          "width": 2.879144452743052,
           "opacity": 0.35,
           "curveness": 0.2
         }
@@ -5166,7 +5166,7 @@
       {
         "source": 10,
         "target": 11,
-        "value": 9.29583686600433,
+        "value": 9.376937697909742,
         "reason": "2 Co-Authors",
         "types": {
           "topic": false,
@@ -5198,7 +5198,7 @@
       {
         "source": 10,
         "target": 13,
-        "value": 9.527062885745217,
+        "value": 9.663520553053807,
         "reason": "2 Co-Authors",
         "types": {
           "topic": false,
@@ -5262,7 +5262,7 @@
       {
         "source": 10,
         "target": 18,
-        "value": 11.791094566560893,
+        "value": 11.822345696915157,
         "reason": "2 Co-Authors",
         "types": {
           "topic": false,
@@ -5534,86 +5534,6 @@
       {
         "source": 11,
         "target": 12,
-        "value": 8.256116095164412,
-        "reason": "2 Co-Authors",
-        "types": {
-          "topic": false,
-          "venue": false,
-          "author": true
-        },
-        "lineStyle": {
-          "width": 5,
-          "opacity": 0.7,
-          "curveness": 0.2
-        }
-      },
-      {
-        "source": 11,
-        "target": 13,
-        "value": 11.376937697909742,
-        "reason": "Same Venue, 2 Co-Authors",
-        "types": {
-          "topic": false,
-          "venue": true,
-          "author": true
-        },
-        "lineStyle": {
-          "width": 5,
-          "opacity": 0.7,
-          "curveness": 0.2
-        }
-      },
-      {
-        "source": 11,
-        "target": 16,
-        "value": 14.101796072493233,
-        "reason": "3 Co-Authors",
-        "types": {
-          "topic": false,
-          "venue": false,
-          "author": true
-        },
-        "lineStyle": {
-          "width": 5,
-          "opacity": 0.7,
-          "curveness": 0.2
-        }
-      },
-      {
-        "source": 11,
-        "target": 17,
-        "value": 6.022354530813397,
-        "reason": "1 Co-Authors",
-        "types": {
-          "topic": false,
-          "venue": false,
-          "author": true
-        },
-        "lineStyle": {
-          "width": 4.522354530813397,
-          "opacity": 0.45000000000000007,
-          "curveness": 0.2
-        }
-      },
-      {
-        "source": 11,
-        "target": 18,
-        "value": 14.759178468889965,
-        "reason": "3 Co-Authors",
-        "types": {
-          "topic": false,
-          "venue": false,
-          "author": true
-        },
-        "lineStyle": {
-          "width": 5,
-          "opacity": 0.7,
-          "curveness": 0.2
-        }
-      },
-      {
-        "source": 11,
-        "target": 19,
         "value": 8.414156868651151,
         "reason": "2 Co-Authors",
         "types": {
@@ -5629,8 +5549,40 @@
       },
       {
         "source": 11,
-        "target": 21,
-        "value": 5.256116095164411,
+        "target": 13,
+        "value": 11.596842909197555,
+        "reason": "Same Venue, 2 Co-Authors",
+        "types": {
+          "topic": false,
+          "venue": true,
+          "author": true
+        },
+        "lineStyle": {
+          "width": 5,
+          "opacity": 0.7,
+          "curveness": 0.2
+        }
+      },
+      {
+        "source": 11,
+        "target": 16,
+        "value": 14.126590025420048,
+        "reason": "3 Co-Authors",
+        "types": {
+          "topic": false,
+          "venue": false,
+          "author": true
+        },
+        "lineStyle": {
+          "width": 5,
+          "opacity": 0.7,
+          "curveness": 0.2
+        }
+      },
+      {
+        "source": 11,
+        "target": 17,
+        "value": 6.119162312519753,
         "reason": "1 Co-Authors",
         "types": {
           "topic": false,
@@ -5638,7 +5590,55 @@
           "author": true
         },
         "lineStyle": {
-          "width": 3.756116095164411,
+          "width": 4.619162312519753,
+          "opacity": 0.45000000000000007,
+          "curveness": 0.2
+        }
+      },
+      {
+        "source": 11,
+        "target": 18,
+        "value": 14.806801516361837,
+        "reason": "3 Co-Authors",
+        "types": {
+          "topic": false,
+          "venue": false,
+          "author": true
+        },
+        "lineStyle": {
+          "width": 5,
+          "opacity": 0.7,
+          "curveness": 0.2
+        }
+      },
+      {
+        "source": 11,
+        "target": 19,
+        "value": 8.557122138357638,
+        "reason": "2 Co-Authors",
+        "types": {
+          "topic": false,
+          "venue": false,
+          "author": true
+        },
+        "lineStyle": {
+          "width": 5,
+          "opacity": 0.7,
+          "curveness": 0.2
+        }
+      },
+      {
+        "source": 11,
+        "target": 21,
+        "value": 5.41415686865115,
+        "reason": "1 Co-Authors",
+        "types": {
+          "topic": false,
+          "venue": false,
+          "author": true
+        },
+        "lineStyle": {
+          "width": 3.9141568686511503,
           "opacity": 0.45000000000000007,
           "curveness": 0.2
         }
@@ -5646,7 +5646,7 @@
       {
         "source": 11,
         "target": 22,
-        "value": 5.557122138357638,
+        "value": 5.687639203842083,
         "reason": "1 Co-Authors",
         "types": {
           "topic": false,
@@ -5654,7 +5654,7 @@
           "author": true
         },
         "lineStyle": {
-          "width": 4.057122138357638,
+          "width": 4.187639203842083,
           "opacity": 0.45000000000000007,
           "curveness": 0.2
         }
@@ -5662,7 +5662,7 @@
       {
         "source": 11,
         "target": 23,
-        "value": 8.33302209223412,
+        "value": 8.354299044722055,
         "reason": "1 Co-Authors",
         "types": {
           "topic": false,
@@ -5678,6 +5678,22 @@
       {
         "source": 11,
         "target": 24,
+        "value": 5.687639203842083,
+        "reason": "1 Co-Authors",
+        "types": {
+          "topic": false,
+          "venue": false,
+          "author": true
+        },
+        "lineStyle": {
+          "width": 4.187639203842083,
+          "opacity": 0.45000000000000007,
+          "curveness": 0.2
+        }
+      },
+      {
+        "source": 11,
+        "target": 27,
         "value": 5.557122138357638,
         "reason": "1 Co-Authors",
         "types": {
@@ -5693,7 +5709,7 @@
       },
       {
         "source": 11,
-        "target": 27,
+        "target": 29,
         "value": 5.41415686865115,
         "reason": "1 Co-Authors",
         "types": {
@@ -5703,22 +5719,6 @@
         },
         "lineStyle": {
           "width": 3.9141568686511503,
-          "opacity": 0.45000000000000007,
-          "curveness": 0.2
-        }
-      },
-      {
-        "source": 11,
-        "target": 29,
-        "value": 5.256116095164411,
-        "reason": "1 Co-Authors",
-        "types": {
-          "topic": false,
-          "venue": false,
-          "author": true
-        },
-        "lineStyle": {
-          "width": 3.756116095164411,
           "opacity": 0.45000000000000007,
           "curveness": 0.2
         }
@@ -5726,38 +5726,6 @@
       {
         "source": 11,
         "target": 30,
-        "value": 5.256116095164411,
-        "reason": "1 Co-Authors",
-        "types": {
-          "topic": false,
-          "venue": false,
-          "author": true
-        },
-        "lineStyle": {
-          "width": 3.756116095164411,
-          "opacity": 0.45000000000000007,
-          "curveness": 0.2
-        }
-      },
-      {
-        "source": 11,
-        "target": 32,
-        "value": 5.256116095164411,
-        "reason": "1 Co-Authors",
-        "types": {
-          "topic": false,
-          "venue": false,
-          "author": true
-        },
-        "lineStyle": {
-          "width": 3.756116095164411,
-          "opacity": 0.45000000000000007,
-          "curveness": 0.2
-        }
-      },
-      {
-        "source": 11,
-        "target": 33,
         "value": 5.41415686865115,
         "reason": "1 Co-Authors",
         "types": {
@@ -5773,8 +5741,40 @@
       },
       {
         "source": 11,
+        "target": 32,
+        "value": 5.41415686865115,
+        "reason": "1 Co-Authors",
+        "types": {
+          "topic": false,
+          "venue": false,
+          "author": true
+        },
+        "lineStyle": {
+          "width": 3.9141568686511503,
+          "opacity": 0.45000000000000007,
+          "curveness": 0.2
+        }
+      },
+      {
+        "source": 11,
+        "target": 33,
+        "value": 5.557122138357638,
+        "reason": "1 Co-Authors",
+        "types": {
+          "topic": false,
+          "venue": false,
+          "author": true
+        },
+        "lineStyle": {
+          "width": 4.057122138357638,
+          "opacity": 0.45000000000000007,
+          "curveness": 0.2
+        }
+      },
+      {
+        "source": 11,
         "target": 34,
-        "value": 9.29583686600433,
+        "value": 9.376937697909742,
         "reason": "2 Co-Authors",
         "types": {
           "topic": false,
@@ -5790,7 +5790,7 @@
       {
         "source": 11,
         "target": 36,
-        "value": 5.256116095164411,
+        "value": 5.41415686865115,
         "reason": "1 Co-Authors",
         "types": {
           "topic": false,
@@ -5798,7 +5798,7 @@
           "author": true
         },
         "lineStyle": {
-          "width": 3.756116095164411,
+          "width": 3.9141568686511503,
           "opacity": 0.45000000000000007,
           "curveness": 0.2
         }
@@ -5806,7 +5806,7 @@
       {
         "source": 11,
         "target": 37,
-        "value": 5.256116095164411,
+        "value": 5.41415686865115,
         "reason": "1 Co-Authors",
         "types": {
           "topic": false,
@@ -5814,7 +5814,7 @@
           "author": true
         },
         "lineStyle": {
-          "width": 3.756116095164411,
+          "width": 3.9141568686511503,
           "opacity": 0.45000000000000007,
           "curveness": 0.2
         }
@@ -5822,7 +5822,7 @@
       {
         "source": 11,
         "target": 38,
-        "value": 5.256116095164411,
+        "value": 5.41415686865115,
         "reason": "1 Co-Authors",
         "types": {
           "topic": false,
@@ -5830,7 +5830,7 @@
           "author": true
         },
         "lineStyle": {
-          "width": 3.756116095164411,
+          "width": 3.9141568686511503,
           "opacity": 0.45000000000000007,
           "curveness": 0.2
         }
@@ -5838,7 +5838,7 @@
       {
         "source": 11,
         "target": 39,
-        "value": 5.256116095164411,
+        "value": 5.41415686865115,
         "reason": "1 Co-Authors",
         "types": {
           "topic": false,
@@ -5846,7 +5846,7 @@
           "author": true
         },
         "lineStyle": {
-          "width": 3.756116095164411,
+          "width": 3.9141568686511503,
           "opacity": 0.45000000000000007,
           "curveness": 0.2
         }
@@ -5854,7 +5854,7 @@
       {
         "source": 11,
         "target": 44,
-        "value": 5.256116095164411,
+        "value": 5.41415686865115,
         "reason": "1 Co-Authors",
         "types": {
           "topic": false,
@@ -5862,7 +5862,7 @@
           "author": true
         },
         "lineStyle": {
-          "width": 3.756116095164411,
+          "width": 3.9141568686511503,
           "opacity": 0.45000000000000007,
           "curveness": 0.2
         }
@@ -5870,7 +5870,7 @@
       {
         "source": 12,
         "target": 13,
-        "value": 5.687639203842083,
+        "value": 5.918865223582969,
         "reason": "1 Co-Authors",
         "types": {
           "topic": false,
@@ -5878,7 +5878,7 @@
           "author": true
         },
         "lineStyle": {
-          "width": 4.187639203842083,
+          "width": 4.418865223582969,
           "opacity": 0.45000000000000007,
           "curveness": 0.2
         }
@@ -5918,7 +5918,7 @@
       {
         "source": 12,
         "target": 18,
-        "value": 11.641800173540343,
+        "value": 11.676284450877391,
         "reason": "2 Co-Authors",
         "types": {
           "topic": false,
@@ -6062,7 +6062,7 @@
       {
         "source": 13,
         "target": 16,
-        "value": 12.174981318747381,
+        "value": 12.221860134003538,
         "reason": "1 Keywords, 2 Co-Authors",
         "types": {
           "topic": true,
@@ -6078,7 +6078,7 @@
       {
         "source": 13,
         "target": 17,
-        "value": 6.295836866004329,
+        "value": 6.453877639491068,
         "reason": "1 Co-Authors",
         "types": {
           "topic": false,
@@ -6086,7 +6086,7 @@
           "author": true
         },
         "lineStyle": {
-          "width": 4.795836866004329,
+          "width": 4.953877639491068,
           "opacity": 0.45000000000000007,
           "curveness": 0.2
         }
@@ -6094,7 +6094,7 @@
       {
         "source": 13,
         "target": 18,
-        "value": 11.806801516361837,
+        "value": 11.86803450814222,
         "reason": "2 Co-Authors",
         "types": {
           "topic": false,
@@ -6110,7 +6110,7 @@
       {
         "source": 13,
         "target": 19,
-        "value": 8.807703265352387,
+        "value": 9.022354530813397,
         "reason": "2 Co-Authors",
         "types": {
           "topic": false,
@@ -6126,22 +6126,6 @@
       {
         "source": 13,
         "target": 21,
-        "value": 5.687639203842083,
-        "reason": "1 Co-Authors",
-        "types": {
-          "topic": false,
-          "venue": false,
-          "author": true
-        },
-        "lineStyle": {
-          "width": 4.187639203842083,
-          "opacity": 0.45000000000000007,
-          "curveness": 0.2
-        }
-      },
-      {
-        "source": 13,
-        "target": 22,
         "value": 5.918865223582969,
         "reason": "1 Co-Authors",
         "types": {
@@ -6157,8 +6141,24 @@
       },
       {
         "source": 13,
+        "target": 22,
+        "value": 6.119162312519753,
+        "reason": "1 Co-Authors",
+        "types": {
+          "topic": false,
+          "venue": false,
+          "author": true
+        },
+        "lineStyle": {
+          "width": 4.619162312519753,
+          "opacity": 0.45000000000000007,
+          "curveness": 0.2
+        }
+      },
+      {
+        "source": 13,
         "target": 23,
-        "value": 8.395968390882668,
+        "value": 8.436511399464548,
         "reason": "1 Co-Authors",
         "types": {
           "topic": false,
@@ -6174,6 +6174,38 @@
       {
         "source": 13,
         "target": 24,
+        "value": 7.119162312519753,
+        "reason": "1 Keywords, 1 Co-Authors",
+        "types": {
+          "topic": true,
+          "venue": false,
+          "author": true
+        },
+        "lineStyle": {
+          "width": 5,
+          "opacity": 0.55,
+          "curveness": 0.2
+        }
+      },
+      {
+        "source": 13,
+        "target": 27,
+        "value": 7.022354530813397,
+        "reason": "1 Keywords, 1 Co-Authors",
+        "types": {
+          "topic": true,
+          "venue": false,
+          "author": true
+        },
+        "lineStyle": {
+          "width": 5,
+          "opacity": 0.55,
+          "curveness": 0.2
+        }
+      },
+      {
+        "source": 13,
+        "target": 29,
         "value": 6.918865223582969,
         "reason": "1 Keywords, 1 Co-Authors",
         "types": {
@@ -6189,40 +6221,8 @@
       },
       {
         "source": 13,
-        "target": 27,
-        "value": 6.807703265352387,
-        "reason": "1 Keywords, 1 Co-Authors",
-        "types": {
-          "topic": true,
-          "venue": false,
-          "author": true
-        },
-        "lineStyle": {
-          "width": 4.807703265352387,
-          "opacity": 0.55,
-          "curveness": 0.2
-        }
-      },
-      {
-        "source": 13,
-        "target": 29,
-        "value": 6.687639203842083,
-        "reason": "1 Keywords, 1 Co-Authors",
-        "types": {
-          "topic": true,
-          "venue": false,
-          "author": true
-        },
-        "lineStyle": {
-          "width": 4.687639203842083,
-          "opacity": 0.55,
-          "curveness": 0.2
-        }
-      },
-      {
-        "source": 13,
         "target": 30,
-        "value": 5.687639203842083,
+        "value": 5.918865223582969,
         "reason": "1 Co-Authors",
         "types": {
           "topic": false,
@@ -6230,7 +6230,7 @@
           "author": true
         },
         "lineStyle": {
-          "width": 4.187639203842083,
+          "width": 4.418865223582969,
           "opacity": 0.45000000000000007,
           "curveness": 0.2
         }
@@ -6238,7 +6238,7 @@
       {
         "source": 13,
         "target": 32,
-        "value": 5.687639203842083,
+        "value": 5.918865223582969,
         "reason": "1 Co-Authors",
         "types": {
           "topic": false,
@@ -6246,7 +6246,7 @@
           "author": true
         },
         "lineStyle": {
-          "width": 4.187639203842083,
+          "width": 4.418865223582969,
           "opacity": 0.45000000000000007,
           "curveness": 0.2
         }
@@ -6254,7 +6254,7 @@
       {
         "source": 13,
         "target": 33,
-        "value": 5.807703265352387,
+        "value": 6.022354530813397,
         "reason": "1 Co-Authors",
         "types": {
           "topic": false,
@@ -6262,7 +6262,7 @@
           "author": true
         },
         "lineStyle": {
-          "width": 4.307703265352387,
+          "width": 4.522354530813397,
           "opacity": 0.45000000000000007,
           "curveness": 0.2
         }
@@ -6270,7 +6270,7 @@
       {
         "source": 13,
         "target": 34,
-        "value": 9.527062885745217,
+        "value": 9.663520553053807,
         "reason": "2 Co-Authors",
         "types": {
           "topic": false,
@@ -6286,7 +6286,7 @@
       {
         "source": 13,
         "target": 36,
-        "value": 5.687639203842083,
+        "value": 5.918865223582969,
         "reason": "1 Co-Authors",
         "types": {
           "topic": false,
@@ -6294,7 +6294,7 @@
           "author": true
         },
         "lineStyle": {
-          "width": 4.187639203842083,
+          "width": 4.418865223582969,
           "opacity": 0.45000000000000007,
           "curveness": 0.2
         }
@@ -6302,7 +6302,7 @@
       {
         "source": 13,
         "target": 37,
-        "value": 6.687639203842083,
+        "value": 6.918865223582969,
         "reason": "1 Keywords, 1 Co-Authors",
         "types": {
           "topic": true,
@@ -6310,7 +6310,7 @@
           "author": true
         },
         "lineStyle": {
-          "width": 4.687639203842083,
+          "width": 4.918865223582969,
           "opacity": 0.55,
           "curveness": 0.2
         }
@@ -6318,7 +6318,7 @@
       {
         "source": 13,
         "target": 38,
-        "value": 6.687639203842083,
+        "value": 6.918865223582969,
         "reason": "1 Keywords, 1 Co-Authors",
         "types": {
           "topic": true,
@@ -6326,7 +6326,7 @@
           "author": true
         },
         "lineStyle": {
-          "width": 4.687639203842083,
+          "width": 4.918865223582969,
           "opacity": 0.55,
           "curveness": 0.2
         }
@@ -6334,7 +6334,7 @@
       {
         "source": 13,
         "target": 39,
-        "value": 5.687639203842083,
+        "value": 5.918865223582969,
         "reason": "1 Co-Authors",
         "types": {
           "topic": false,
@@ -6342,7 +6342,7 @@
           "author": true
         },
         "lineStyle": {
-          "width": 4.187639203842083,
+          "width": 4.418865223582969,
           "opacity": 0.45000000000000007,
           "curveness": 0.2
         }
@@ -6350,7 +6350,7 @@
       {
         "source": 13,
         "target": 44,
-        "value": 5.687639203842083,
+        "value": 5.918865223582969,
         "reason": "1 Co-Authors",
         "types": {
           "topic": false,
@@ -6358,7 +6358,7 @@
           "author": true
         },
         "lineStyle": {
-          "width": 4.187639203842083,
+          "width": 4.418865223582969,
           "opacity": 0.45000000000000007,
           "curveness": 0.2
         }
@@ -6462,7 +6462,7 @@
       {
         "source": 16,
         "target": 18,
-        "value": 16.34025061790227,
+        "value": 16.36199012885612,
         "reason": "1 Keywords, 3 Co-Authors",
         "types": {
           "topic": true,
@@ -6750,7 +6750,7 @@
       {
         "source": 17,
         "target": 18,
-        "value": 8.742962094733642,
+        "value": 8.775221402565087,
         "reason": "1 Co-Authors",
         "types": {
           "topic": false,
@@ -6878,7 +6878,7 @@
       {
         "source": 18,
         "target": 19,
-        "value": 12.659141407141957,
+        "value": 12.693233783758291,
         "reason": "1 Keywords, 2 Co-Authors",
         "types": {
           "topic": true,
@@ -6894,7 +6894,7 @@
       {
         "source": 18,
         "target": 20,
-        "value": 7.6591414071419575,
+        "value": 7.693233783758292,
         "reason": "2 Keywords",
         "types": {
           "topic": true,
@@ -6910,7 +6910,7 @@
       {
         "source": 18,
         "target": 21,
-        "value": 8.641800173540343,
+        "value": 8.676284450877391,
         "reason": "1 Co-Authors",
         "types": {
           "topic": false,
@@ -6926,7 +6926,7 @@
       {
         "source": 18,
         "target": 22,
-        "value": 8.676284450877391,
+        "value": 8.70999373465548,
         "reason": "1 Co-Authors",
         "types": {
           "topic": false,
@@ -6942,7 +6942,7 @@
       {
         "source": 18,
         "target": 23,
-        "value": 9.445928109328186,
+        "value": 9.46619868807827,
         "reason": "1 Co-Authors",
         "types": {
           "topic": false,
@@ -6958,7 +6958,7 @@
       {
         "source": 18,
         "target": 24,
-        "value": 8.676284450877391,
+        "value": 8.70999373465548,
         "reason": "1 Co-Authors",
         "types": {
           "topic": false,
@@ -6974,7 +6974,7 @@
       {
         "source": 18,
         "target": 27,
-        "value": 8.659141407141957,
+        "value": 8.693233783758291,
         "reason": "1 Co-Authors",
         "types": {
           "topic": false,
@@ -6990,7 +6990,7 @@
       {
         "source": 18,
         "target": 29,
-        "value": 8.641800173540343,
+        "value": 8.676284450877391,
         "reason": "1 Co-Authors",
         "types": {
           "topic": false,
@@ -7006,7 +7006,7 @@
       {
         "source": 18,
         "target": 30,
-        "value": 8.641800173540343,
+        "value": 8.676284450877391,
         "reason": "1 Co-Authors",
         "types": {
           "topic": false,
@@ -7022,7 +7022,7 @@
       {
         "source": 18,
         "target": 32,
-        "value": 8.641800173540343,
+        "value": 8.676284450877391,
         "reason": "1 Co-Authors",
         "types": {
           "topic": false,
@@ -7038,7 +7038,7 @@
       {
         "source": 18,
         "target": 33,
-        "value": 8.659141407141957,
+        "value": 8.693233783758291,
         "reason": "1 Co-Authors",
         "types": {
           "topic": false,
@@ -7054,7 +7054,7 @@
       {
         "source": 18,
         "target": 34,
-        "value": 11.791094566560893,
+        "value": 11.822345696915157,
         "reason": "2 Co-Authors",
         "types": {
           "topic": false,
@@ -7070,7 +7070,7 @@
       {
         "source": 18,
         "target": 36,
-        "value": 9.641800173540343,
+        "value": 9.676284450877391,
         "reason": "1 Keywords, 1 Co-Authors",
         "types": {
           "topic": true,
@@ -7086,7 +7086,7 @@
       {
         "source": 18,
         "target": 37,
-        "value": 9.641800173540343,
+        "value": 9.676284450877391,
         "reason": "1 Keywords, 1 Co-Authors",
         "types": {
           "topic": true,
@@ -7102,7 +7102,7 @@
       {
         "source": 18,
         "target": 38,
-        "value": 10.641800173540343,
+        "value": 10.676284450877391,
         "reason": "Same Venue, 1 Co-Authors",
         "types": {
           "topic": false,
@@ -7118,7 +7118,7 @@
       {
         "source": 18,
         "target": 39,
-        "value": 8.641800173540343,
+        "value": 8.676284450877391,
         "reason": "1 Co-Authors",
         "types": {
           "topic": false,
@@ -7134,7 +7134,7 @@
       {
         "source": 18,
         "target": 44,
-        "value": 9.641800173540343,
+        "value": 9.676284450877391,
         "reason": "1 Keywords, 1 Co-Authors",
         "types": {
           "topic": true,
@@ -8912,11 +8912,11 @@
   "scholar": {
     "lastUpdated": "November 2026",
     "metrics": {
-      "citations": 659,
+      "citations": 666,
       "hIndex": 10,
       "i10Index": 11,
       "publications": 45,
-      "citationVelocity": 169,
+      "citationVelocity": 181,
       "interests": [
         "Learning",
         "Hacker",
@@ -8949,11 +8949,11 @@
       },
       {
         "year": "2025",
-        "citations": 159
+        "citations": 160
       },
       {
         "year": "2026",
-        "citations": 169
+        "citations": 181
       }
     ]
   },
@@ -9048,17 +9048,17 @@
       },
       {
         "month": "202611",
-        "visitors": 325
+        "visitors": 458
       }
     ],
     "devices": [
       {
         "device": "desktop",
-        "users": 363
+        "users": 366
       },
       {
         "device": "mobile",
-        "users": 107
+        "users": 103
       },
       {
         "device": "tablet",
@@ -9068,47 +9068,47 @@
     "topPages": [
       {
         "path": "/",
-        "views": 190
+        "views": 207
       },
       {
         "path": "/publications/",
-        "views": 61
+        "views": 65
       },
       {
         "path": "/ccair/pathways/",
-        "views": 58
-      },
-      {
-        "path": "/research/",
-        "views": 46
+        "views": 45
       },
       {
         "path": "/cv/",
-        "views": 37
+        "views": 36
       },
       {
-        "path": "/teaching/",
-        "views": 24
-      },
-      {
-        "path": "/ccair/pathways/digital-forensics-investigator/",
-        "views": 15
+        "path": "/research/",
+        "views": 35
       },
       {
         "path": "/ccair/students/scholarships/",
-        "views": 15
+        "views": 25
       },
       {
-        "path": "/journal_publication/llm_tmis/",
-        "views": 14
+        "path": "/teaching/",
+        "views": 19
+      },
+      {
+        "path": "/ccair/students/data/",
+        "views": 13
+      },
+      {
+        "path": "/ccair/pathways/digital-forensics-investigator/",
+        "views": 12
       },
       {
         "path": "/journal_publication/voice-phishing-misq/",
-        "views": 14
+        "views": 11
       }
     ],
-    "totalLast30Days": 469,
-    "lifetimeTotal": 3245,
+    "totalLast30Days": 470,
+    "lifetimeTotal": 3378,
     "ranges": {
       "30": {
         "locations": [
@@ -9117,7 +9117,7 @@
             "region": "",
             "country": "Singapore",
             "countryRaw": "Singapore",
-            "visitors": 96,
+            "visitors": 44,
             "display": "Singapore, —, Singapore",
             "lat": 1.3521,
             "lng": 103.8198
@@ -9127,54 +9127,64 @@
             "region": "VA",
             "country": "USA",
             "countryRaw": "United States",
-            "visitors": 20,
+            "visitors": 24,
             "display": "Ashburn, VA, USA",
             "lat": 39.0438,
             "lng": -77.4874
-          },
-          {
-            "city": "Atlanta",
-            "region": "GA",
-            "country": "USA",
-            "countryRaw": "United States",
-            "visitors": 19,
-            "display": "Atlanta, GA, USA",
-            "lat": 33.749,
-            "lng": -84.388
           },
           {
             "city": "Shanghai",
             "region": "Shanghai",
             "country": "China",
             "countryRaw": "China",
-            "visitors": 19,
+            "visitors": 22,
             "display": "Shanghai, Shanghai, China"
-          },
-          {
-            "city": "New York",
-            "region": "NY",
-            "country": "USA",
-            "countryRaw": "United States",
-            "visitors": 8,
-            "display": "New York, NY, USA",
-            "lat": 40.7128,
-            "lng": -74.006
-          },
-          {
-            "city": "Los Angeles",
-            "region": "CA",
-            "country": "USA",
-            "countryRaw": "United States",
-            "visitors": 6,
-            "display": "Los Angeles, CA, USA"
           },
           {
             "city": "The Dalles",
             "region": "OR",
             "country": "USA",
             "countryRaw": "United States",
-            "visitors": 6,
+            "visitors": 11,
             "display": "The Dalles, OR, USA"
+          },
+          {
+            "city": "Singapore",
+            "region": "",
+            "country": "Singapore",
+            "countryRaw": "Singapore",
+            "visitors": 10,
+            "display": "Singapore, —, Singapore",
+            "lat": 1.3521,
+            "lng": 103.8198
+          },
+          {
+            "city": "Atlanta",
+            "region": "GA",
+            "country": "USA",
+            "countryRaw": "United States",
+            "visitors": 7,
+            "display": "Atlanta, GA, USA",
+            "lat": 33.749,
+            "lng": -84.388
+          },
+          {
+            "city": "Los Angeles",
+            "region": "CA",
+            "country": "USA",
+            "countryRaw": "United States",
+            "visitors": 7,
+            "display": "Los Angeles, CA, USA"
+          },
+          {
+            "city": "New York",
+            "region": "NY",
+            "country": "USA",
+            "countryRaw": "United States",
+            "visitors": 7,
+            "display": "New York, NY, USA",
+            "lat": 40.7128,
+            "lng": -74.006
           },
           {
             "city": "Council Bluffs",
@@ -9185,6 +9195,22 @@
             "display": "Council Bluffs, IA, USA"
           },
           {
+            "city": "Houston",
+            "region": "TX",
+            "country": "USA",
+            "countryRaw": "United States",
+            "visitors": 5,
+            "display": "Houston, TX, USA"
+          },
+          {
+            "city": "Washington",
+            "region": "DC",
+            "country": "USA",
+            "countryRaw": "United States",
+            "visitors": 5,
+            "display": "Washington, DC, USA"
+          },
+          {
             "city": "Arlington",
             "region": "TX",
             "country": "USA",
@@ -9193,38 +9219,10 @@
             "display": "Arlington, TX, USA",
             "lat": 38.8816,
             "lng": -77.091
-          },
-          {
-            "city": "Boardman",
-            "region": "OR",
-            "country": "USA",
-            "countryRaw": "United States",
-            "visitors": 4,
-            "display": "Boardman, OR, USA",
-            "lat": 45.8399,
-            "lng": -119.7011
-          },
-          {
-            "city": "Singapore",
-            "region": "",
-            "country": "Singapore",
-            "countryRaw": "Singapore",
-            "visitors": 4,
-            "display": "Singapore, —, Singapore",
-            "lat": 1.3521,
-            "lng": 103.8198
-          },
-          {
-            "city": "Denver",
-            "region": "CO",
-            "country": "USA",
-            "countryRaw": "United States",
-            "visitors": 3,
-            "display": "Denver, CO, USA"
           }
         ],
-        "usPct": 39,
-        "intlPct": 61,
+        "usPct": 50,
+        "intlPct": 50,
         "topRegion": "Singapore",
         "topThreeWithCoords": [
           {
@@ -9232,7 +9230,7 @@
             "region": "",
             "country": "Singapore",
             "countryRaw": "Singapore",
-            "visitors": 96,
+            "visitors": 44,
             "display": "Singapore, —, Singapore",
             "lat": 1.3521,
             "lng": 103.8198
@@ -9242,20 +9240,20 @@
             "region": "VA",
             "country": "USA",
             "countryRaw": "United States",
-            "visitors": 20,
+            "visitors": 24,
             "display": "Ashburn, VA, USA",
             "lat": 39.0438,
             "lng": -77.4874
           },
           {
-            "city": "Atlanta",
-            "region": "GA",
-            "country": "USA",
-            "countryRaw": "United States",
-            "visitors": 19,
-            "display": "Atlanta, GA, USA",
-            "lat": 33.749,
-            "lng": -84.388
+            "city": "Singapore",
+            "region": "",
+            "country": "Singapore",
+            "countryRaw": "Singapore",
+            "visitors": 10,
+            "display": "Singapore, —, Singapore",
+            "lat": 1.3521,
+            "lng": 103.8198
           }
         ]
       },
@@ -9266,7 +9264,7 @@
             "region": "",
             "country": "Singapore",
             "countryRaw": "Singapore",
-            "visitors": 339,
+            "visitors": 323,
             "display": "Singapore, —, Singapore",
             "lat": 1.3521,
             "lng": 103.8198
@@ -9276,7 +9274,7 @@
             "region": "GA",
             "country": "USA",
             "countryRaw": "United States",
-            "visitors": 40,
+            "visitors": 39,
             "display": "Atlanta, GA, USA",
             "lat": 33.749,
             "lng": -84.388
@@ -9286,7 +9284,7 @@
             "region": "VA",
             "country": "USA",
             "countryRaw": "United States",
-            "visitors": 27,
+            "visitors": 31,
             "display": "Ashburn, VA, USA",
             "lat": 39.0438,
             "lng": -77.4874
@@ -9296,7 +9294,7 @@
             "region": "Shanghai",
             "country": "China",
             "countryRaw": "China",
-            "visitors": 23,
+            "visitors": 25,
             "display": "Shanghai, Shanghai, China"
           },
           {
@@ -9318,12 +9316,30 @@
             "lng": -74.006
           },
           {
+            "city": "The Dalles",
+            "region": "OR",
+            "country": "USA",
+            "countryRaw": "United States",
+            "visitors": 12,
+            "display": "The Dalles, OR, USA"
+          },
+          {
             "city": "Los Angeles",
             "region": "CA",
             "country": "USA",
             "countryRaw": "United States",
             "visitors": 11,
             "display": "Los Angeles, CA, USA"
+          },
+          {
+            "city": "Singapore",
+            "region": "",
+            "country": "Singapore",
+            "countryRaw": "Singapore",
+            "visitors": 10,
+            "display": "Singapore, —, Singapore",
+            "lat": 1.3521,
+            "lng": 103.8198
           },
           {
             "city": "Boardman",
@@ -9348,28 +9364,12 @@
             "region": "CA",
             "country": "USA",
             "countryRaw": "United States",
-            "visitors": 7,
+            "visitors": 8,
             "display": "San Jose, CA, USA"
-          },
-          {
-            "city": "Seoul",
-            "region": "Seoul",
-            "country": "South Korea",
-            "countryRaw": "South Korea",
-            "visitors": 7,
-            "display": "Seoul, Seoul, South Korea"
-          },
-          {
-            "city": "The Dalles",
-            "region": "OR",
-            "country": "USA",
-            "countryRaw": "United States",
-            "visitors": 7,
-            "display": "The Dalles, OR, USA"
           }
         ],
-        "usPct": 28,
-        "intlPct": 72,
+        "usPct": 30,
+        "intlPct": 70,
         "topRegion": "Singapore",
         "topThreeWithCoords": [
           {
@@ -9377,7 +9377,7 @@
             "region": "",
             "country": "Singapore",
             "countryRaw": "Singapore",
-            "visitors": 339,
+            "visitors": 323,
             "display": "Singapore, —, Singapore",
             "lat": 1.3521,
             "lng": 103.8198
@@ -9387,7 +9387,7 @@
             "region": "GA",
             "country": "USA",
             "countryRaw": "United States",
-            "visitors": 40,
+            "visitors": 39,
             "display": "Atlanta, GA, USA",
             "lat": 33.749,
             "lng": -84.388
@@ -9397,7 +9397,7 @@
             "region": "VA",
             "country": "USA",
             "countryRaw": "United States",
-            "visitors": 27,
+            "visitors": 31,
             "display": "Ashburn, VA, USA",
             "lat": 39.0438,
             "lng": -77.4874
@@ -9411,7 +9411,7 @@
             "region": "",
             "country": "Singapore",
             "countryRaw": "Singapore",
-            "visitors": 1227,
+            "visitors": 1243,
             "display": "Singapore, —, Singapore",
             "lat": 1.3521,
             "lng": 103.8198
@@ -9421,7 +9421,7 @@
             "region": "Gansu",
             "country": "China",
             "countryRaw": "China",
-            "visitors": 119,
+            "visitors": 120,
             "display": "Lanzhou, Gansu, China",
             "lat": 36.0611,
             "lng": 103.8343
@@ -9431,7 +9431,7 @@
             "region": "GA",
             "country": "USA",
             "countryRaw": "United States",
-            "visitors": 112,
+            "visitors": 113,
             "display": "Atlanta, GA, USA",
             "lat": 33.749,
             "lng": -84.388
@@ -9441,7 +9441,7 @@
             "region": "VA",
             "country": "USA",
             "countryRaw": "United States",
-            "visitors": 43,
+            "visitors": 47,
             "display": "Ashburn, VA, USA",
             "lat": 39.0438,
             "lng": -77.4874
@@ -9451,7 +9451,7 @@
             "region": "Shanghai",
             "country": "China",
             "countryRaw": "China",
-            "visitors": 38,
+            "visitors": 41,
             "display": "Shanghai, Shanghai, China"
           },
           {
@@ -9459,7 +9459,7 @@
             "region": "NY",
             "country": "USA",
             "countryRaw": "United States",
-            "visitors": 27,
+            "visitors": 28,
             "display": "New York, NY, USA",
             "lat": 40.7128,
             "lng": -74.006
@@ -9469,7 +9469,7 @@
             "region": "CA",
             "country": "USA",
             "countryRaw": "United States",
-            "visitors": 20,
+            "visitors": 21,
             "display": "Los Angeles, CA, USA"
           },
           {
@@ -9489,6 +9489,16 @@
             "display": "Ho Chi Minh City, Ho Chi Minh, Vietnam"
           },
           {
+            "city": "Hanoi",
+            "region": "Ha Noi",
+            "country": "Vietnam",
+            "countryRaw": "Vietnam",
+            "visitors": 18,
+            "display": "Hanoi, Ha Noi, Vietnam",
+            "lat": 21.0278,
+            "lng": 105.8342
+          },
+          {
             "city": "Tehran",
             "region": "",
             "country": "Iran",
@@ -9499,14 +9509,12 @@
             "lng": 51.389
           },
           {
-            "city": "Hanoi",
-            "region": "Ha Noi",
-            "country": "Vietnam",
-            "countryRaw": "Vietnam",
-            "visitors": 17,
-            "display": "Hanoi, Ha Noi, Vietnam",
-            "lat": 21.0278,
-            "lng": 105.8342
+            "city": "The Dalles",
+            "region": "OR",
+            "country": "USA",
+            "countryRaw": "United States",
+            "visitors": 18,
+            "display": "The Dalles, OR, USA"
           },
           {
             "city": "Hong Kong",
@@ -9523,18 +9531,10 @@
             "countryRaw": "United States",
             "visitors": 16,
             "display": "Moses Lake, WA, USA"
-          },
-          {
-            "city": "Bogota",
-            "region": "Bogota",
-            "country": "Colombia",
-            "countryRaw": "Colombia",
-            "visitors": 15,
-            "display": "Bogota, Bogota, Colombia"
           }
         ],
-        "usPct": 14,
-        "intlPct": 86,
+        "usPct": 15,
+        "intlPct": 85,
         "topRegion": "Singapore",
         "topThreeWithCoords": [
           {
@@ -9542,7 +9542,7 @@
             "region": "",
             "country": "Singapore",
             "countryRaw": "Singapore",
-            "visitors": 1227,
+            "visitors": 1243,
             "display": "Singapore, —, Singapore",
             "lat": 1.3521,
             "lng": 103.8198
@@ -9552,7 +9552,7 @@
             "region": "Gansu",
             "country": "China",
             "countryRaw": "China",
-            "visitors": 119,
+            "visitors": 120,
             "display": "Lanzhou, Gansu, China",
             "lat": 36.0611,
             "lng": 103.8343
@@ -9562,7 +9562,7 @@
             "region": "GA",
             "country": "USA",
             "countryRaw": "United States",
-            "visitors": 112,
+            "visitors": 113,
             "display": "Atlanta, GA, USA",
             "lat": 33.749,
             "lng": -84.388
@@ -9880,7 +9880,7 @@
           "title": "The Role of AI Agents for De-Escalating Commitment in Digital Innovation Projects",
           "year": 2021,
           "venue": "ICIS",
-          "citations": 3,
+          "citations": 5,
           "eigen": 5.558571739362509e-18,
           "between": 0.0,
           "degree": 2,
@@ -9918,7 +9918,7 @@
           "title": "Disrupting Ransomware Actors on the Bitcoin Blockchain: A Graph Embedding Approach",
           "year": 2023,
           "venue": "IEEE ISI",
-          "citations": 7,
+          "citations": 8,
           "eigen": 0.3189899262666519,
           "between": 0.0,
           "degree": 8,
@@ -9958,7 +9958,7 @@
           "title": "Mapping Exploit Code on Paste Sites to the MITRE ATT&CK Framework: A Multi-label Transformer Approach",
           "year": 2023,
           "venue": "IEEE ISI",
-          "citations": 10,
+          "citations": 12,
           "eigen": 0.3031961979023645,
           "between": 93.0031089281089,
           "degree": 14,
@@ -10047,7 +10047,7 @@
           "title": "Improving Threat Mitigation Through a Cybersecurity Risk Management Framework: A Computational Design Science Approach",
           "year": 2024,
           "venue": "Journal of Management Information Systems",
-          "citations": 84,
+          "citations": 86,
           "eigen": 0.09131016005842431,
           "between": 22.9126739001739,
           "degree": 8,
@@ -10419,7 +10419,7 @@
         },
         {
           "index": 38,
-          "title": "Identifying Protected Health Information in Hacker Communities: A Multi-Task Relation Learning Approach",
+          "title": "Identifying Protected Health Information in Online Hacker Communities: A Multi-Task Relation Learning Approach",
           "year": 2026,
           "venue": "Journal of Management Information Systems",
           "citations": 0,

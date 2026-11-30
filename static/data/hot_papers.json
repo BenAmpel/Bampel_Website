@@ -1,19 +1,18 @@
 {
-  "lastUpdated": "November 23, 2026",
-  "asOf": "2026-11-23",
+  "lastUpdated": "November 30, 2026",
+  "asOf": "2026-11-30",
   "windowWeeks": 8,
-  "totalNew": 31,
+  "totalNew": 34,
   "papers": [
     {
       "title": "Improving Threat Mitigation Through a Cybersecurity Risk Management Framework: A Computational Design Science Approach",
       "metrics": {
-        "monthly": 6,
+        "monthly": 7,
         "trend": "cooling",
-        "previous": 14,
-        "total": 84
+        "previous": 15,
+        "total": 86
       },
       "series": [
-        57,
         60,
         59,
         60,
@@ -38,7 +37,8 @@
         79,
         80,
         83,
-        84
+        84,
+        86
       ],
       "venue": "Journal of Management Information Systems",
       "year": 2024,
@@ -54,13 +54,12 @@
     {
       "title": "Linking Common Vulnerabilities and Exposures to the MITRE ATT&CK Framework: A Self-Distillation Approach",
       "metrics": {
-        "monthly": 6,
-        "trend": "rising",
+        "monthly": 5,
+        "trend": "stable",
         "previous": 5,
         "total": 102
       },
       "series": [
-        86,
         86,
         86,
         86,
@@ -85,6 +84,7 @@
         99,
         101,
         102,
+        102,
         102
       ],
       "venue": "AI4Cyber-KDD",
@@ -98,47 +98,48 @@
       ]
     },
     {
-      "title": "Performance Modeling of Hyperledger Sawtooth Blockchain",
+      "title": "Creating Proactive Cyber Threat Intelligence with Hacker Exploit Labels: A Deep Transfer Learning Approach",
       "metrics": {
-        "monthly": 6,
-        "trend": "rising",
-        "previous": 2,
-        "total": 139
+        "monthly": 4,
+        "trend": "cooling",
+        "previous": 6,
+        "total": 51
       },
       "series": [
-        131,
-        132,
-        132,
-        133,
-        134,
-        134,
-        134,
-        134,
-        134,
-        134,
-        131,
-        132,
-        132,
-        133,
-        133,
-        133,
-        133,
-        133,
-        133,
-        135,
-        136,
-        138,
-        139,
-        139,
-        139,
-        139
+        35,
+        35,
+        36,
+        37,
+        37,
+        37,
+        38,
+        38,
+        38,
+        38,
+        41,
+        43,
+        45,
+        45,
+        45,
+        46,
+        47,
+        47,
+        47,
+        47,
+        47,
+        47,
+        49,
+        50,
+        51,
+        51
       ],
-      "venue": "IEEE ISI",
-      "year": 2019,
-      "url": "/conference_publication/sawtooth-19-isi/",
+      "venue": "MIS Quarterly",
+      "year": 2024,
+      "url": "/journal_publication/dtl-el-misq/",
       "authors": [
         "Benjamin M. Ampel",
-        "Mark Patton",
+        "Sagar Samtani",
+        "Hongyi Zhu",
         "Hsinchun Chen"
       ]
     }
