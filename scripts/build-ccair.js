@@ -272,6 +272,13 @@ function writeRoutePages() {
     // People page: its hero is rendered by the app after the data loads, so the preload is written into the page's own
     // <head> (no script) for the same AVIF candidates the Picture component asks for.
     html = html.replace(/\n  <script src="\/ccair\/dist\/hero-preload.js"><\/script>\n  /, heroLinkFor(f.name));
+    // BreadcrumbList (2026-11-30): CCAIR home > this page, written into the static head so crawlers see it. The org block
+    // copied from the home shell stays; the last crumb's address is the page's canonical.
+    const crumb = JSON.stringify({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'CCAIR', item: 'https://bampel.com/ccair/' },
+      { '@type': 'ListItem', position: 2, name: title.replace(/\s+[\u2014|-]\s+CCAIR$/, ''), item: url },
+    ] }).replace(/</g, '\\u003c');
+    html = swap(html, /<\/head>/, `  <script type="application/ld+json">${crumb}</script>\n</head>`);
     const extra = f.name === 'publications' ? publicationsList(esc) : f.name === 'people' ? peopleList(esc)
       : f.name === 'research' ? researchList(esc, pagesSrc, body) : f.name === 'resources' ? resourcesList(esc, body) : '';
     html = swap(html, /<div class="narrow" style="padding:64px 0">[\s\S]*?<\/nav>\n    <\/div>/,
