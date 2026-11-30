@@ -32,6 +32,10 @@ import { sealInfo, setSealKey, setRequireBrowser, publicSeal } from './seal.mjs'
 const armLabels = c => Object.fromEntries((Array.isArray(c?.design?.conditions) ? c.design.conditions : []).filter(x => x && typeof x.id === 'string' && typeof x.label === 'string' && x.label.trim()).map(x => [x.id, x.label.trim()]));
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
+// A viewer reads the study's content but cannot change it, so the codes that open the study (its access code) or
+// that a panel accepts as proof of completion are blanked for them, as in design.json (studyfile.mjs, exportDesign).
+const redactedEnrollment = en => !en ? en : { ...en, ...(en.passcode ? { passcode: '' } : {}),
+  ...(en.panel ? { panel: { ...en.panel, ...Object.fromEntries(['completionCode', 'screenOutCode', 'returnCode'].filter(k => en.panel[k]).map(k => [k, ''])) } } : {}) };
 const csv = (text, name) => new Response(text, { headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="${name}"`, 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
 const reply = r => r && r.error ? json(r, r.status || 400) : json(r);
 const MAX_BODY = 4_000_000;
@@ -180,7 +184,7 @@ export async function handle(req, { getStore, env, now }) {
         }
         case 'records': return json(await E.exportRecords(S, codes.length ? codes : ['none']));
         case 'raw': return json(codes.length === 1 ? await E.exportRaw(S, codes[0]) : { error: 'one_code' });
-        case 'content': return json({ ...c, ...(type.structureOf && await S.store.get('lock/structure') ? { locked: true } : {}), _textFields: content.textFieldsFor(type), _meta: type.editorMeta ? type.editorMeta() : {}, _type: type.id,
+        case 'content': return json({ ...c, ...(admin.can(who.role, 'editor') ? {} : { enrollment: redactedEnrollment(c.enrollment) }), ...(type.structureOf && await S.store.get('lock/structure') ? { locked: true } : {}), _textFields: content.textFieldsFor(type), _meta: type.editorMeta ? type.editorMeta() : {}, _type: type.id,
           _conditions: type.conditionsOf(c), _surveyRules: type.surveyRules || [], _questionTypes: content.QUESTION_TYPES, _panelPresets: recruit.presetList(), _languages: LANGUAGES });
         case 'content-history': return json(await content.contentHistory(S.store));
         case 'team': return json(await admin.listMembers(S.store));

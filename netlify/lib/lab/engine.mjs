@@ -16,7 +16,7 @@
 //   cond/{condition}/{id}, cond-test/{condition}/{id}   assignment counts (minimization)
 //   screenout/{id}               write-once: the participant was screened out (reason, time)
 //   meta/pepper, content/*, admins/*, audit/*, selftest/*
-import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { setNew, update, getMany, inBatches, deleteKeys } from './store.mjs';
 import { getContent, itemsFor, domainAllowed } from './content.mjs';
 import { resolve as resolveLogic, publicQuestions } from './logic.mjs';
@@ -34,9 +34,10 @@ export const TOKEN_HOURS = 12;
 const DEFAULT_GAP = 6;
 const CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTVWXYZ';
 
+// Codes come from the system's secure random source; a test that injects its own rand gets that instead (same draws).
 export function newCode(prefix = 'VC', rand = Math.random) {
   let s = '';
-  for (let i = 0; i < 8; i++) s += CODE_ALPHABET[Math.floor(rand() * CODE_ALPHABET.length)];
+  for (let i = 0; i < 8; i++) s += CODE_ALPHABET[rand === Math.random ? randomInt(CODE_ALPHABET.length) : Math.floor(rand() * CODE_ALPHABET.length)];
   return `${prefix}-${s.slice(0, 4)}-${s.slice(4)}`;
 }
 export function normalizeCode(c) {
@@ -593,7 +594,7 @@ export async function createTestParticipant(S, condition, now = Date.now(), rand
 }
 
 export async function addRoster(S, emails, opts = {}, now = Date.now(), rand = Math.random) {
-  const pepper = await getPepper(S.store, true);
+  const pepper = await getPepper(S.store, true), seal = await sealerFor(S);   // sealed like a self-signup email when the study has a key
   const invalid = [], ids = []; let existing = 0;
   for (const raw of emails) {
     const e = normalizeEmail(raw);
@@ -602,7 +603,7 @@ export async function addRoster(S, emails, opts = {}, now = Date.now(), rand = M
     const id = pidFor(pepper, e);
     if (ids.includes(id)) continue;
     if (await S.store.get(pKey(id))) { existing++; continue; }
-    ids.push(id); await setNew(S.store, contactKey(id), { email: e, addedAt: now });
+    ids.push(id); await setNew(S.store, contactKey(id), { email: seal ? seal(e) : e, addedAt: now });
   }
   await enroll(S, ids, opts, now, rand);
   return { added: ids.length, existing, invalid };
