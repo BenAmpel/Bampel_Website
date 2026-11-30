@@ -12,6 +12,7 @@ import { TYPES } from '../../netlify/lib/lab/types/index.mjs';
 import { importSurvey } from '../../netlify/lib/lab/import/index.mjs';
 import { memStore } from './memstore.mjs';
 import { blobsFactory } from './import-helpers.mjs';
+import { allowUnsealed } from './seal-helpers.mjs';
 const fx = n => readFileSync(fileURLToPath(new URL('./fixtures/import/' + n, import.meta.url)), 'utf8');
 const getStore = blobsFactory(), OWNER = 'owner-key-0123456789abcdef', env = { LAB_ADMIN_KEY: OWNER };
 const call = async (path, { body, key, method } = {}) => {
@@ -73,6 +74,7 @@ const survey = importSurvey({ filename: 'flow.csv', data: [
 const type = TYPES.vignettes, study = { id: 'flow-test', name: 'Flow', type: 'vignettes', codePrefix: 'FL' }, store = memStore(), S = { store, type, study };
 assert.equal((await C.saveContent(store, type, { ...survey.content, enrollment: { ...survey.content.enrollment, domains: ['gsu.edu'], gapDays: 0 } }, 'Tester', 0)).version, 1);
 const now = Date.UTC(2026, 9, 21, 15);
+await allowUnsealed(store);
 const start = async (email, embedded) => {
   const lg = await E.login(S, { email, confirm: true }, now), pid = await E.verifyToken(S, lg.token, now);
   await E.consent(S, pid, true, now);
@@ -127,6 +129,7 @@ console.log('flow: embedded data captured and sanitized, condition tests settled
 // ================= per-item questions: info, logic, piping =================
 {
   const q = memStore(), s3 = { store: q, type, study: { id: 'item-logic', name: 'IL', type: 'vignettes', codePrefix: 'IL' } };
+  await allowUnsealed(q);
   const c = C.normalize(C.defaultContent(type), type);
   c.embedded = [{ name: 'src', source: 'value', value: 'lab' }];
   c.questions = [

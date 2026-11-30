@@ -1178,11 +1178,20 @@
       $('sealstatus').innerHTML = s.enabled
         ? '<p><strong>On.</strong> New values are encrypted with key <code>' + esc(s.kid) + '</code>, set ' + esc(fmt(s.setAt)) + ' by ' + esc(s.setBy || '') + '.</p>'
         : '<div class="warn">Off. Emails, panel IDs and free-text answers are stored in readable form. An owner can turn encryption on below.</div>';
+      if (!s.enabled && !s.unsealedOk && !s.live) $('sealstatus').innerHTML += '<div class="warn">New participants cannot sign up until you add an encryption key or choose to run without one.</div>' + (can('owner') ? '<p><button type="button" class="secondary small" id="sealnokey">Run without a key</button></p>' : '');
+      if (!s.enabled && s.unsealedOk && can('owner')) $('sealstatus').innerHTML += '<p class="muted">This study may take sign-ups without a key. <button type="button" class="secondary small" id="sealnokeyoff">Require a key again</button></p>';
       if (prev.length) $('sealstatus').innerHTML += '<p class="muted">Older keys (values saved while they were in use need their file): ' + prev.map(function (k) { return '<code>' + esc(k) + '</code>'; }).join(', ') + '</p>';
       $('sealoff').hidden = !s.enabled;
       $('sealbrowser').hidden = !s.enabled; $('sealreq').checked = !!s.requireBrowser;
     }).catch(function (e) { err(e.message); });
   }
+  $('sealstatus').addEventListener('click', function (e) {
+    var id = e.target && e.target.id;
+    if (id === 'sealnokey') {
+      if (prompt('Participants\' emails, panel IDs and free-text answers will be stored in readable form. Type NO KEY to run this study without a key.') !== 'NO KEY') return;
+      postJSON('seal-set', { allowUnsealed: true, confirm: 'NO KEY' }).then(loadSeal).catch(function (x) { err(x.message); });
+    } else if (id === 'sealnokeyoff') postJSON('seal-set', { allowUnsealed: false }).then(loadSeal).catch(function (x) { err(x.message); });
+  });
   $('sealreq').addEventListener('change', function () {
     var on = this.checked; err();
     if (on && !confirm('Refuse answers from browsers that cannot encrypt? Participants on older browsers will be asked to switch browsers before they start.')) { this.checked = false; return; }

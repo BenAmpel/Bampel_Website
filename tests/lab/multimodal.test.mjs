@@ -11,6 +11,7 @@ import { TEMPLATES, templateList } from '../../netlify/lib/lab/templates.mjs';
 import { typeFor } from '../../netlify/lib/lab/registry.mjs';
 import * as content from '../../netlify/lib/lab/content.mjs';
 import * as Seal from '../../netlify/lib/lab/seal.mjs';
+import { allowUnsealed, allowUnsealedHttp } from './seal-helpers.mjs';
 
 // ---------- mouse-tracking measures ----------
 {
@@ -328,6 +329,7 @@ console.log('deleting a participant removes their call logs and recordings');
 // the five-arm template: preview a chosen arm, Prolific sign-in, mouse tracking
 r = await call('/api/lab/_lab/create', { key: OWNER, body: { id: 'vishing-isr', name: 'Vishing training', template: 'vishing-training' } }); assert(r.json.ok, r.text);
 const V = '/api/lab/vishing-isr/';
+await allowUnsealedHttp(call, V + 'admin/', OWNER);
 r = await call(V + 'admin/preview', { key: OWNER, body: { condition: 'a3' } }); assert.equal(r.json.condition, 'a3');
 assert.equal((await call(V + 'admin/preview', { key: OWNER, body: { condition: 'zz' } })).json.error, 'bad_condition');
 const t3 = (await call(V + 'login', { body: { code: r.json.code } })).json.token;

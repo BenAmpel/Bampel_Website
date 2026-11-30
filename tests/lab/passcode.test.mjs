@@ -5,6 +5,7 @@ import * as E from '../../netlify/lib/lab/engine.mjs';
 import { exportDesign } from '../../netlify/lib/lab/studyfile.mjs';
 import assert from 'node:assert/strict';
 import { memStore } from './memstore.mjs';
+import { allowUnsealed, allowUnsealedHttp } from './seal-helpers.mjs';
 
 const store = memStore({ latency: 0, name: 'passcode-test' });
 let now = Date.UTC(2026, 10, 23, 15);
@@ -19,6 +20,7 @@ assert(content.validateContent(c).some(e => /access code/.test(e)), 'spaces and 
 c.enrollment.passcode = 'Demo-7';
 assert.deepEqual(content.validateContent(c), [], 'a short word with a hyphen is accepted');
 await content.saveContent(store, c, 't', 0, now);
+await allowUnsealed(store);
 const pub = content.publicContent(await content.getContent(store));
 assert.equal(pub.passcode, true); assert(!JSON.stringify(pub).includes('Demo-7'), 'code sent to the browser');
 
