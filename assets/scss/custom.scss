@@ -5995,6 +5995,13 @@ section#about .portrait-title h2.about-role,
   color: $text-color !important;
 }
 
+// Light variant only (the site ships dark; light is reachable only by removing body.dark): the dark text colour above is
+// near-white on white (1.5:1), so the role and affiliation lines use a dark text colour there.
+body:not(.dark) section#about .portrait-title h2.about-role,
+body:not(.dark) .portrait-title h2.about-role {
+  color: #24292f !important;
+}
+
 // Home page headings (2026-11-02): Ben's name under the portrait is the page h1 and "Biography" is an h2. Before, the
 // name was an h2 and "Biography" the h1; these two rules keep the sizes and margins each had, so nothing moves.
 // (Class names avoid "title": a light-mode rule styles section#about [class*=title].)
