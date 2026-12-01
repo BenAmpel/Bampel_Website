@@ -6,6 +6,9 @@
   *directories* such as hooks/head-end/, not single files).
 */}}
 
+{{/* The Wowchemy head emits no description for the generated 404 page; give it the site description. */}}
+{{ if eq .Kind "404" }}{{ with or site.Home.Description site.Params.marketing.seo.description }}<meta name="description" content="{{ . }}">{{ end }}{{ end }}
+
 {{/* Google Scholar citation_* meta tags + ScholarlyArticle JSON-LD on publication pages. */}}
 {{ partial "hooks/academic_seo.html" . }}
 
