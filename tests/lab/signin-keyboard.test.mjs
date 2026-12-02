@@ -27,11 +27,11 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([t
 const stops = doc => [...doc.querySelectorAll(FOCUSABLE)].filter(e => e.getAttribute('tabindex') !== '-1' && !e.closest('[hidden]'));
 const label = e => `${e.tagName.toLowerCase()}${e.id ? '#' + e.id : ''}${e.className ? '.' + String(e.className).split(' ')[0] : ''}`;
 
-// A page as the browser gets it: the HTML with its own script tags removed, then the named scripts run in order.
+// A page as the browser gets it: the HTML with its own script elements removed (through the DOM), then the named scripts run in order.
 async function open(pagePath, scripts, fetchStub, hash = '') {
-  const html = read(pagePath).replace(/<script\b[^>]*><\/script>/g, '');
-  const dom = new JSDOM(html, { url: 'http://127.0.0.1/' + pagePath.replace(/^\/|index\.html$/g, '') + hash, runScripts: 'outside-only', pretendToBeVisual: true });
+  const dom = new JSDOM(read(pagePath), { url: 'http://127.0.0.1/' + pagePath.replace(/^\/|index\.html$/g, '') + hash, runScripts: 'outside-only', pretendToBeVisual: true });
   const { window } = dom;
+  window.document.querySelectorAll('script').forEach(el => el.remove());   // removed through the DOM; nothing in them runs (runScripts is outside-only)
   window.Element.prototype.scrollIntoView = function () {};
   const calls = [];
   window.fetch = async (u, o) => { calls.push({ url: String(u), body: o && o.body ? JSON.parse(o.body) : null }); return fetchStub(String(u), o); };
