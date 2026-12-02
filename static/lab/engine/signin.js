@@ -8,7 +8,16 @@
   // The view shown on page load leaves focus at the top of the page, so the first Tab reaches the skip link; later views
   // (an error, the code step, a link form) move focus to their heading or field as before.
   var initial = true;
-  function view(html) { root.innerHTML = html; var h = root.querySelector('h1'); if (h) { h.setAttribute('tabindex', '-1'); if (!initial) h.focus(); } }
+  // A live region is announced when its text changes, not when it arrives already filled. So a message that comes with a
+  // view (a refused sign-in, an unusable link) is held back and written into the empty alert line a moment after it is in the page.
+  function view(html) {
+    root.innerHTML = html;
+    var h = root.querySelector('h1'); if (h) { h.setAttribute('tabindex', '-1'); if (!initial) h.focus(); }
+    [].forEach.call(root.querySelectorAll('[role="alert"]'), function (el) {
+      var text = el.textContent; if (!text) return;
+      el.textContent = ''; setTimeout(function () { el.textContent = text; }, 100);
+    });
+  }
   function go() { location.href = next; }
   // Shows a validation message beside the field that needs fixing: text in the alert line, the field marked invalid and
   // described by it, and focus moved to it (WCAG 3.3.1). The mark clears when the person types.
