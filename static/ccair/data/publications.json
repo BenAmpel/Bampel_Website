@@ -33,6 +33,17 @@
     "tier": "strategic"
   },
   {
+    "title": "The Cybercriminal Security Paradox: A Field Note on the Gap Between Architecture and Hygiene in BreachForums",
+    "authors": "Ampel, B.M.",
+    "venue": "Digital Threats: Research and Practice",
+    "year": 2026,
+    "type": "journal",
+    "doi": null,
+    "pdf": null,
+    "abstract": "An analysis of the leaked BreachForums user table showing that strong platform security did not carry over to member security, and that protective settings concentrated among active market participants.",
+    "tier": "core"
+  },
+  {
     "title": "Identifying Protected Health Information in Online Hacker Communities: A Multi-Task Relation Learning Approach",
     "authors": "Dacosta, C., Ampel, B.M., Hashim, M., Chen, H.",
     "venue": "Journal of Management Information Systems",
