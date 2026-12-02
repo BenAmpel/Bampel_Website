@@ -134,6 +134,9 @@ jobs:
       - name: Lab public pages links (in-page anchors, internal links and path#fragment targets all resolve)
         run: node --test tests/lab-links.test.mjs
 
+      - name: Lab private paths (signin, account, admin, s) noindex and absent from every built sitemap; public lab pages indexable
+        run: node --test tests/lab-noindex-built.test.mjs
+
       - name: Lab researcher guide deep links (unique heading ids, working in-page links, no skipped levels)
         run: node --test tests/lab-guide-headings.test.mjs
 
