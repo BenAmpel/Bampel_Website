@@ -25,6 +25,9 @@ tags:
 
 featured: false
 
+url_pdf: 'uploads/papers/Ampel_2026_DTRAP_BreachForums-Security-Paradox_accepted-manuscript.pdf'
+url_code: 'https://github.com/BenAmpel/breachforums-security-paradox'
+
 plain_summary: "BreachForums was a large online market for stolen data. When its own user database leaked in 2026, it showed how the hackers protected themselves. The site stored passwords well, yet it was still breached, and fewer than 1 in 100 members turned on two-factor login. Members who bought and sold the most were about twice as careful as everyone else, and hidden profile fields revealed far more contact handles than public posts did."
 ---
 
