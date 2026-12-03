@@ -3,6 +3,7 @@
 // Run after a build: node --test tests/pathway-pages.test.mjs   (reads ./public, or the folder in BREADCRUMB_SITE)
 // Every built page there has exactly one h1, a main#main, a skip link to #main, an absolute https://bampel.com canonical
 // URL that ends in the page's own path, a meta description of 110-160 characters, and JSON-LD that parses.
+// Across the section, titles are unique, and every page has an og:image whose file exists in the build output.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -50,5 +51,39 @@ for (const file of SECTIONS.flatMap(pages).sort()) {
     for (const s of doc.querySelectorAll('script[type="application/ld+json"]')) {
       assert.doesNotThrow(() => JSON.parse(s.textContent), 'JSON-LD does not parse');
     }
+
+    const og = doc.querySelectorAll('meta[property="og:image"]');
+    assert.equal(og.length, 1, 'expected one og:image');
+    assert.ok(imageExists(og[0].getAttribute('content')), `og:image file not found in the build: ${og[0].getAttribute('content')}`);
   });
 }
+
+// Pure helpers, so the guard can be shown to fail on a broken fixture.
+export function duplicateTitles(titles) {
+  const seen = new Map();
+  for (const [file, t] of titles) seen.set(t, [...(seen.get(t) || []), file]);
+  return [...seen].filter(([, f]) => f.length > 1);
+}
+
+function imageExists(url) {
+  if (!url) return false;
+  let p;
+  try { p = new URL(url, 'https://bampel.com/').pathname; } catch { return false; }
+  return fs.existsSync(path.join(SITE, decodeURIComponent(p)));
+}
+
+test('titles are unique across the pathway and student pages', () => {
+  const titles = SECTIONS.flatMap(pages).sort().map((file) => {
+    const doc = new JSDOM(fs.readFileSync(path.join(SITE, file), 'utf8')).window.document;
+    return [file, (doc.querySelector('title')?.textContent || '').trim()];
+  });
+  for (const [file, t] of titles) assert.ok(t, `${file} has no title`);
+  assert.deepEqual(duplicateTitles(titles), [], 'duplicate titles');
+});
+
+test('the guards catch broken fixtures', () => {
+  assert.equal(duplicateTitles([['a/', 'Same'], ['b/', 'Same'], ['c/', 'Other']]).length, 1);
+  assert.equal(duplicateTitles([['a/', 'One'], ['b/', 'Two']]).length, 0);
+  assert.equal(imageExists('https://bampel.com/ccair/no-such-card.png'), false);
+  assert.equal(imageExists(''), false);
+});
