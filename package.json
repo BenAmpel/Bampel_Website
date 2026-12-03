@@ -7,6 +7,7 @@
     "lab:dev": "node tests/lab/devserver.mjs",
     "lab:samples": "bash scripts/lab-samples.sh",
     "guide:freshness": "node scripts/check-guide-freshness.mjs",
+    "check:external": "node scripts/check-external-links.mjs",
     "build:cards": "node scripts/build-paper-cards.mjs"
   },
   "devDependencies": {
