@@ -311,7 +311,7 @@ ${top('role')}
 
   <div class="cta-band reveal"><div><h3>Not sure this is the one?</h3><p>Take the 5-minute Pathway Finder and see how ${esc(r.name)} ranks against ${NR - 1} other roles.</p></div>
     <a class="btn btn-primary" href="/ccair/pathways/#finder">Take the finder <span class="arrow" aria-hidden="true">&rarr;</span></a></div>
-  <p class="reviewed">NICE work role${r.nice.length > 1 ? 's' : ''}: ${esc(r.nice.join('; '))}. ${pay ? `Pay: <a href="${pay.url}" rel="noopener">BLS Occupational Outlook Handbook</a>, ${esc(D.sources.blsDate)}. ` : ''}Reviewed ${REVIEWED} by Dr. Benjamin M. Ampel, Director of CCAIR.</p>
+  <p class="reviewed">NICE work role${r.nice.length > 1 ? 's' : ''}: ${esc(r.nice.join('; '))}. ${pay ? `Pay: <a href="${pay.url}" rel="noopener">BLS Occupational Outlook Handbook</a>, ${esc(D.sources.blsDate)}. ` : ''}Sources last checked <time datetime="${D.updated}">${REVIEWED}</time>. Reviewed by Dr. Benjamin M. Ampel, Director of CCAIR.</p>
 </div></main>
 ${foot()}`;
 }

@@ -2,48 +2,48 @@
   "note": "Written by scripts/build-students.mjs. lastmod is the date the hash of the page's <main> last changed. Commit this file after a build that changes it.",
   "pages": {
     "/ccair/students/": {
-      "hash": "c81acffac380045f4f35d3c08cf6ef855a78b31db98f8c5de409da9c6e4d4389",
-      "lastmod": "2026-11-08",
+      "hash": "1ed475a038b53ee2c0a2bf05dec7bb4a45c58a2b6610d41c395d3435223a3fbc",
+      "lastmod": "2026-12-03",
       "sitemap": true
     },
     "/ccair/students/skills/": {
-      "hash": "c1a8ef2cff529c92676e1ece4b4af4a17a34d562d06e83e67a4631f2b60c3239",
-      "lastmod": "2026-10-26",
+      "hash": "794b4a53761e45913db5c120afa1f5f950ffd8236e92c8fce06aa3e688d1e1e0",
+      "lastmod": "2026-12-03",
       "sitemap": true
     },
     "/ccair/students/certifications/": {
-      "hash": "bb5293a7469f17bf8635e4ecc37071dd7d861d012cb77ab91ab3acc61da2fb17",
-      "lastmod": "2026-10-24",
+      "hash": "a0feac086a267f64e95d8823ac0b1dfb03b347a0b26415e56f63181e63371a34",
+      "lastmod": "2026-12-03",
       "sitemap": true
     },
     "/ccair/students/get-hired/": {
-      "hash": "19521734133b2cea3df67d570a6fffc3f728cf8e261aadb173261c643b58a68b",
-      "lastmod": "2026-10-26",
+      "hash": "1d1ead2e1bc7996b8a4c33a2288fd21a0e17ab10e707f5759b772f041f46b7ff",
+      "lastmod": "2026-12-03",
       "sitemap": true
     },
     "/ccair/students/research/": {
-      "hash": "c6caa1bdc4e03211702e6b4b0fb5fac19f319400b3e0988c1563ab57671a0369",
-      "lastmod": "2026-10-24",
+      "hash": "435d038ceaeab53787e8decc40658ce0217f7544569851069876cc51d826f75a",
+      "lastmod": "2026-12-03",
       "sitemap": true
     },
     "/ccair/students/data/": {
-      "hash": "96c3a878f722eed9feb90a6b89eb0ac229d27f22b373c159bd6c146950895fb4",
-      "lastmod": "2026-11-08",
+      "hash": "8359e651e2f3dc06d69da2974f18084cd82f575ece1b390c130cd34d81db20eb",
+      "lastmod": "2026-12-03",
       "sitemap": true
     },
     "/ccair/students/scholarships/": {
-      "hash": "0f0108f940a24e067cb2d51f5e8181f6fdc79d7287bc2b0d437c5ed03e0e48ae",
-      "lastmod": "2026-11-25",
+      "hash": "2fc6328a547c4a9fc706ac28a7c04c63d10014757bac7cff31fcd81e7797213a",
+      "lastmod": "2026-12-03",
       "sitemap": true
     },
     "/ccair/students/security-clearance/": {
-      "hash": "11c57a64ea09389a8531396e8546bc7e521032f3e433c4aa7732442b57808768",
-      "lastmod": "2026-10-24",
+      "hash": "743ee1b9d6b5da1d9d058fc22904a98f9b1376b8db0d2a3fa42f3c8e732bae4b",
+      "lastmod": "2026-12-03",
       "sitemap": true
     },
     "/ccair/students/outcomes/": {
-      "hash": "9534832d7f780cecc750439d0a439ccdc11596f2cd5ec9c004a880427c56a88f",
-      "lastmod": "2026-10-24",
+      "hash": "284bb2017dbce0421bb7110aec9a3605cb7c3efea2795896244a550b08b139fe",
+      "lastmod": "2026-12-03",
       "sitemap": false
     }
   }
