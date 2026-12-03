@@ -44,6 +44,14 @@ const P = readJson('pathways.json');
 // GUIDE_OUTCOMES points at another outcomes file (used to test the page with sample data; never set it on Netlify).
 const OUT_FILE = process.env.GUIDE_OUTCOMES ? path.resolve(process.env.GUIDE_OUTCOMES) : path.join(CCAIR, 'data', 'outcomes.json');
 const OC = JSON.parse(fs.readFileSync(OUT_FILE, 'utf8'));
+// "Sources last checked": S.verified is a month ("October 2026"), so it becomes datetime="2026-10"; the outcomes page uses
+// OC.updated (a full date). Never the build date. checkedLine() is the one place that formats it.
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const verifiedIso = (() => { const m = /^([A-Za-z]+) (\d{4})$/.exec(S.verified || ''); const i = m ? MONTHS.indexOf(m[1]) : -1;
+  if (i < 0) throw new Error(`students.json verified must look like "October 2026", got "${S.verified}"`); return `${m[2]}-${String(i + 1).padStart(2, '0')}`; })();
+const checkedLine = (standalone) => standalone
+  ? `Sources last checked <time datetime="${OC.updated}">${esc(fmtDate(OC.updated))}</time>`
+  : `Sources last checked <time datetime="${verifiedIso}">${esc(S.verified)}</time>`;
 const ROLE = Object.fromEntries(P.roles.map((r) => [r.slug, r]));
 const out = path.join(CCAIR, 'students');
 const OG_DIR = path.join(CCAIR, 'assets', 'students', 'og');
@@ -409,7 +417,7 @@ function pageMain(p, idx) {
     <span class="eyebrow reveal"><span class="dot"></span>CCAIR Student Guide${p.slug && !standalone ? ` · Part ${idx + 1} of ${S.pages.length}` : ''}</span>
     <h1 class="reveal d-6">${esc(p.title)}</h1>
     <p class="lede reveal d-12">${md(p.lede, cite)}</p>
-    <p class="guide-meta reveal d-16"><span class="verified">Last verified: ${esc(standalone ? fmtDate(OC.updated) : S.verified)}</span> · Reviewed by Dr. Benjamin M. Ampel, Director of CCAIR</p>
+    <p class="guide-meta reveal d-16"><span class="verified">${checkedLine(standalone)}</span> · Reviewed by Dr. Benjamin M. Ampel, Director of CCAIR</p>
     ${p.disclaimer ? `<div class="warn reveal" role="note"><b>General information, not legal advice.</b> ${esc(p.disclaimer.replace(/^General information, not legal advice\.\s*/, ''))}</div>` : ''}
     ${standalone && !OUTCOMES_LIVE ? `<div class="note reveal" role="note"><b>Data is being collected.</b> This page has no outcomes yet. It explains what will appear and how student privacy is protected.</div>` : ''}
     ${p.slug === 'data' ? downloadHtml() : ''}${!p.slug ? '\n    ' + photoHtml('students-hero', { priority: true, sizes: '(min-width: 820px) 780px, calc(100vw - 32px)' }) : ''}
@@ -428,12 +436,14 @@ function pageMain(p, idx) {
     ${next ? `<a class="next" href="${pageUrl(next)}"><span>Next</span>${esc(next.nav)}</a>` : `<a class="next" href="/ccair/"><span>Back to</span>CCAIR home</a>`}
   </nav>`}
   <nav class="guide-nav reveal" aria-label="Student guide contents"><p class="toc-h">Student guide contents</p><ol>${S.pages.map((x) => `<li><a href="${pageUrl(x)}"${x === p ? ' aria-current="page"' : ''}>${esc(x.nav)}</a></li>`).join('')}</ol></nav>
-  <p class="reviewed">Last verified: ${esc(standalone ? fmtDate(OC.updated) : S.verified)}. Written for students by the <a href="/ccair/">Center for CyberAI Research (CCAIR)</a> at Georgia State University. Found an outdated fact? Tell us through the <a href="/ccair/contact/">contact page</a>.</p>
+  <p class="reviewed">${checkedLine(standalone)}. Written for students by the <a href="/ccair/">Center for CyberAI Research (CCAIR)</a> at Georgia State University. Found an outdated fact? Tell us through the <a href="/ccair/contact/">contact page</a>.</p>
 </div></main>`;
   return { main, order };
 }
 
 function pageHtml(p, idx, main, order, modified, image, robots) {
+  // dateModified is a reviewed date from the data, not the content-hash lastmod (which stays in the sitemap) and never the build date.
+  modified = idx < 0 ? OC.updated : S.updated;
   const url = `${BASE}${p.slug ? p.slug + '/' : ''}`;
   const crumbLd = [{ '@type': 'ListItem', position: 1, name: 'CCAIR', item: `${SITE}/ccair/` }, { '@type': 'ListItem', position: 2, name: 'Student guide', item: BASE }];
   if (p.slug) crumbLd.push({ '@type': 'ListItem', position: 3, name: p.nav, item: url });
