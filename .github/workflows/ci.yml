@@ -140,7 +140,7 @@ jobs:
       - name: Lab researcher guide deep links (unique heading ids, working in-page links, no skipped levels)
         run: node --test tests/lab-guide-headings.test.mjs
 
-      - name: Pathway Finder and student guide pages (one h1, main, skip link, canonical, description 110-160, JSON-LD parses)
+      - name: Pathway Finder and student guide pages (one h1, main, skip link, canonical, description 110-160, JSON-LD parses, unique titles, og:image file exists)
         run: node --test tests/pathway-pages.test.mjs
 
       - name: Pathway Finder and student guide anchors (every #fragment link has a matching id)
