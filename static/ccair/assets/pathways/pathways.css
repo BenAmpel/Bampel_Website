@@ -423,7 +423,7 @@ footer .photo-credits p { margin-top: 6px; }
 @media print {
   @page { margin: 16mm; }
   body { background: #fff; color: #111; font-size: 11pt; }
-  .backdrop, .top, .no-print, footer, .crumbs, .res-actions, .quiz-head, .all, #how, #roles, #faq, .hero, .shape .radar { display: none !important; }
+  .backdrop, .top, .no-print, footer, .crumbs, .res-actions, .quiz-head, .all, #how, #roles, #faq, .hero, .shape { display: none !important; }
   .print-only { display: block !important; }
   .quiz { border: 0; box-shadow: none; background: none; padding: 0; min-height: 0; }
   section.block { padding: 0; }
@@ -481,7 +481,7 @@ footer .photo-credits p { margin-top: 6px; }
 
   /* Site chrome, controls, the quiz and filters, and the closing call to action */
   .skip, .backdrop, header.top, footer, .crumbs, .toc, .guide-nav, .pager, .cta-band, .ask, .download-links,
-  .ds-controls, .filters, .chip, .res-actions, .quiz, #quiz, button, form, .photo-band, .theme-toggle { display: none !important; }
+  .ds-controls, .filters, .chip, .res-actions, main.guide .quiz, main.guide #quiz, button, form, .photo-band, .theme-toggle { display: none !important; }
 
   /* Scroll reveal: everything visible */
   .js .reveal, .reveal { opacity: 1 !important; transform: none !important; transition: none !important; animation: none !important; }
