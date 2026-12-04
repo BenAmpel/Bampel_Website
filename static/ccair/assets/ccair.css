@@ -546,16 +546,17 @@ a.chip:active { transform: scale(0.97); }
 
 /* ---------- Accessibility preferences ---------- */
 @media (prefers-reduced-motion: reduce) {
-  /* Nothing moves: reveals and route changes are brief opacity fades, entrances and parallax are off, stats show
-     their final numbers (CountUp), and hover and press keep only their color and shadow changes. */
-  .motion-ok .reveal { transition: opacity 0.15s linear; }
-  .motion-ok .reveal:not(.is-in) { transform: none; }
-  .page { animation: fade 0.15s linear; }
+  /* Nothing moves and nothing fades in: reveals, route changes and the menu show their final state at once, entrances
+     and parallax are off, stats show their final numbers (CountUp), and hover and press keep only their color and
+     shadow changes. */
+  .motion-ok .reveal, .motion-ok .reveal:not(.is-in) { opacity: 1; transform: none; transition: none; }
+  .page { animation: none; }
+  .nav, .nav::before, .nav::after { transition: none; }
   .page-head > *, .hero-inner > *, .hero .stats, .hero-glow { animation: none; }
   .btn, .btn:hover, .btn:active, .card-link, .card-link:hover, .card-link:active, a.chip:hover, a.chip:active,
   .segmented button:active { transform: none !important; }
   .card-link .more span, .card-link:hover .more span { transform: none; }
-  .sheet { animation: fade 0.15s linear; }
+  .sheet, .sheet-scrim { animation: none; }
   .btn .arrow, .btn:hover .arrow { transition: none; transform: none; }
 }
 @media (prefers-reduced-transparency: reduce) {

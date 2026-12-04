@@ -76,7 +76,7 @@ function Arrow() {
 /* ---------- Motion ----------
    Content is visible by default. The hidden pre-state of a reveal applies only under html.motion-ok, set here once
    JavaScript has confirmed IntersectionObserver exists, so the page reads fully without JavaScript, in print, and for
-   crawlers that never scroll. Under reduced motion the reveals are short opacity fades and nothing moves (see CSS). */
+   crawlers that never scroll. Under reduced motion nothing is hidden first: reveals show at once (see CSS). */
 const CAN_OBSERVE = typeof window !== 'undefined' && 'IntersectionObserver' in window;
 if (CAN_OBSERVE) document.documentElement.classList.add('motion-ok');
 // Scroll-driven CSS animations (progress bar, hero parallax) run on the compositor; older browsers get a rAF fallback.
@@ -127,7 +127,7 @@ function useInView() {
   return [ref, state.visible, state.delay];
 }
 
-// Sweeps its content up once it scrolls into view (an opacity fade only under reduced motion, see CSS).
+// Sweeps its content up once it scrolls into view (no motion at all under reduced motion, see CSS).
 function Reveal({ children, as = 'div', className = '', style, ...rest }) {
   const [ref, visible, delay] = useInView();
   const Tag = as;
