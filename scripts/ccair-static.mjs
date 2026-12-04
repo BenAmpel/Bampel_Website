@@ -160,6 +160,8 @@ export function head({ title, desc, url, ogTitle, ogType = 'website', css = [], 
 <meta property="og:image:height" content="${image.height}">
 <meta property="og:image:alt" content="${esc(image.alt)}">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${esc(ogTitle || title)}">
+<meta name="twitter:description" content="${esc(desc)}">
 <meta name="twitter:image:alt" content="${esc(image.alt)}">
 <link rel="icon" type="image/svg+xml" href="/ccair/assets/brand/favicon.svg">
 <link rel="icon" type="image/png" sizes="64x64" href="/ccair/assets/brand/favicon-64.png">

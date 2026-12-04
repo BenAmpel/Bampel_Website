@@ -4,6 +4,7 @@
 // Every built page there has exactly one h1, a main#main, a skip link to #main, an absolute https://bampel.com canonical
 // URL that ends in the page's own path, a meta description of 110-160 characters, and JSON-LD that parses.
 // Across the section, titles are unique, and every page has an og:image whose file exists in the build output.
+// Every page also has twitter:title and twitter:description equal to its og:title and og:description.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -81,7 +82,33 @@ test('titles are unique across the pathway and student pages', () => {
   assert.deepEqual(duplicateTitles(titles), [], 'duplicate titles');
 });
 
+// Returns what is wrong with a page's twitter title/description tags compared with its og tags (empty list = fine).
+export function twitterTagProblems(doc) {
+  const one = (sel) => doc.querySelectorAll(sel);
+  const problems = [];
+  for (const k of ['title', 'description']) {
+    const og = one(`meta[property="og:${k}"]`), tw = one(`meta[name="twitter:${k}"]`);
+    if (og.length !== 1) problems.push(`expected one og:${k}, found ${og.length}`);
+    if (tw.length !== 1) problems.push(`expected one twitter:${k}, found ${tw.length}`);
+    else if (og.length === 1 && !(tw[0].getAttribute('content') || '').trim()) problems.push(`twitter:${k} is empty`);
+    else if (og.length === 1 && tw[0].getAttribute('content') !== og[0].getAttribute('content')) problems.push(`twitter:${k} does not match og:${k}`);
+  }
+  return problems;
+}
+
+test('every pathway and student page has twitter:title and twitter:description equal to og', () => {
+  for (const file of SECTIONS.flatMap(pages).sort()) {
+    const doc = new JSDOM(fs.readFileSync(path.join(SITE, file), 'utf8')).window.document;
+    assert.deepEqual(twitterTagProblems(doc), [], file);
+  }
+});
+
 test('the guards catch broken fixtures', () => {
+  const frag = (h) => new JSDOM(`<head>${h}</head>`).window.document;
+  const og = '<meta property="og:title" content="T"><meta property="og:description" content="D">';
+  assert.deepEqual(twitterTagProblems(frag(og + '<meta name="twitter:title" content="T"><meta name="twitter:description" content="D">')), []);
+  assert.equal(twitterTagProblems(frag(og + '<meta name="twitter:card" content="summary_large_image">')).length, 2);
+  assert.equal(twitterTagProblems(frag(og + '<meta name="twitter:title" content="T"><meta name="twitter:description" content="other">')).length, 1);
   assert.equal(duplicateTitles([['a/', 'Same'], ['b/', 'Same'], ['c/', 'Other']]).length, 1);
   assert.equal(duplicateTitles([['a/', 'One'], ['b/', 'Two']]).length, 0);
   assert.equal(imageExists('https://bampel.com/ccair/no-such-card.png'), false);
