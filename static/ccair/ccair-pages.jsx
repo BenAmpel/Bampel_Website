@@ -313,11 +313,15 @@ function readPubFilter() {
 
 function PublicationsPage() {
   const { publications, paperPages } = useData();
+  const pubsReady = useDataStatus('publications') === 'ready';
   // The filter lives in the address (/ccair/publications/?type=journal&q=phishing), so a filtered list can be shared and survives a reload.
   const initial = usePageMemo(readPubFilter, []);
   const [type, setType] = usePageState(initial.type);
   const [query, setQuery] = usePageState(initial.q);
   const deferredQuery = usePageDeferred(query);
+  // The result count is announced in a status region that is always in the page. It stays empty until the reader
+  // changes the search or the type, so the page does not announce a count on load.
+  const [touched, setTouched] = usePageState(false);
   usePageEffect(() => {
     const qs = new URLSearchParams();
     if (type !== 'all') qs.set('type', type);
@@ -357,16 +361,17 @@ function PublicationsPage() {
       <PageHead eyebrow="Publications" title="Center publications"
         lede="Peer-reviewed cybersecurity research from CCAIR faculty, students, and collaborators. The complete list, including work outside security, is on bampel.com." />
       <section className="section" aria-label="Publication list">
-        <div className="wrap"><DataSection needs={['publications']} what="publications">
+        <div className="wrap">
+          <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">{touched && pubsReady ? `${filtered.length} ${filtered.length === 1 ? 'publication' : 'publications'} shown` : ''}</p>
+          <DataSection needs={['publications']} what="publications">
           <div className="toolbar">
             <label className="search">
               <span className="sr-only">Search publications</span>
               <Icon name="search" />
-              <input type="search" name="q" autoComplete="off" spellCheck={false} placeholder="Search titles, authors, venues…" value={query} onChange={(e) => setQuery(e.target.value)} />
+              <input type="search" name="q" autoComplete="off" spellCheck={false} placeholder="Search titles, authors, venues…" value={query} onChange={(e) => { setTouched(true); setQuery(e.target.value); }} />
             </label>
-            <SegmentedControl label="Publication type" className="pub-types" options={options} value={type} onChange={setType} />
+            <SegmentedControl label="Publication type" className="pub-types" options={options} value={type} onChange={(v) => { setTouched(true); setType(v); }} />
           </div>
-          <p className="sr-only" aria-live="polite">{filtered.length} publications shown</p>
           {years.length === 0 && <p className="empty">No publications match that search. Try a different word or type.</p>}
           {years.map(([year, items]) => (
             <div key={year}>
