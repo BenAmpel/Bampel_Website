@@ -65,7 +65,7 @@
     <div class="im-legend" id="impact-map-legend" role="group" aria-label="Topics; select one to hide or show it"></div>
     <div class="im-body">
       <div id="dashboard-impact-map" class="im-canvas" role="img" aria-label="Impact map of publications by year and topic" tabindex="0"></div>
-      <aside class="im-panel" id="impact-map-inspector" aria-live="polite" aria-label="Paper details"></aside>
+      <div class="im-panel" id="impact-map-inspector" role="group" aria-live="polite" aria-label="Paper details"></div>
     </div>
   </section>
 
@@ -91,12 +91,12 @@
         <div id="dashboard-collab-network" class="cn-canvas" role="img" aria-label="Co-author network" tabindex="0"></div>
         <div class="im-legend cn-legend" id="collab-legend"></div>
       </div>
-      <aside class="im-panel cn-panel" aria-label="Collaborators">
+      <div class="im-panel cn-panel" role="group" aria-label="Collaborators">
         <div id="collab-spotlight" aria-live="polite"></div>
         <label class="rdm-search-label" for="collab-filter">Filter co-authors</label>
         <input class="rdm-input" id="collab-filter" type="search" placeholder="Name" autocomplete="off">
         <ol class="cn-list" id="collab-list"></ol>
-      </aside>
+      </div>
     </div>
   </section>
 
