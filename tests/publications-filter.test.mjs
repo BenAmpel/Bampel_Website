@@ -114,3 +114,18 @@ test('the pub-filter:apply event matches values exactly and ignores selector syn
   assert.equal(items(w).length, 2);
   assert.equal(optionFor(w, 'year', '2024').checked, true);
 });
+
+test('a filter with no match says so in the list and in the status region', async () => {
+  const w = await load();
+  toggle(w, optionFor(w, 'type', 'journal'));
+  toggle(w, optionFor(w, 'year', '2024'));
+  assert.equal(items(w).length, 0);
+  const list = w.document.getElementById('pub-filter-list');
+  assert.match(list.textContent, /No publications match these filters/);
+  assert.match(w.document.getElementById('pub-filter-count').textContent, /^0 of 4, no matches$/);
+  // Clearing a filter brings the list back and the message goes away.
+  toggle(w, optionFor(w, 'year', '2024'));
+  assert.equal(items(w).length, 1);
+  assert.doesNotMatch(list.textContent, /No publications match/);
+  assert.equal(w.document.getElementById('pub-filter-count').textContent, '1 of 4');
+});

@@ -91,6 +91,13 @@
       return chips.length ? `<span class="pub-badges">${chips.join('')}</span>` : '';
     };
 
+    if (!sorted.length) {
+      // An empty result is stated in the list and in the status region (the count), which is in the page before it changes.
+      listEl.innerHTML = '<p class="pub-filter-none">No publications match these filters. Clear a filter to see more.</p>';
+      countEl.textContent = `0 of ${total}, no matches`;
+      return;
+    }
+
     listEl.innerHTML = sorted.map((pub) => {
       const authors = Array.isArray(pub.authors) ? esc(pub.authors.join(', ')) : '';
       const typeLabel = normalizeTypeLabel(pub.type || '');
