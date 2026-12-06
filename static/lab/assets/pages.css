@@ -17,6 +17,8 @@ main:focus { outline: none; }
 .labbar nav a { display: inline-block; min-height: 24px; line-height: 24px; }
 .labfoot { max-width: 760px; margin: 24px auto 0; color: var(--muted); font-size: 14px; }
 .labfoot a, .card a { color: var(--link); }
+/* The stand-alone footer link is a tap target: at least 24 px tall on phones (WCAG 2.5.8). */
+.labfoot a { display: inline-block; min-height: 24px; line-height: 24px; }
 .card a.btn, .card a.btn:visited { color: var(--accent-text); }
 .card a.btn.secondary { color: var(--accent); }
 .wrap.wide { max-width: 860px; }
