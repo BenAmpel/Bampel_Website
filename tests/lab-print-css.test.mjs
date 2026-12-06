@@ -1,4 +1,4 @@
-// The researcher pages (/lab/guide/, /lab/analysis/) print without site chrome: both link print.css with media="print",
+// The researcher pages (/lab/guide/, /lab/analysis/, /lab/support/) print without site chrome: each links print.css with media="print",
 // and print.css hides the header, footer and buttons, forces black on white, wraps code blocks and keeps headings with
 // the text that follows them.
 import assert from 'node:assert/strict';
@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const read = p => readFileSync(fileURLToPath(new URL(p, import.meta.url)), 'utf8');
 const css = read('../static/lab/assets/print.css');
 
-for (const page of ['guide', 'analysis']) {
+for (const page of ['guide', 'analysis', 'support']) {
   const html = read(`../static/lab/${page}/index.html`);
   assert.match(html, /<link rel="stylesheet" href="\/lab\/assets\/print\.css" media="print">/, `${page}: print.css linked for print only`);
   assert.equal((html.match(/<h1[ >]/g) || []).length, 1, `${page}: one h1`);
@@ -20,4 +20,9 @@ assert.match(css, /h1, h2, h3, summary \{ break-after: avoid/, 'headings kept wi
 assert.match(css, /pre, \.page pre \{[^}]*white-space: pre-wrap/, 'code blocks wrap');
 assert.match(css, /a\[href\^="http"\]::after \{ content: " \(" attr\(href\) "\)"/, 'external URLs shown');
 assert.match(css, /table, tr, pre/, 'tables, rows and code blocks stay whole');
+
+// Phone pass (2026-12-06): stand-alone links in the lab bar and the guide's contents list keep a 24 px target (WCAG 2.5.8).
+const pages = read('../static/lab/assets/pages.css');
+assert.match(pages, /\.labbar nav a \{ display: inline-block; min-height: 24px/, 'nav links at least 24 px tall');
+assert.match(pages, /\.toc li a \{ display: inline-block; min-height: 24px/, 'contents links at least 24 px tall');
 console.log('ok lab-print-css');
