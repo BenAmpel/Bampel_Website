@@ -14,8 +14,18 @@ const EXCLUDED = ['account/index.html', 'admin/index.html', 's/index.html', 'stu
 
 const decode = s => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 const attr = (tag, name) => { const m = tag.match(new RegExp(`\\s${name}\\s*=\\s*("([^"]*)"|'([^']*)')`, 'i')); return m ? decode(m[2] ?? m[3]) : null; };
-// Start tags in document order. Comments and script/style bodies are matched whole and dropped, so markup inside them is ignored.
-const tags = html => [...html.matchAll(/<!--[\s\S]*?-->|<(script|style)\b[\s\S]*?<\/\1\s*>|<[a-z][^>]*>/gi)].map(m => m[0]).filter(t => /^<[a-z]/i.test(t) && !/^<(script|style)\b[\s\S]*<\/(script|style)\s*>$/i.test(t));
+// Start tags in document order. Comments and the bodies of script and style elements are skipped, so markup inside them is ignored.
+const tags = html => {
+  const out = [];
+  const re = /<!--[\s\S]*?-->|<[a-z][^>]*>/gi;
+  for (let m; (m = re.exec(html));) {
+    if (m[0].startsWith('<!--')) continue;
+    out.push(m[0]);
+    const raw = m[0].match(/^<(script|style)\b/i);
+    if (raw) { const end = html.toLowerCase().indexOf(`</${raw[1].toLowerCase()}`, re.lastIndex); re.lastIndex = end < 0 ? html.length : end; }
+  }
+  return out;
+};
 const metaDesc = html => tags(html).filter(t => /^<meta\b/i.test(t)).find(t => attr(t, 'name') === 'description');
 const titleOf = html => decode((html.match(/<title>([\s\S]*?)<\/title>/i) || [, ''])[1]).trim();
 
