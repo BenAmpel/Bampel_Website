@@ -267,7 +267,7 @@
       "abstract": "Cyber-criminals often use information-sharing platforms such as paste sites (e.g., Pastebin) to share vast amounts of malicious text content, such as exploit source code. Careful analysis of malicious paste site content can provide Cyber Threat Intelligence (CTI) about potential threats. In this research, we propose a Convolutional BiLSTM Transformer multi-label classification method that automatically maps paste site exploit source code to the MITRE ATT&CK framework to identify adversarial techniques in support of proactive CTI. The Convolutional BiLSTM Transformer combines a convolutional neural network layer placed before a Transformer block, a concatenated pooling from a global max pooling and global average, and a BiLSTM pair-wise function within the Transformer to capture word and sequence orders. We conducted an multi-label classification experiment where our proposed Convolutional BiLSTM Transformer model achieved state-of-the-art results in terms of accuracy, recall, F1-score, and hamming loss. The results of a case study showed the tactics and tools that are used by malicious actors on paste sites.",
       "award": "Best Paper Award",
       "featured": true,
-      "citations": 12,
+      "citations": 13,
       "topic": "Cybersecurity"
     },
     {
@@ -654,7 +654,7 @@
       "abstract": "Phishing attacks remain one of the most prevalent and pervasive cybersecurity concerns. Voice phishing (i.e., vishing) is an emerging type of phishing attack where malicious actors use audio channels to steal sensitive information from victims. However, vishing detection is a challenging task due to its real-time nature and the limited availability of datasets. To help address the concern of vishing detection, this study proposes the vishing generative pretrained transformer (VishGPT). VishGPT adopts the computational design paradigm and incorporates novel reinforcement learning-based large language model fine-tuning and synthetic data model pretraining to automatically detect vishing attempts in real time. We evaluated VishGPT using a series of benchmark experiments, where we empirically demonstrated its improvement over state-of-the-art vishing detection and audio classification models. The results suggest that our proposed VishGPT achieved state-of-the-art performance in terms of accuracy (86.18%), precision (90.63%), recall (85.02%), and F1-score (87.74%). VishGPT offers practical value to cybersecurity professionals, end users, and academia. Additionally, VishGPT provides important design principles in the form of a custom proximal policy optimization (PPO) reward function and synthetic pretraining to the information systems knowledge base.",
       "award": null,
       "featured": true,
-      "citations": 9,
+      "citations": 11,
       "topic": "Cybersecurity"
     },
     {
@@ -846,6 +846,22 @@
       "topic": "Cybersecurity"
     },
     {
+      "title": "The Cybercriminal Security Paradox: A Field Note on the Gap Between Architecture and Hygiene in BreachForums",
+      "authors": [
+        "Benjamin M. Ampel"
+      ],
+      "year": 2026,
+      "type": "journal",
+      "venue": "DTRAP",
+      "url": "/journal_publication/breachforums-dtrap/",
+      "date": "2026-12-02",
+      "abstract": "Underground forums are common marketplaces for stolen data. However, their internal records are rarely visible to researchers, which makes hacker behavior difficult to study. In 2026, a leak of the BreachForums user table exposed 323,986 accounts and 98 server-side fields. This leak answers three questions about how a cybercriminal platform and its members protected themselves. First, the platform hashed every password with Argon2i and a unique salt. However, this storage choice did not prevent the breach, and only 0.58% of accounts enabled two-factor authentication. Second, backend-only fields exposed attribution data that public scraping cannot reach. A hidden social-handles field held 941 unique Telegram handles (nearly five times the 198 in public signatures), and 1,436 accounts held private notes. Third, protective settings concentrated among market participants. Non-banned accounts with positive reputation, upgraded ranks, or listed contact channels made up 2.4% of accounts and wrote 25.0% of all posts. These accounts enabled two-factor authentication at 5.5% and used privacy-focused email at 35.4%, about twice the platform rate. Accounts that listed a contact channel had the highest two-factor rate of any segment (12.6%). These findings suggest that attribution risk depends on a member's role, and that platform and member security are separate dimensions.",
+      "award": null,
+      "featured": false,
+      "citations": 0,
+      "topic": "Cybersecurity"
+    },
+    {
       "title": "Understanding the Role of Prompt Template in Knowledge Distillation for Safety Alignment",
       "authors": [
         "Anjila Budathoki",
@@ -899,7 +915,7 @@
     }
   ],
   "metrics": {
-    "primaryFocus": "AI / Deep Learning",
+    "primaryFocus": "Cybersecurity",
     "emergingFocus": "Cybersecurity"
   },
   "impactGraph": {
@@ -1119,7 +1135,7 @@
       {
         "id": 13,
         "name": "Mapping Exploit Code on Paste Sites to the MITRE ATT&CK Framework: A Multi-label Transformer Approach",
-        "value": 12,
+        "value": 13,
         "year": 2023,
         "authors": [
           "Benjamin M. Ampel",
@@ -1130,7 +1146,7 @@
         "venue": "IEEE ISI",
         "type": "conference",
         "topic": "Cybersecurity",
-        "symbolSize": 23.751515966537326
+        "symbolSize": 24.37245180991989
       },
       {
         "id": 14,
@@ -1444,7 +1460,7 @@
       {
         "id": 34,
         "name": "Automatically Detecting Voice Phishing: A Large Audio Model Approach",
-        "value": 9,
+        "value": 11,
         "year": 2026,
         "authors": [
           "Benjamin M. Ampel",
@@ -1454,7 +1470,7 @@
         "venue": "MIS Quarterly",
         "type": "journal",
         "topic": "Cybersecurity",
-        "symbolSize": 21.581057455185338
+        "symbolSize": 23.08454421715383
       },
       {
         "id": 35,
@@ -1616,6 +1632,19 @@
       },
       {
         "id": 45,
+        "name": "The Cybercriminal Security Paradox: A Field Note on the Gap Between Architecture and Hygiene in BreachForums",
+        "value": 0,
+        "year": 2026,
+        "authors": [
+          "Benjamin M. Ampel"
+        ],
+        "venue": "DTRAP",
+        "type": "journal",
+        "topic": "Cybersecurity",
+        "symbolSize": 10
+      },
+      {
+        "id": 46,
         "name": "Understanding the Role of Prompt Template in Knowledge Distillation for Safety Alignment",
         "value": 0,
         "year": 2026,
@@ -1631,7 +1660,7 @@
         "symbolSize": 10
       },
       {
-        "id": 46,
+        "id": 47,
         "name": "Vendor-Conditioned Contrastive Learning for Predicting Organizational Cyber Threat Targets",
         "value": 3,
         "year": 2026,
@@ -1644,7 +1673,7 @@
         "symbolSize": 14.484941211906902
       },
       {
-        "id": 47,
+        "id": 48,
         "name": "Prediction Markets Are Efficient at Rest and Dislocated in Motion",
         "value": 0,
         "year": 2027,
@@ -1806,7 +1835,7 @@
       {
         "source": 0,
         "target": 13,
-        "value": 11.505936111248735,
+        "value": 11.515708132780526,
         "reason": "Same Venue, 1 Co-Authors",
         "types": {
           "topic": false,
@@ -1966,7 +1995,7 @@
       {
         "source": 0,
         "target": 34,
-        "value": 9.476232170304465,
+        "value": 9.496100010429497,
         "reason": "1 Co-Authors",
         "types": {
           "topic": false,
@@ -2190,7 +2219,7 @@
       {
         "source": 1,
         "target": 13,
-        "value": 12.887144807032223,
+        "value": 12.915717099488266,
         "reason": "Same Venue, 2 Co-Authors",
         "types": {
           "topic": false,
@@ -2462,7 +2491,7 @@
       {
         "source": 1,
         "target": 34,
-        "value": 10.798009676326021,
+        "value": 10.85801767824657,
         "reason": "2 Co-Authors",
         "types": {
           "topic": false,
@@ -2702,7 +2731,7 @@
       {
         "source": 2,
         "target": 13,
-        "value": 13.416376868966337,
+        "value": 13.436511399464548,
         "reason": "Same Venue, 2 Co-Authors",
         "types": {
           "topic": false,
@@ -2974,7 +3003,7 @@
       {
         "source": 2,
         "target": 34,
-        "value": 11.354299044722055,
+        "value": 11.395968390882668,
         "reason": "2 Co-Authors",
         "types": {
           "topic": false,
@@ -3069,7 +3098,7 @@
       },
       {
         "source": 2,
-        "target": 46,
+        "target": 47,
         "value": 8.221860134003538,
         "reason": "3 Keywords",
         "types": {
@@ -3117,7 +3146,7 @@
       },
       {
         "source": 3,
-        "target": 46,
+        "target": 47,
         "value": 4.374436097811232,
         "reason": "3 Keywords",
         "types": {
@@ -3262,7 +3291,7 @@
       {
         "source": 4,
         "target": 13,
-        "value": 12.205040571359802,
+        "value": 12.249820016084325,
         "reason": "Same Venue, 2 Co-Authors",
         "types": {
           "topic": false,
@@ -3534,7 +3563,7 @@
       {
         "source": 4,
         "target": 34,
-        "value": 10.062075301653316,
+        "value": 10.158883083359672,
         "reason": "2 Co-Authors",
         "types": {
           "topic": false,
@@ -3710,7 +3739,7 @@
       {
         "source": 5,
         "target": 13,
-        "value": 8.727359974682,
+        "value": 8.788592966462383,
         "reason": "Same Venue, 1 Co-Authors",
         "types": {
           "topic": false,
@@ -3870,7 +3899,7 @@
       {
         "source": 5,
         "target": 34,
-        "value": 6.527062885745217,
+        "value": 6.663520553053806,
         "reason": "1 Co-Authors",
         "types": {
           "topic": false,
@@ -4014,7 +4043,7 @@
       {
         "source": 6,
         "target": 13,
-        "value": 12.453877639491068,
+        "value": 12.527062885745217,
         "reason": "1 Keywords, Same Venue, 2 Co-Authors",
         "types": {
           "topic": true,
@@ -4238,7 +4267,7 @@
       {
         "source": 6,
         "target": 34,
-        "value": 9.210099245244406,
+        "value": 9.376937697909742,
         "reason": "2 Co-Authors",
         "types": {
           "topic": false,
@@ -4398,7 +4427,7 @@
       {
         "source": 7,
         "target": 13,
-        "value": 17.376656098126418,
+        "value": 17.41665846874966,
         "reason": "2 Keywords, Same Venue, 3 Co-Authors",
         "types": {
           "topic": true,
@@ -4622,7 +4651,7 @@
       {
         "source": 7,
         "target": 34,
-        "value": 10.249820016084325,
+        "value": 10.335557636844246,
         "reason": "2 Co-Authors",
         "types": {
           "topic": false,
@@ -4766,7 +4795,7 @@
       {
         "source": 8,
         "target": 13,
-        "value": 13.090664515819629,
+        "value": 13.103540131356716,
         "reason": "1 Keywords, 2 Co-Authors",
         "types": {
           "topic": true,
@@ -5038,7 +5067,7 @@
       {
         "source": 8,
         "target": 34,
-        "value": 12.051360957228592,
+        "value": 12.077677421704957,
         "reason": "2 Co-Authors",
         "types": {
           "topic": false,
@@ -5198,7 +5227,7 @@
       {
         "source": 10,
         "target": 13,
-        "value": 9.663520553053807,
+        "value": 9.727359974682,
         "reason": "2 Co-Authors",
         "types": {
           "topic": false,
@@ -5438,7 +5467,7 @@
       {
         "source": 10,
         "target": 34,
-        "value": 10.453877639491068,
+        "value": 10.596842909197555,
         "reason": "1 Keywords, 2 Co-Authors",
         "types": {
           "topic": true,
@@ -5550,7 +5579,7 @@
       {
         "source": 11,
         "target": 13,
-        "value": 11.596842909197555,
+        "value": 11.663520553053807,
         "reason": "Same Venue, 2 Co-Authors",
         "types": {
           "topic": false,
@@ -5774,7 +5803,7 @@
       {
         "source": 11,
         "target": 34,
-        "value": 9.376937697909742,
+        "value": 9.527062885745217,
         "reason": "2 Co-Authors",
         "types": {
           "topic": false,
@@ -5870,7 +5899,7 @@
       {
         "source": 12,
         "target": 13,
-        "value": 5.918865223582969,
+        "value": 6.022354530813397,
         "reason": "1 Co-Authors",
         "types": {
           "topic": false,
@@ -5878,7 +5907,7 @@
           "author": true
         },
         "lineStyle": {
-          "width": 4.418865223582969,
+          "width": 4.522354530813397,
           "opacity": 0.45000000000000007,
           "curveness": 0.2
         }
@@ -6014,7 +6043,7 @@
       {
         "source": 12,
         "target": 34,
-        "value": 6.557122138357638,
+        "value": 6.807703265352387,
         "reason": "1 Keywords, 1 Co-Authors",
         "types": {
           "topic": true,
@@ -6022,7 +6051,7 @@
           "author": true
         },
         "lineStyle": {
-          "width": 4.557122138357638,
+          "width": 4.807703265352387,
           "opacity": 0.55,
           "curveness": 0.2
         }
@@ -6062,7 +6091,7 @@
       {
         "source": 13,
         "target": 16,
-        "value": 12.221860134003538,
+        "value": 12.24476134219972,
         "reason": "1 Keywords, 2 Co-Authors",
         "types": {
           "topic": true,
@@ -6078,7 +6107,7 @@
       {
         "source": 13,
         "target": 17,
-        "value": 6.453877639491068,
+        "value": 6.527062885745217,
         "reason": "1 Co-Authors",
         "types": {
           "topic": false,
@@ -6086,7 +6115,7 @@
           "author": true
         },
         "lineStyle": {
-          "width": 4.953877639491068,
+          "width": 5,
           "opacity": 0.45000000000000007,
           "curveness": 0.2
         }
@@ -6094,7 +6123,7 @@
       {
         "source": 13,
         "target": 18,
-        "value": 11.86803450814222,
+        "value": 11.882960004421971,
         "reason": "2 Co-Authors",
         "types": {
           "topic": false,
@@ -6110,7 +6139,7 @@
       {
         "source": 13,
         "target": 19,
-        "value": 9.022354530813397,
+        "value": 9.119162312519753,
         "reason": "2 Co-Authors",
         "types": {
           "topic": false,
@@ -6126,134 +6155,6 @@
       {
         "source": 13,
         "target": 21,
-        "value": 5.918865223582969,
-        "reason": "1 Co-Authors",
-        "types": {
-          "topic": false,
-          "venue": false,
-          "author": true
-        },
-        "lineStyle": {
-          "width": 4.418865223582969,
-          "opacity": 0.45000000000000007,
-          "curveness": 0.2
-        }
-      },
-      {
-        "source": 13,
-        "target": 22,
-        "value": 6.119162312519753,
-        "reason": "1 Co-Authors",
-        "types": {
-          "topic": false,
-          "venue": false,
-          "author": true
-        },
-        "lineStyle": {
-          "width": 4.619162312519753,
-          "opacity": 0.45000000000000007,
-          "curveness": 0.2
-        }
-      },
-      {
-        "source": 13,
-        "target": 23,
-        "value": 8.436511399464548,
-        "reason": "1 Co-Authors",
-        "types": {
-          "topic": false,
-          "venue": false,
-          "author": true
-        },
-        "lineStyle": {
-          "width": 5,
-          "opacity": 0.45000000000000007,
-          "curveness": 0.2
-        }
-      },
-      {
-        "source": 13,
-        "target": 24,
-        "value": 7.119162312519753,
-        "reason": "1 Keywords, 1 Co-Authors",
-        "types": {
-          "topic": true,
-          "venue": false,
-          "author": true
-        },
-        "lineStyle": {
-          "width": 5,
-          "opacity": 0.55,
-          "curveness": 0.2
-        }
-      },
-      {
-        "source": 13,
-        "target": 27,
-        "value": 7.022354530813397,
-        "reason": "1 Keywords, 1 Co-Authors",
-        "types": {
-          "topic": true,
-          "venue": false,
-          "author": true
-        },
-        "lineStyle": {
-          "width": 5,
-          "opacity": 0.55,
-          "curveness": 0.2
-        }
-      },
-      {
-        "source": 13,
-        "target": 29,
-        "value": 6.918865223582969,
-        "reason": "1 Keywords, 1 Co-Authors",
-        "types": {
-          "topic": true,
-          "venue": false,
-          "author": true
-        },
-        "lineStyle": {
-          "width": 4.918865223582969,
-          "opacity": 0.55,
-          "curveness": 0.2
-        }
-      },
-      {
-        "source": 13,
-        "target": 30,
-        "value": 5.918865223582969,
-        "reason": "1 Co-Authors",
-        "types": {
-          "topic": false,
-          "venue": false,
-          "author": true
-        },
-        "lineStyle": {
-          "width": 4.418865223582969,
-          "opacity": 0.45000000000000007,
-          "curveness": 0.2
-        }
-      },
-      {
-        "source": 13,
-        "target": 32,
-        "value": 5.918865223582969,
-        "reason": "1 Co-Authors",
-        "types": {
-          "topic": false,
-          "venue": false,
-          "author": true
-        },
-        "lineStyle": {
-          "width": 4.418865223582969,
-          "opacity": 0.45000000000000007,
-          "curveness": 0.2
-        }
-      },
-      {
-        "source": 13,
-        "target": 33,
         "value": 6.022354530813397,
         "reason": "1 Co-Authors",
         "types": {
@@ -6269,8 +6170,136 @@
       },
       {
         "source": 13,
+        "target": 22,
+        "value": 6.210099245244406,
+        "reason": "1 Co-Authors",
+        "types": {
+          "topic": false,
+          "venue": false,
+          "author": true
+        },
+        "lineStyle": {
+          "width": 4.710099245244406,
+          "opacity": 0.45000000000000007,
+          "curveness": 0.2
+        }
+      },
+      {
+        "source": 13,
+        "target": 23,
+        "value": 8.456379239589578,
+        "reason": "1 Co-Authors",
+        "types": {
+          "topic": false,
+          "venue": false,
+          "author": true
+        },
+        "lineStyle": {
+          "width": 5,
+          "opacity": 0.45000000000000007,
+          "curveness": 0.2
+        }
+      },
+      {
+        "source": 13,
+        "target": 24,
+        "value": 7.210099245244406,
+        "reason": "1 Keywords, 1 Co-Authors",
+        "types": {
+          "topic": true,
+          "venue": false,
+          "author": true
+        },
+        "lineStyle": {
+          "width": 5,
+          "opacity": 0.55,
+          "curveness": 0.2
+        }
+      },
+      {
+        "source": 13,
+        "target": 27,
+        "value": 7.119162312519753,
+        "reason": "1 Keywords, 1 Co-Authors",
+        "types": {
+          "topic": true,
+          "venue": false,
+          "author": true
+        },
+        "lineStyle": {
+          "width": 5,
+          "opacity": 0.55,
+          "curveness": 0.2
+        }
+      },
+      {
+        "source": 13,
+        "target": 29,
+        "value": 7.022354530813397,
+        "reason": "1 Keywords, 1 Co-Authors",
+        "types": {
+          "topic": true,
+          "venue": false,
+          "author": true
+        },
+        "lineStyle": {
+          "width": 5,
+          "opacity": 0.55,
+          "curveness": 0.2
+        }
+      },
+      {
+        "source": 13,
+        "target": 30,
+        "value": 6.022354530813397,
+        "reason": "1 Co-Authors",
+        "types": {
+          "topic": false,
+          "venue": false,
+          "author": true
+        },
+        "lineStyle": {
+          "width": 4.522354530813397,
+          "opacity": 0.45000000000000007,
+          "curveness": 0.2
+        }
+      },
+      {
+        "source": 13,
+        "target": 32,
+        "value": 6.022354530813397,
+        "reason": "1 Co-Authors",
+        "types": {
+          "topic": false,
+          "venue": false,
+          "author": true
+        },
+        "lineStyle": {
+          "width": 4.522354530813397,
+          "opacity": 0.45000000000000007,
+          "curveness": 0.2
+        }
+      },
+      {
+        "source": 13,
+        "target": 33,
+        "value": 6.119162312519753,
+        "reason": "1 Co-Authors",
+        "types": {
+          "topic": false,
+          "venue": false,
+          "author": true
+        },
+        "lineStyle": {
+          "width": 4.619162312519753,
+          "opacity": 0.45000000000000007,
+          "curveness": 0.2
+        }
+      },
+      {
+        "source": 13,
         "target": 34,
-        "value": 9.663520553053807,
+        "value": 9.847424036192304,
         "reason": "2 Co-Authors",
         "types": {
           "topic": false,
@@ -6286,7 +6315,7 @@
       {
         "source": 13,
         "target": 36,
-        "value": 5.918865223582969,
+        "value": 6.022354530813397,
         "reason": "1 Co-Authors",
         "types": {
           "topic": false,
@@ -6294,7 +6323,7 @@
           "author": true
         },
         "lineStyle": {
-          "width": 4.418865223582969,
+          "width": 4.522354530813397,
           "opacity": 0.45000000000000007,
           "curveness": 0.2
         }
@@ -6302,7 +6331,7 @@
       {
         "source": 13,
         "target": 37,
-        "value": 6.918865223582969,
+        "value": 7.022354530813397,
         "reason": "1 Keywords, 1 Co-Authors",
         "types": {
           "topic": true,
@@ -6310,7 +6339,7 @@
           "author": true
         },
         "lineStyle": {
-          "width": 4.918865223582969,
+          "width": 5,
           "opacity": 0.55,
           "curveness": 0.2
         }
@@ -6318,7 +6347,7 @@
       {
         "source": 13,
         "target": 38,
-        "value": 6.918865223582969,
+        "value": 7.022354530813397,
         "reason": "1 Keywords, 1 Co-Authors",
         "types": {
           "topic": true,
@@ -6326,7 +6355,7 @@
           "author": true
         },
         "lineStyle": {
-          "width": 4.918865223582969,
+          "width": 5,
           "opacity": 0.55,
           "curveness": 0.2
         }
@@ -6334,7 +6363,7 @@
       {
         "source": 13,
         "target": 39,
-        "value": 5.918865223582969,
+        "value": 6.022354530813397,
         "reason": "1 Co-Authors",
         "types": {
           "topic": false,
@@ -6342,7 +6371,7 @@
           "author": true
         },
         "lineStyle": {
-          "width": 4.418865223582969,
+          "width": 4.522354530813397,
           "opacity": 0.45000000000000007,
           "curveness": 0.2
         }
@@ -6350,7 +6379,7 @@
       {
         "source": 13,
         "target": 44,
-        "value": 5.918865223582969,
+        "value": 6.022354530813397,
         "reason": "1 Co-Authors",
         "types": {
           "topic": false,
@@ -6358,7 +6387,7 @@
           "author": true
         },
         "lineStyle": {
-          "width": 4.418865223582969,
+          "width": 4.522354530813397,
           "opacity": 0.45000000000000007,
           "curveness": 0.2
         }
@@ -6638,7 +6667,7 @@
       {
         "source": 16,
         "target": 34,
-        "value": 13.15098080672772,
+        "value": 13.19860385419959,
         "reason": "Same Venue, 2 Co-Authors",
         "types": {
           "topic": false,
@@ -6733,7 +6762,7 @@
       },
       {
         "source": 16,
-        "target": 46,
+        "target": 47,
         "value": 7.9983067652628055,
         "reason": "3 Keywords",
         "types": {
@@ -6830,7 +6859,7 @@
       {
         "source": 17,
         "target": 34,
-        "value": 7.210099245244406,
+        "value": 7.376937697909743,
         "reason": "1 Keywords, 1 Co-Authors",
         "types": {
           "topic": true,
@@ -6868,6 +6897,22 @@
           "topic": false,
           "venue": false,
           "author": true
+        },
+        "lineStyle": {
+          "width": 3.5794415416798357,
+          "opacity": 0.45000000000000007,
+          "curveness": 0.2
+        }
+      },
+      {
+        "source": 17,
+        "target": 45,
+        "value": 5.079441541679836,
+        "reason": "3 Keywords",
+        "types": {
+          "topic": true,
+          "venue": false,
+          "author": false
         },
         "lineStyle": {
           "width": 3.5794415416798357,
@@ -7054,7 +7099,7 @@
       {
         "source": 18,
         "target": 34,
-        "value": 11.822345696915157,
+        "value": 11.852959004361967,
         "reason": "2 Co-Authors",
         "types": {
           "topic": false,
@@ -7326,7 +7371,7 @@
       {
         "source": 19,
         "target": 34,
-        "value": 8.687639203842082,
+        "value": 8.91886522358297,
         "reason": "2 Co-Authors",
         "types": {
           "topic": false,
@@ -7534,7 +7579,7 @@
       {
         "source": 21,
         "target": 34,
-        "value": 6.557122138357638,
+        "value": 6.807703265352387,
         "reason": "1 Keywords, 1 Co-Authors",
         "types": {
           "topic": true,
@@ -7542,7 +7587,7 @@
           "author": true
         },
         "lineStyle": {
-          "width": 4.557122138357638,
+          "width": 4.807703265352387,
           "opacity": 0.55,
           "curveness": 0.2
         }
@@ -7646,7 +7691,7 @@
       {
         "source": 22,
         "target": 34,
-        "value": 6.807703265352387,
+        "value": 7.022354530813397,
         "reason": "1 Keywords, 1 Co-Authors",
         "types": {
           "topic": true,
@@ -7654,7 +7699,7 @@
           "author": true
         },
         "lineStyle": {
-          "width": 4.807703265352387,
+          "width": 5,
           "opacity": 0.55,
           "curveness": 0.2
         }
@@ -7790,7 +7835,7 @@
       {
         "source": 23,
         "target": 34,
-        "value": 9.375278407684165,
+        "value": 9.416376868966337,
         "reason": "1 Keywords, 1 Co-Authors",
         "types": {
           "topic": true,
@@ -7902,7 +7947,7 @@
       {
         "source": 24,
         "target": 34,
-        "value": 6.807703265352387,
+        "value": 7.022354530813397,
         "reason": "1 Keywords, 1 Co-Authors",
         "types": {
           "topic": true,
@@ -7910,7 +7955,7 @@
           "author": true
         },
         "lineStyle": {
-          "width": 4.807703265352387,
+          "width": 5,
           "opacity": 0.55,
           "curveness": 0.2
         }
@@ -8110,7 +8155,7 @@
       {
         "source": 27,
         "target": 34,
-        "value": 5.687639203842083,
+        "value": 5.918865223582969,
         "reason": "1 Co-Authors",
         "types": {
           "topic": false,
@@ -8118,7 +8163,7 @@
           "author": true
         },
         "lineStyle": {
-          "width": 4.187639203842083,
+          "width": 4.418865223582969,
           "opacity": 0.45000000000000007,
           "curveness": 0.2
         }
@@ -8157,7 +8202,7 @@
       },
       {
         "source": 27,
-        "target": 47,
+        "target": 48,
         "value": 2.6081976621622465,
         "reason": "Same Venue",
         "types": {
@@ -8237,7 +8282,7 @@
       },
       {
         "source": 28,
-        "target": 46,
+        "target": 47,
         "value": 3.3744360978112327,
         "reason": "Same Venue",
         "types": {
@@ -8254,7 +8299,7 @@
       {
         "source": 29,
         "target": 34,
-        "value": 5.557122138357638,
+        "value": 5.807703265352387,
         "reason": "1 Co-Authors",
         "types": {
           "topic": false,
@@ -8262,7 +8307,7 @@
           "author": true
         },
         "lineStyle": {
-          "width": 4.057122138357638,
+          "width": 4.307703265352387,
           "opacity": 0.45000000000000007,
           "curveness": 0.2
         }
@@ -8334,7 +8379,7 @@
       {
         "source": 30,
         "target": 34,
-        "value": 6.557122138357638,
+        "value": 6.807703265352387,
         "reason": "1 Keywords, 1 Co-Authors",
         "types": {
           "topic": true,
@@ -8342,7 +8387,7 @@
           "author": true
         },
         "lineStyle": {
-          "width": 4.557122138357638,
+          "width": 4.807703265352387,
           "opacity": 0.55,
           "curveness": 0.2
         }
@@ -8413,7 +8458,7 @@
       },
       {
         "source": 30,
-        "target": 46,
+        "target": 47,
         "value": 3.3744360978112327,
         "reason": "Same Venue",
         "types": {
@@ -8429,7 +8474,7 @@
       },
       {
         "source": 31,
-        "target": 45,
+        "target": 46,
         "value": 7.039720770839918,
         "reason": "2 Co-Authors",
         "types": {
@@ -8462,7 +8507,7 @@
       {
         "source": 32,
         "target": 34,
-        "value": 5.557122138357638,
+        "value": 5.807703265352387,
         "reason": "1 Co-Authors",
         "types": {
           "topic": false,
@@ -8470,7 +8515,7 @@
           "author": true
         },
         "lineStyle": {
-          "width": 4.057122138357638,
+          "width": 4.307703265352387,
           "opacity": 0.45000000000000007,
           "curveness": 0.2
         }
@@ -8541,7 +8586,7 @@
       },
       {
         "source": 32,
-        "target": 46,
+        "target": 47,
         "value": 5.374436097811232,
         "reason": "2 Keywords, Same Venue",
         "types": {
@@ -8558,7 +8603,7 @@
       {
         "source": 33,
         "target": 34,
-        "value": 5.687639203842083,
+        "value": 5.918865223582969,
         "reason": "1 Co-Authors",
         "types": {
           "topic": false,
@@ -8566,7 +8611,7 @@
           "author": true
         },
         "lineStyle": {
-          "width": 4.187639203842083,
+          "width": 4.418865223582969,
           "opacity": 0.45000000000000007,
           "curveness": 0.2
         }
@@ -8621,7 +8666,7 @@
       },
       {
         "source": 33,
-        "target": 47,
+        "target": 48,
         "value": 2.6081976621622465,
         "reason": "Same Venue",
         "types": {
@@ -8638,7 +8683,7 @@
       {
         "source": 34,
         "target": 36,
-        "value": 5.557122138357638,
+        "value": 5.807703265352387,
         "reason": "1 Co-Authors",
         "types": {
           "topic": false,
@@ -8646,7 +8691,7 @@
           "author": true
         },
         "lineStyle": {
-          "width": 4.057122138357638,
+          "width": 4.307703265352387,
           "opacity": 0.45000000000000007,
           "curveness": 0.2
         }
@@ -8654,7 +8699,7 @@
       {
         "source": 34,
         "target": 37,
-        "value": 5.557122138357638,
+        "value": 5.807703265352387,
         "reason": "1 Co-Authors",
         "types": {
           "topic": false,
@@ -8662,7 +8707,7 @@
           "author": true
         },
         "lineStyle": {
-          "width": 4.057122138357638,
+          "width": 4.307703265352387,
           "opacity": 0.45000000000000007,
           "curveness": 0.2
         }
@@ -8670,7 +8715,7 @@
       {
         "source": 34,
         "target": 38,
-        "value": 5.557122138357638,
+        "value": 5.807703265352387,
         "reason": "1 Co-Authors",
         "types": {
           "topic": false,
@@ -8678,7 +8723,7 @@
           "author": true
         },
         "lineStyle": {
-          "width": 4.057122138357638,
+          "width": 4.307703265352387,
           "opacity": 0.45000000000000007,
           "curveness": 0.2
         }
@@ -8686,7 +8731,7 @@
       {
         "source": 34,
         "target": 39,
-        "value": 6.557122138357638,
+        "value": 6.807703265352387,
         "reason": "1 Keywords, 1 Co-Authors",
         "types": {
           "topic": true,
@@ -8694,7 +8739,7 @@
           "author": true
         },
         "lineStyle": {
-          "width": 4.557122138357638,
+          "width": 4.807703265352387,
           "opacity": 0.55,
           "curveness": 0.2
         }
@@ -8702,7 +8747,7 @@
       {
         "source": 34,
         "target": 44,
-        "value": 5.557122138357638,
+        "value": 5.807703265352387,
         "reason": "1 Co-Authors",
         "types": {
           "topic": false,
@@ -8710,7 +8755,7 @@
           "author": true
         },
         "lineStyle": {
-          "width": 4.057122138357638,
+          "width": 4.307703265352387,
           "opacity": 0.45000000000000007,
           "curveness": 0.2
         }
@@ -8765,7 +8810,7 @@
       },
       {
         "source": 36,
-        "target": 46,
+        "target": 47,
         "value": 4.374436097811232,
         "reason": "3 Keywords",
         "types": {
@@ -8781,7 +8826,7 @@
       },
       {
         "source": 37,
-        "target": 46,
+        "target": 47,
         "value": 3.3744360978112327,
         "reason": "2 Keywords",
         "types": {
@@ -8877,7 +8922,7 @@
       },
       {
         "source": 41,
-        "target": 46,
+        "target": 47,
         "value": 3.3744360978112327,
         "reason": "Same Venue",
         "types": {
@@ -8893,7 +8938,7 @@
       },
       {
         "source": 42,
-        "target": 47,
+        "target": 48,
         "value": 3.0,
         "reason": "1 Co-Authors",
         "types": {
@@ -8910,18 +8955,18 @@
     ]
   },
   "scholar": {
-    "lastUpdated": "November 2026",
+    "lastUpdated": "December 2026",
     "metrics": {
-      "citations": 666,
-      "hIndex": 10,
-      "i10Index": 11,
+      "citations": 669,
+      "hIndex": 11,
+      "i10Index": 12,
       "publications": 45,
-      "citationVelocity": 181,
+      "citationVelocity": 184,
       "interests": [
         "Learning",
-        "Hacker",
         "Threat",
         "Phishing",
+        "Hacker",
         "Framework",
         "Cyber"
       ]
@@ -8953,30 +8998,30 @@
       },
       {
         "year": "2026",
-        "citations": 181
+        "citations": 184
       }
     ]
   },
   "impactStats": {
-    "updatedLabel": "November 2026",
+    "updatedLabel": "December 2026",
     "latestYear": 2027,
     "latestYearCount": 1,
     "journals": {
-      "value": 9,
-      "base": 48,
-      "meta": "9 of 48 total publications",
+      "value": 10,
+      "base": 49,
+      "meta": "10 of 49 total publications",
       "tooltip": "Peer-reviewed journal articles."
     },
     "conferences": {
       "value": 29,
-      "base": 48,
-      "meta": "29 of 48 total publications",
+      "base": 49,
+      "meta": "29 of 49 total publications",
       "tooltip": "Conference papers and proceedings."
     },
     "workshops": {
       "value": 10,
-      "base": 48,
-      "meta": "10 of 48 total publications",
+      "base": 49,
+      "meta": "10 of 49 total publications",
       "tooltip": "Workshop and pre-conference papers."
     },
     "best-paper": {
@@ -8987,20 +9032,20 @@
     },
     "q1": {
       "value": 6,
-      "base": 9,
-      "meta": "6 of 9 journal pubs",
+      "base": 10,
+      "meta": "6 of 10 journal pubs",
       "tooltip": "Q1 venues: ACM Transactions on Management Information Systems, Information Systems Frontiers, Journal of Management Information Systems, MIS Quarterly"
     },
     "ft50": {
       "value": 4,
-      "base": 9,
-      "meta": "4 of 9 journal pubs",
+      "base": 10,
+      "meta": "4 of 10 journal pubs",
       "tooltip": "FT50 venues: Journal of Management Information Systems, MIS Quarterly"
     },
     "utd24": {
       "value": 2,
-      "base": 9,
-      "meta": "2 of 9 journal pubs",
+      "base": 10,
+      "meta": "2 of 10 journal pubs",
       "tooltip": "UTD24 venues: MIS Quarterly"
     }
   },
@@ -9048,17 +9093,21 @@
       },
       {
         "month": "202611",
-        "visitors": 458
+        "visitors": 478
+      },
+      {
+        "month": "202612",
+        "visitors": 162
       }
     ],
     "devices": [
       {
         "device": "desktop",
-        "users": 366
+        "users": 453
       },
       {
         "device": "mobile",
-        "users": 103
+        "users": 123
       },
       {
         "device": "tablet",
@@ -9068,7 +9117,7 @@
     "topPages": [
       {
         "path": "/",
-        "views": 207
+        "views": 235
       },
       {
         "path": "/publications/",
@@ -9076,39 +9125,39 @@
       },
       {
         "path": "/ccair/pathways/",
-        "views": 45
+        "views": 41
       },
       {
         "path": "/cv/",
-        "views": 36
-      },
-      {
-        "path": "/research/",
-        "views": 35
+        "views": 31
       },
       {
         "path": "/ccair/students/scholarships/",
-        "views": 25
+        "views": 30
+      },
+      {
+        "path": "/research/",
+        "views": 27
       },
       {
         "path": "/teaching/",
-        "views": 19
+        "views": 27
       },
       {
         "path": "/ccair/students/data/",
-        "views": 13
+        "views": 17
       },
       {
         "path": "/ccair/pathways/digital-forensics-investigator/",
-        "views": 12
+        "views": 13
       },
       {
         "path": "/journal_publication/voice-phishing-misq/",
         "views": 11
       }
     ],
-    "totalLast30Days": 470,
-    "lifetimeTotal": 3378,
+    "totalLast30Days": 575,
+    "lifetimeTotal": 3558,
     "ranges": {
       "30": {
         "locations": [
@@ -9117,7 +9166,7 @@
             "region": "",
             "country": "Singapore",
             "countryRaw": "Singapore",
-            "visitors": 44,
+            "visitors": 82,
             "display": "Singapore, —, Singapore",
             "lat": 1.3521,
             "lng": 103.8198
@@ -9127,7 +9176,7 @@
             "region": "VA",
             "country": "USA",
             "countryRaw": "United States",
-            "visitors": 24,
+            "visitors": 20,
             "display": "Ashburn, VA, USA",
             "lat": 39.0438,
             "lng": -77.4874
@@ -9137,44 +9186,34 @@
             "region": "Shanghai",
             "country": "China",
             "countryRaw": "China",
-            "visitors": 22,
+            "visitors": 20,
             "display": "Shanghai, Shanghai, China"
-          },
-          {
-            "city": "The Dalles",
-            "region": "OR",
-            "country": "USA",
-            "countryRaw": "United States",
-            "visitors": 11,
-            "display": "The Dalles, OR, USA"
-          },
-          {
-            "city": "Singapore",
-            "region": "",
-            "country": "Singapore",
-            "countryRaw": "Singapore",
-            "visitors": 10,
-            "display": "Singapore, —, Singapore",
-            "lat": 1.3521,
-            "lng": 103.8198
           },
           {
             "city": "Atlanta",
             "region": "GA",
             "country": "USA",
             "countryRaw": "United States",
-            "visitors": 7,
+            "visitors": 17,
             "display": "Atlanta, GA, USA",
             "lat": 33.749,
             "lng": -84.388
           },
           {
-            "city": "Los Angeles",
-            "region": "CA",
+            "city": "The Dalles",
+            "region": "OR",
+            "country": "USA",
+            "countryRaw": "United States",
+            "visitors": 9,
+            "display": "The Dalles, OR, USA"
+          },
+          {
+            "city": "Council Bluffs",
+            "region": "IA",
             "country": "USA",
             "countryRaw": "United States",
             "visitors": 7,
-            "display": "Los Angeles, CA, USA"
+            "display": "Council Bluffs, IA, USA"
           },
           {
             "city": "New York",
@@ -9187,20 +9226,30 @@
             "lng": -74.006
           },
           {
-            "city": "Council Bluffs",
-            "region": "IA",
+            "city": "Los Angeles",
+            "region": "CA",
             "country": "USA",
             "countryRaw": "United States",
-            "visitors": 5,
-            "display": "Council Bluffs, IA, USA"
+            "visitors": 6,
+            "display": "Los Angeles, CA, USA"
           },
           {
-            "city": "Houston",
-            "region": "TX",
+            "city": "Boardman",
+            "region": "OR",
             "country": "USA",
             "countryRaw": "United States",
             "visitors": 5,
-            "display": "Houston, TX, USA"
+            "display": "Boardman, OR, USA",
+            "lat": 45.8399,
+            "lng": -119.7011
+          },
+          {
+            "city": "Glenview",
+            "region": "IL",
+            "country": "USA",
+            "countryRaw": "United States",
+            "visitors": 5,
+            "display": "Glenview, IL, USA"
           },
           {
             "city": "Washington",
@@ -9211,18 +9260,24 @@
             "display": "Washington, DC, USA"
           },
           {
-            "city": "Arlington",
-            "region": "TX",
+            "city": "Denver",
+            "region": "CO",
             "country": "USA",
             "countryRaw": "United States",
             "visitors": 4,
-            "display": "Arlington, TX, USA",
-            "lat": 38.8816,
-            "lng": -77.091
+            "display": "Denver, CO, USA"
+          },
+          {
+            "city": "Hong Kong",
+            "region": "",
+            "country": "Hong Kong",
+            "countryRaw": "Hong Kong",
+            "visitors": 4,
+            "display": "Hong Kong, —, Hong Kong"
           }
         ],
-        "usPct": 50,
-        "intlPct": 50,
+        "usPct": 45,
+        "intlPct": 55,
         "topRegion": "Singapore",
         "topThreeWithCoords": [
           {
@@ -9230,7 +9285,7 @@
             "region": "",
             "country": "Singapore",
             "countryRaw": "Singapore",
-            "visitors": 44,
+            "visitors": 82,
             "display": "Singapore, —, Singapore",
             "lat": 1.3521,
             "lng": 103.8198
@@ -9240,20 +9295,20 @@
             "region": "VA",
             "country": "USA",
             "countryRaw": "United States",
-            "visitors": 24,
+            "visitors": 20,
             "display": "Ashburn, VA, USA",
             "lat": 39.0438,
             "lng": -77.4874
           },
           {
-            "city": "Singapore",
-            "region": "",
-            "country": "Singapore",
-            "countryRaw": "Singapore",
-            "visitors": 10,
-            "display": "Singapore, —, Singapore",
-            "lat": 1.3521,
-            "lng": 103.8198
+            "city": "Atlanta",
+            "region": "GA",
+            "country": "USA",
+            "countryRaw": "United States",
+            "visitors": 17,
+            "display": "Atlanta, GA, USA",
+            "lat": 33.749,
+            "lng": -84.388
           }
         ]
       },
@@ -9264,7 +9319,7 @@
             "region": "",
             "country": "Singapore",
             "countryRaw": "Singapore",
-            "visitors": 323,
+            "visitors": 330,
             "display": "Singapore, —, Singapore",
             "lat": 1.3521,
             "lng": 103.8198
@@ -9274,7 +9329,7 @@
             "region": "GA",
             "country": "USA",
             "countryRaw": "United States",
-            "visitors": 39,
+            "visitors": 45,
             "display": "Atlanta, GA, USA",
             "lat": 33.749,
             "lng": -84.388
@@ -9284,7 +9339,7 @@
             "region": "VA",
             "country": "USA",
             "countryRaw": "United States",
-            "visitors": 31,
+            "visitors": 32,
             "display": "Ashburn, VA, USA",
             "lat": 39.0438,
             "lng": -77.4874
@@ -9294,16 +9349,8 @@
             "region": "Shanghai",
             "country": "China",
             "countryRaw": "China",
-            "visitors": 25,
+            "visitors": 31,
             "display": "Shanghai, Shanghai, China"
-          },
-          {
-            "city": "Council Bluffs",
-            "region": "IA",
-            "country": "USA",
-            "countryRaw": "United States",
-            "visitors": 17,
-            "display": "Council Bluffs, IA, USA"
           },
           {
             "city": "New York",
@@ -9316,6 +9363,14 @@
             "lng": -74.006
           },
           {
+            "city": "Los Angeles",
+            "region": "CA",
+            "country": "USA",
+            "countryRaw": "United States",
+            "visitors": 13,
+            "display": "Los Angeles, CA, USA"
+          },
+          {
             "city": "The Dalles",
             "region": "OR",
             "country": "USA",
@@ -9324,32 +9379,30 @@
             "display": "The Dalles, OR, USA"
           },
           {
-            "city": "Los Angeles",
-            "region": "CA",
-            "country": "USA",
-            "countryRaw": "United States",
-            "visitors": 11,
-            "display": "Los Angeles, CA, USA"
-          },
-          {
-            "city": "Singapore",
-            "region": "",
-            "country": "Singapore",
-            "countryRaw": "Singapore",
-            "visitors": 10,
-            "display": "Singapore, —, Singapore",
-            "lat": 1.3521,
-            "lng": 103.8198
-          },
-          {
             "city": "Boardman",
             "region": "OR",
             "country": "USA",
             "countryRaw": "United States",
-            "visitors": 9,
+            "visitors": 10,
             "display": "Boardman, OR, USA",
             "lat": 45.8399,
             "lng": -119.7011
+          },
+          {
+            "city": "Council Bluffs",
+            "region": "IA",
+            "country": "USA",
+            "countryRaw": "United States",
+            "visitors": 10,
+            "display": "Council Bluffs, IA, USA"
+          },
+          {
+            "city": "Hong Kong",
+            "region": "",
+            "country": "Hong Kong",
+            "countryRaw": "Hong Kong",
+            "visitors": 9,
+            "display": "Hong Kong, —, Hong Kong"
           },
           {
             "city": "Moses Lake",
@@ -9368,8 +9421,8 @@
             "display": "San Jose, CA, USA"
           }
         ],
-        "usPct": 30,
-        "intlPct": 70,
+        "usPct": 29,
+        "intlPct": 71,
         "topRegion": "Singapore",
         "topThreeWithCoords": [
           {
@@ -9377,7 +9430,7 @@
             "region": "",
             "country": "Singapore",
             "countryRaw": "Singapore",
-            "visitors": 323,
+            "visitors": 330,
             "display": "Singapore, —, Singapore",
             "lat": 1.3521,
             "lng": 103.8198
@@ -9387,7 +9440,7 @@
             "region": "GA",
             "country": "USA",
             "countryRaw": "United States",
-            "visitors": 39,
+            "visitors": 45,
             "display": "Atlanta, GA, USA",
             "lat": 33.749,
             "lng": -84.388
@@ -9397,7 +9450,7 @@
             "region": "VA",
             "country": "USA",
             "countryRaw": "United States",
-            "visitors": 31,
+            "visitors": 32,
             "display": "Ashburn, VA, USA",
             "lat": 39.0438,
             "lng": -77.4874
@@ -9411,10 +9464,20 @@
             "region": "",
             "country": "Singapore",
             "countryRaw": "Singapore",
-            "visitors": 1243,
+            "visitors": 1292,
             "display": "Singapore, —, Singapore",
             "lat": 1.3521,
             "lng": 103.8198
+          },
+          {
+            "city": "Atlanta",
+            "region": "GA",
+            "country": "USA",
+            "countryRaw": "United States",
+            "visitors": 125,
+            "display": "Atlanta, GA, USA",
+            "lat": 33.749,
+            "lng": -84.388
           },
           {
             "city": "Lanzhou",
@@ -9427,21 +9490,11 @@
             "lng": 103.8343
           },
           {
-            "city": "Atlanta",
-            "region": "GA",
-            "country": "USA",
-            "countryRaw": "United States",
-            "visitors": 113,
-            "display": "Atlanta, GA, USA",
-            "lat": 33.749,
-            "lng": -84.388
-          },
-          {
             "city": "Ashburn",
             "region": "VA",
             "country": "USA",
             "countryRaw": "United States",
-            "visitors": 47,
+            "visitors": 48,
             "display": "Ashburn, VA, USA",
             "lat": 39.0438,
             "lng": -77.4874
@@ -9451,7 +9504,7 @@
             "region": "Shanghai",
             "country": "China",
             "countryRaw": "China",
-            "visitors": 41,
+            "visitors": 47,
             "display": "Shanghai, Shanghai, China"
           },
           {
@@ -9459,7 +9512,7 @@
             "region": "NY",
             "country": "USA",
             "countryRaw": "United States",
-            "visitors": 28,
+            "visitors": 29,
             "display": "New York, NY, USA",
             "lat": 40.7128,
             "lng": -74.006
@@ -9469,7 +9522,7 @@
             "region": "CA",
             "country": "USA",
             "countryRaw": "United States",
-            "visitors": 21,
+            "visitors": 23,
             "display": "Los Angeles, CA, USA"
           },
           {
@@ -9477,15 +9530,23 @@
             "region": "IA",
             "country": "USA",
             "countryRaw": "United States",
-            "visitors": 19,
+            "visitors": 21,
             "display": "Council Bluffs, IA, USA"
+          },
+          {
+            "city": "Hong Kong",
+            "region": "",
+            "country": "Hong Kong",
+            "countryRaw": "Hong Kong",
+            "visitors": 21,
+            "display": "Hong Kong, —, Hong Kong"
           },
           {
             "city": "Ho Chi Minh City",
             "region": "Ho Chi Minh",
             "country": "Vietnam",
             "countryRaw": "Vietnam",
-            "visitors": 19,
+            "visitors": 20,
             "display": "Ho Chi Minh City, Ho Chi Minh, Vietnam"
           },
           {
@@ -9515,22 +9576,6 @@
             "countryRaw": "United States",
             "visitors": 18,
             "display": "The Dalles, OR, USA"
-          },
-          {
-            "city": "Hong Kong",
-            "region": "",
-            "country": "Hong Kong",
-            "countryRaw": "Hong Kong",
-            "visitors": 17,
-            "display": "Hong Kong, —, Hong Kong"
-          },
-          {
-            "city": "Moses Lake",
-            "region": "WA",
-            "country": "USA",
-            "countryRaw": "United States",
-            "visitors": 16,
-            "display": "Moses Lake, WA, USA"
           }
         ],
         "usPct": 15,
@@ -9542,10 +9587,20 @@
             "region": "",
             "country": "Singapore",
             "countryRaw": "Singapore",
-            "visitors": 1243,
+            "visitors": 1292,
             "display": "Singapore, —, Singapore",
             "lat": 1.3521,
             "lng": 103.8198
+          },
+          {
+            "city": "Atlanta",
+            "region": "GA",
+            "country": "USA",
+            "countryRaw": "United States",
+            "visitors": 125,
+            "display": "Atlanta, GA, USA",
+            "lat": 33.749,
+            "lng": -84.388
           },
           {
             "city": "Lanzhou",
@@ -9556,16 +9611,6 @@
             "display": "Lanzhou, Gansu, China",
             "lat": 36.0611,
             "lng": 103.8343
-          },
-          {
-            "city": "Atlanta",
-            "region": "GA",
-            "country": "USA",
-            "countryRaw": "United States",
-            "visitors": 113,
-            "display": "Atlanta, GA, USA",
-            "lat": 33.749,
-            "lng": -84.388
           }
         ]
       }
@@ -9708,12 +9753,12 @@
           "year": 2019,
           "venue": "IEEE ISI",
           "citations": 139,
-          "eigen": 0.19298516577306105,
+          "eigen": 0.19298481720792296,
           "between": 0.0,
           "degree": 8,
           "topicLinks": 3,
           "venueLinks": 8,
-          "authorLinks": 72,
+          "authorLinks": 73,
           "authors": [
             "Benjamin M. Ampel",
             "Mark Patton",
@@ -9726,12 +9771,12 @@
           "year": 2020,
           "venue": "IEEE ISI",
           "citations": 38,
-          "eigen": 0.37156770860958954,
+          "eigen": 0.37156704941520824,
           "between": 3.9250000000000003,
           "degree": 9,
           "topicLinks": 29,
           "venueLinks": 8,
-          "authorLinks": 109,
+          "authorLinks": 110,
           "authors": [
             "Ben Lazarine",
             "Sagar Samtani",
@@ -9748,12 +9793,12 @@
           "year": 2020,
           "venue": "IEEE ISI",
           "citations": 60,
-          "eigen": 0.3544108176303386,
-          "between": 130.15770724373664,
+          "eigen": 0.35441094556464986,
+          "between": 137.08389771992714,
           "degree": 16,
           "topicLinks": 46,
           "venueLinks": 8,
-          "authorLinks": 105,
+          "authorLinks": 106,
           "authors": [
             "Benjamin M. Ampel",
             "Sagar Samtani",
@@ -9768,12 +9813,12 @@
           "year": 2020,
           "venue": "arXiv preprint arXiv:2012.14425",
           "citations": 0,
-          "eigen": 0.07536253629183123,
-          "between": 7.92409224762166,
+          "eigen": 0.07536298988192558,
+          "between": 8.391949390478803,
           "degree": 7,
           "topicLinks": 31,
           "venueLinks": 0,
-          "authorLinks": 47,
+          "authorLinks": 48,
           "authors": [
             "Benjamin M. Ampel"
           ]
@@ -9784,12 +9829,12 @@
           "year": 2020,
           "venue": "IEEE ISI",
           "citations": 19,
-          "eigen": 0.3556720176323664,
+          "eigen": 0.3556713572428294,
           "between": 0.0,
           "degree": 8,
           "topicLinks": 29,
           "venueLinks": 8,
-          "authorLinks": 109,
+          "authorLinks": 110,
           "authors": [
             "Steven Ullman",
             "Sagar Samtani",
@@ -9806,12 +9851,12 @@
           "year": 2021,
           "venue": "IEEE ISI",
           "citations": 10,
-          "eigen": 0.22918068129324676,
+          "eigen": 0.22918027968402407,
           "between": 0.0,
           "degree": 8,
           "topicLinks": 12,
           "venueLinks": 8,
-          "authorLinks": 70,
+          "authorLinks": 71,
           "authors": [
             "Benjamin M. Ampel",
             "Hsinchun Chen"
@@ -9823,12 +9868,12 @@
           "year": 2021,
           "venue": "IEEE ISI",
           "citations": 6,
-          "eigen": 0.3548420780155908,
+          "eigen": 0.3548414695241444,
           "between": 3.1666666666666665,
           "degree": 9,
           "topicLinks": 27,
           "venueLinks": 8,
-          "authorLinks": 97,
+          "authorLinks": 98,
           "authors": [
             "Kaeli Otto",
             "Benjamin M. Ampel",
@@ -9843,12 +9888,12 @@
           "year": 2021,
           "venue": "IEEE ISI",
           "citations": 23,
-          "eigen": 0.28545491706878323,
+          "eigen": 0.2854544460019988,
           "between": 3.9250000000000003,
           "degree": 9,
           "topicLinks": 21,
           "venueLinks": 8,
-          "authorLinks": 90,
+          "authorLinks": 91,
           "authors": [
             "Tala Vahedi",
             "Benjamin M. Ampel",
@@ -9862,12 +9907,12 @@
           "year": 2021,
           "venue": "AI4Cyber-KDD",
           "citations": 102,
-          "eigen": 0.03665072182589213,
+          "eigen": 0.03665067149558229,
           "between": 0.0,
           "degree": 2,
           "topicLinks": 23,
           "venueLinks": 0,
-          "authorLinks": 98,
+          "authorLinks": 99,
           "authors": [
             "Benjamin M. Ampel",
             "Sagar Samtani",
@@ -9881,12 +9926,12 @@
           "year": 2021,
           "venue": "ICIS",
           "citations": 5,
-          "eigen": 5.558571739362509e-18,
+          "eigen": 5.557654574773412e-18,
           "between": 0.0,
           "degree": 2,
           "topicLinks": 0,
           "venueLinks": 2,
-          "authorLinks": 49,
+          "authorLinks": 50,
           "authors": [
             "Carolin Marx",
             "Benjamin M. Ampel",
@@ -9899,12 +9944,12 @@
           "year": 2023,
           "venue": "AMCIS",
           "citations": 9,
-          "eigen": 0.0031334111580872334,
-          "between": 37.66666666666667,
+          "eigen": 0.0031340209013311434,
+          "between": 38.66666666666667,
           "degree": 5,
           "topicLinks": 18,
           "venueLinks": 1,
-          "authorLinks": 95,
+          "authorLinks": 96,
           "authors": [
             "Benjamin M. Ampel",
             "Yang Gao",
@@ -9919,12 +9964,12 @@
           "year": 2023,
           "venue": "IEEE ISI",
           "citations": 8,
-          "eigen": 0.3189899262666519,
+          "eigen": 0.31898934089775544,
           "between": 0.0,
           "degree": 8,
           "topicLinks": 24,
           "venueLinks": 8,
-          "authorLinks": 97,
+          "authorLinks": 98,
           "authors": [
             "Benjamin M. Ampel",
             "Kaeli Otto",
@@ -9939,12 +9984,12 @@
           "year": 2023,
           "venue": "WDS",
           "citations": 0,
-          "eigen": 0.06943117290225129,
-          "between": 137.97738310164783,
+          "eigen": 0.06943622839653509,
+          "between": 165.60833548260024,
           "degree": 10,
           "topicLinks": 38,
           "venueLinks": 0,
-          "authorLinks": 77,
+          "authorLinks": 78,
           "authors": [
             "Yang Gao",
             "Sagar Samtani",
@@ -9958,13 +10003,13 @@
           "title": "Mapping Exploit Code on Paste Sites to the MITRE ATT&CK Framework: A Multi-label Transformer Approach",
           "year": 2023,
           "venue": "IEEE ISI",
-          "citations": 12,
-          "eigen": 0.3031961979023645,
-          "between": 93.0031089281089,
+          "citations": 13,
+          "eigen": 0.30319575900278223,
+          "between": 93.8781089281089,
           "degree": 14,
           "topicLinks": 32,
           "venueLinks": 8,
-          "authorLinks": 90,
+          "authorLinks": 91,
           "authors": [
             "Benjamin M. Ampel",
             "Tala Vahedi",
@@ -9978,12 +10023,12 @@
           "year": 2023,
           "venue": "AMCIS",
           "citations": 5,
-          "eigen": 0.0002103207284297468,
+          "eigen": 0.00021036172372617973,
           "between": 0.0,
           "degree": 1,
           "topicLinks": 0,
           "venueLinks": 1,
-          "authorLinks": 47,
+          "authorLinks": 48,
           "authors": [
             "Benjamin M. Ampel"
           ]
@@ -9994,12 +10039,12 @@
           "year": 2023,
           "venue": "Transactions on Replication Research",
           "citations": 2,
-          "eigen": 5.904380761963742e-29,
+          "eigen": 5.903406538870232e-29,
           "between": 0.0,
           "degree": 0,
           "topicLinks": 0,
           "venueLinks": 0,
-          "authorLinks": 56,
+          "authorLinks": 57,
           "authors": [
             "Benjamin M. Ampel",
             "Steven Ullman"
@@ -10011,12 +10056,12 @@
           "year": 2024,
           "venue": "MIS Quarterly",
           "citations": 51,
-          "eigen": 0.20511007939967382,
-          "between": 51.4688890085949,
+          "eigen": 0.20511055107947093,
+          "between": 53.39507948478537,
           "degree": 11,
           "topicLinks": 48,
           "venueLinks": 1,
-          "authorLinks": 96,
+          "authorLinks": 97,
           "authors": [
             "Benjamin M. Ampel",
             "Sagar Samtani",
@@ -10030,12 +10075,12 @@
           "year": 2024,
           "venue": "Digital Threats: Research and Practice",
           "citations": 6,
-          "eigen": 0.008488481987929283,
-          "between": 0.0,
-          "degree": 2,
-          "topicLinks": 21,
+          "eigen": 0.008527908635043305,
+          "between": 38.0,
+          "degree": 3,
+          "topicLinks": 23,
           "venueLinks": 0,
-          "authorLinks": 70,
+          "authorLinks": 71,
           "authors": [
             "Yang Gao",
             "Benjamin M. Ampel",
@@ -10048,12 +10093,12 @@
           "year": 2024,
           "venue": "Journal of Management Information Systems",
           "citations": 86,
-          "eigen": 0.09131016005842431,
-          "between": 22.9126739001739,
+          "eigen": 0.09131024353835748,
+          "between": 23.5376739001739,
           "degree": 8,
           "topicLinks": 35,
           "venueLinks": 1,
-          "authorLinks": 96,
+          "authorLinks": 97,
           "authors": [
             "Benjamin M. Ampel",
             "Sagar Samtani",
@@ -10068,12 +10113,12 @@
           "year": 2024,
           "venue": "ACM KDD",
           "citations": 1,
-          "eigen": 5.904380761963742e-29,
+          "eigen": 5.903406538870232e-29,
           "between": 0.0,
           "degree": 0,
           "topicLinks": 9,
           "venueLinks": 0,
-          "authorLinks": 98,
+          "authorLinks": 99,
           "authors": [
             "Steven Ullman",
             "Benjamin M. Ampel",
@@ -10088,12 +10133,12 @@
           "year": 2025,
           "venue": "Information Systems Frontiers",
           "citations": 1,
-          "eigen": 0.02178057811610439,
+          "eigen": 0.02178060605394101,
           "between": 1.0833333333333333,
           "degree": 3,
           "topicLinks": 16,
           "venueLinks": 0,
-          "authorLinks": 47,
+          "authorLinks": 48,
           "authors": [
             "Benjamin M. Ampel"
           ]
@@ -10104,12 +10149,12 @@
           "year": 2025,
           "venue": "WISP",
           "citations": 0,
-          "eigen": 0.008983676269208218,
-          "between": 71.35857815931344,
+          "eigen": 0.008984194786121365,
+          "between": 72.60857815931344,
           "degree": 7,
           "topicLinks": 25,
           "venueLinks": 3,
-          "authorLinks": 71,
+          "authorLinks": 72,
           "authors": [
             "Mason Wagner",
             "Benjamin M. Ampel",
@@ -10123,12 +10168,12 @@
           "year": 2025,
           "venue": "IEEE SPW",
           "citations": 2,
-          "eigen": 0.014886016801059634,
-          "between": 32.75636901225137,
+          "eigen": 0.014890996284565331,
+          "between": 41.12541663129898,
           "degree": 6,
           "topicLinks": 28,
           "venueLinks": 0,
-          "authorLinks": 70,
+          "authorLinks": 71,
           "authors": [
             "Yang Gao",
             "Benjamin M. Ampel",
@@ -10141,12 +10186,12 @@
           "year": 2025,
           "venue": "ACM Transactions on Management Information Systems",
           "citations": 61,
-          "eigen": 0.005741545153819761,
+          "eigen": 0.005741550664013649,
           "between": 17.44283216783217,
           "degree": 3,
           "topicLinks": 16,
           "venueLinks": 0,
-          "authorLinks": 72,
+          "authorLinks": 73,
           "authors": [
             "Benjamin M. Ampel",
             "Chi-Heng Yang",
@@ -10160,12 +10205,12 @@
           "year": 2025,
           "venue": "WISP",
           "citations": 2,
-          "eigen": 0.001484073422387663,
-          "between": 19.259498834498835,
+          "eigen": 0.0014841469220550035,
+          "between": 19.759498834498835,
           "degree": 4,
           "topicLinks": 7,
           "venueLinks": 3,
-          "authorLinks": 70,
+          "authorLinks": 71,
           "authors": [
             "Raul Reyes",
             "Benjamin M. Ampel",
@@ -10178,12 +10223,12 @@
           "year": 2025,
           "venue": "SIG Services",
           "citations": 2,
-          "eigen": 0.036947607564919493,
-          "between": 30.76227661227661,
+          "eigen": 0.03694759014524097,
+          "between": 31.17894327894328,
           "degree": 5,
           "topicLinks": 22,
           "venueLinks": 0,
-          "authorLinks": 56,
+          "authorLinks": 57,
           "authors": [
             "Benjamin M. Ampel",
             "Steven Ullman"
@@ -10195,12 +10240,12 @@
           "year": 2025,
           "venue": "ICIS TREO",
           "citations": 0,
-          "eigen": 0.018601179147757305,
-          "between": 6.658333333333334,
+          "eigen": 0.018601193165840708,
+          "between": 6.908333333333334,
           "degree": 3,
           "topicLinks": 17,
           "venueLinks": 0,
-          "authorLinks": 56,
+          "authorLinks": 57,
           "authors": [
             "Benjamin M. Ampel",
             "Steven Ullman"
@@ -10212,12 +10257,12 @@
           "year": 2026,
           "venue": "HICSS",
           "citations": 1,
-          "eigen": 0.025209917355317343,
+          "eigen": 0.02520988385032818,
           "between": 51.573219373219366,
           "degree": 5,
           "topicLinks": 18,
           "venueLinks": 2,
-          "authorLinks": 68,
+          "authorLinks": 69,
           "authors": [
             "Chengjun Zhang",
             "Benjamin M. Ampel",
@@ -10230,12 +10275,12 @@
           "year": 2026,
           "venue": "IEEE CARS",
           "citations": 0,
-          "eigen": 0.01158873196716229,
-          "between": 33.7086477520301,
+          "eigen": 0.011589289230470307,
+          "between": 34.18483822822058,
           "degree": 7,
           "topicLinks": 14,
           "venueLinks": 4,
-          "authorLinks": 47,
+          "authorLinks": 48,
           "authors": [
             "Abena M. Darko",
             "Benjamin M. Ampel"
@@ -10247,12 +10292,12 @@
           "year": 2026,
           "venue": "BlackboxNLP",
           "citations": 0,
-          "eigen": 0.001931751975194079,
-          "between": 23.26539109039109,
+          "eigen": 0.001931782526577658,
+          "between": 23.432057757057756,
           "degree": 2,
           "topicLinks": 12,
           "venueLinks": 0,
-          "authorLinks": 68,
+          "authorLinks": 69,
           "authors": [
             "Ting Chen",
             "Chengjun Zhang",
@@ -10266,12 +10311,12 @@
           "year": 2026,
           "venue": "IEEE CARS",
           "citations": 0,
-          "eigen": 0.025855403873847688,
-          "between": 25.26310704545999,
+          "eigen": 0.0258561266730769,
+          "between": 25.739297521650464,
           "degree": 8,
           "topicLinks": 28,
           "venueLinks": 4,
-          "authorLinks": 73,
+          "authorLinks": 74,
           "authors": [
             "Noah Abdellatif",
             "Mason Wagner",
@@ -10287,12 +10332,12 @@
           "year": 2026,
           "venue": "EMNLP",
           "citations": 2,
-          "eigen": 5.904380761963742e-29,
+          "eigen": 5.903406538870232e-29,
           "between": 0.0,
           "degree": 0,
           "topicLinks": 0,
           "venueLinks": 0,
-          "authorLinks": 49,
+          "authorLinks": 50,
           "authors": [
             "Uthman Jinadu",
             "Parsa Ghazvinian",
@@ -10308,12 +10353,12 @@
           "year": 2026,
           "venue": "IEEE CARS",
           "citations": 0,
-          "eigen": 0.015623588881490763,
-          "between": 2.0095238095238095,
+          "eigen": 0.015624056114772526,
+          "between": 2.4857142857142858,
           "degree": 5,
           "topicLinks": 14,
           "venueLinks": 4,
-          "authorLinks": 79,
+          "authorLinks": 80,
           "authors": [
             "Joseph Chen",
             "Benjamin M. Ampel",
@@ -10328,12 +10373,12 @@
           "year": 2026,
           "venue": "HICSS",
           "citations": 1,
-          "eigen": 0.02986206967781599,
-          "between": 18.43005050505051,
+          "eigen": 0.029862116600230217,
+          "between": 19.596717171717177,
           "degree": 4,
           "topicLinks": 13,
           "venueLinks": 2,
-          "authorLinks": 72,
+          "authorLinks": 73,
           "authors": [
             "Cade Dacosta",
             "Benjamin M. Ampel",
@@ -10346,13 +10391,13 @@
           "title": "Automatically Detecting Voice Phishing: A Large Audio Model Approach",
           "year": 2026,
           "venue": "MIS Quarterly",
-          "citations": 9,
-          "eigen": 0.027646793876830507,
+          "citations": 11,
+          "eigen": 0.027647257530039406,
           "between": 6.2445150981915685,
           "degree": 4,
           "topicLinks": 26,
           "venueLinks": 1,
-          "authorLinks": 89,
+          "authorLinks": 90,
           "authors": [
             "Benjamin M. Ampel",
             "Sagar Samtani",
@@ -10365,12 +10410,12 @@
           "year": 2026,
           "venue": "Available at SSRN",
           "citations": 0,
-          "eigen": 5.904380761963742e-29,
+          "eigen": 5.903406538870232e-29,
           "between": 0.0,
           "degree": 0,
           "topicLinks": 4,
           "venueLinks": 0,
-          "authorLinks": 51,
+          "authorLinks": 52,
           "authors": [
             "Arun Rai",
             "L Chen",
@@ -10387,12 +10432,12 @@
           "year": 2026,
           "venue": "INFORMS WDS",
           "citations": 0,
-          "eigen": 0.11657431795818052,
-          "between": 26.68186018774254,
+          "eigen": 0.11657485008574135,
+          "between": 27.483050663933017,
           "degree": 9,
           "topicLinks": 35,
           "venueLinks": 0,
-          "authorLinks": 72,
+          "authorLinks": 73,
           "authors": [
             "Chengjun Zhang",
             "Yang Gao",
@@ -10406,12 +10451,12 @@
           "year": 2026,
           "venue": "NeurIPS ED Track",
           "citations": 0,
-          "eigen": 0.06989437256096832,
+          "eigen": 0.06989446957692685,
           "between": 0.0,
           "degree": 4,
           "topicLinks": 18,
           "venueLinks": 0,
-          "authorLinks": 66,
+          "authorLinks": 67,
           "authors": [
             "Benjamin M. Ampel",
             "Sagar Samtani"
@@ -10423,12 +10468,12 @@
           "year": 2026,
           "venue": "Journal of Management Information Systems",
           "citations": 0,
-          "eigen": 0.1577042676609804,
-          "between": 129.58276701511994,
+          "eigen": 0.1577045991685948,
+          "between": 137.36610034845324,
           "degree": 13,
           "topicLinks": 46,
           "venueLinks": 1,
-          "authorLinks": 72,
+          "authorLinks": 73,
           "authors": [
             "Cade Dacosta",
             "Benjamin M. Ampel",
@@ -10442,12 +10487,12 @@
           "year": 2026,
           "venue": "WISP",
           "citations": 0,
-          "eigen": 0.0035731330962672,
-          "between": 48.44100436600436,
+          "eigen": 0.0035736286333497526,
+          "between": 50.85767103267102,
           "degree": 7,
           "topicLinks": 15,
           "venueLinks": 3,
-          "authorLinks": 70,
+          "authorLinks": 71,
           "authors": [
             "Kayla Redwing",
             "Benjamin M. Ampel",
@@ -10460,12 +10505,12 @@
           "year": 2026,
           "venue": "ICIS",
           "citations": 0,
-          "eigen": 5.558571739362509e-18,
+          "eigen": 5.557654574773412e-18,
           "between": 0.0,
           "degree": 2,
           "topicLinks": 4,
           "venueLinks": 2,
-          "authorLinks": 51,
+          "authorLinks": 52,
           "authors": [
             "Arun Rai",
             "Balasubramaniam Ramesh",
@@ -10483,12 +10528,12 @@
           "year": 2026,
           "venue": "IEEE CARS",
           "citations": 0,
-          "eigen": 0.009305154503470688,
+          "eigen": 0.009305290628409131,
           "between": 0.0,
           "degree": 4,
           "topicLinks": 8,
           "venueLinks": 4,
-          "authorLinks": 49,
+          "authorLinks": 50,
           "authors": [
             "Kameron Clark",
             "Benjamin M. Ampel",
@@ -10501,12 +10546,12 @@
           "year": 2026,
           "venue": "ICIS",
           "citations": 0,
-          "eigen": 5.558571739362509e-18,
+          "eigen": 5.557654574773412e-18,
           "between": 0.0,
           "degree": 2,
           "topicLinks": 1,
           "venueLinks": 2,
-          "authorLinks": 48,
+          "authorLinks": 49,
           "authors": [
             "Benjamin M. Ampel",
             "Joseph Buckman"
@@ -10518,12 +10563,12 @@
           "year": 2026,
           "venue": "Journal of Information Systems Education",
           "citations": 0,
-          "eigen": 5.904380761963742e-29,
+          "eigen": 5.903406538870232e-29,
           "between": 0.0,
           "degree": 0,
           "topicLinks": 0,
           "venueLinks": 0,
-          "authorLinks": 47,
+          "authorLinks": 48,
           "authors": [
             "Benjamin M. Ampel"
           ]
@@ -10534,12 +10579,12 @@
           "year": 2026,
           "venue": "WISP",
           "citations": 0,
-          "eigen": 0.0009424153821346247,
+          "eigen": 0.0009424884818764027,
           "between": 0.0,
           "degree": 3,
           "topicLinks": 5,
           "venueLinks": 3,
-          "authorLinks": 79,
+          "authorLinks": 80,
           "authors": [
             "Jizell Quijada",
             "Benjamin M. Ampel",
@@ -10549,16 +10594,32 @@
         },
         {
           "index": 45,
+          "title": "The Cybercriminal Security Paradox: A Field Note on the Gap Between Architecture and Hygiene in BreachForums",
+          "year": 2026,
+          "venue": "DTRAP",
+          "citations": 0,
+          "eigen": 0.0005723696149404428,
+          "between": 0.0,
+          "degree": 1,
+          "topicLinks": 2,
+          "venueLinks": 0,
+          "authorLinks": 48,
+          "authors": [
+            "Benjamin M. Ampel"
+          ]
+        },
+        {
+          "index": 46,
           "title": "Understanding the Role of Prompt Template in Knowledge Distillation for Safety Alignment",
           "year": 2026,
           "venue": "EMNLP Findings",
           "citations": 0,
-          "eigen": 5.904380761963742e-29,
+          "eigen": 5.903406538870232e-29,
           "between": 0.0,
           "degree": 0,
           "topicLinks": 1,
           "venueLinks": 0,
-          "authorLinks": 49,
+          "authorLinks": 50,
           "authors": [
             "Anjila Budathoki",
             "Manish Dhakal",
@@ -10567,33 +10628,33 @@
           ]
         },
         {
-          "index": 46,
+          "index": 47,
           "title": "Vendor-Conditioned Contrastive Learning for Predicting Organizational Cyber Threat Targets",
           "year": 2026,
           "venue": "IEEE CARS",
           "citations": 3,
-          "eigen": 0.0855756183737664,
+          "eigen": 0.08557592016225672,
           "between": 73.35150454121042,
           "degree": 9,
           "topicLinks": 21,
           "venueLinks": 4,
-          "authorLinks": 47,
+          "authorLinks": 48,
           "authors": [
             "Benjamin M. Ampel"
           ]
         },
         {
-          "index": 47,
+          "index": 48,
           "title": "Prediction Markets Are Efficient at Rest and Dislocated in Motion",
           "year": 2027,
           "venue": "HICSS",
           "citations": 0,
-          "eigen": 0.0036960870511147854,
+          "eigen": 0.003696086920015043,
           "between": 0.0,
           "degree": 2,
           "topicLinks": 0,
           "venueLinks": 2,
-          "authorLinks": 48,
+          "authorLinks": 49,
           "authors": [
             "Benjamin M. Ampel",
             "Joseph Buckman"
@@ -10601,20 +10662,20 @@
         }
       ],
       "metrics": {
-        "density": 0.1144,
-        "avgPath": 2.498,
-        "clustering": 0.5572
+        "density": 0.1105,
+        "avgPath": 2.5538,
+        "clustering": 0.5322
       },
       "thresholds": {
         "topic": 27,
         "venue": 4,
-        "author": 89,
+        "author": 90,
         "citation": 9
       },
       "maxLinks": {
         "topic": 48,
         "venue": 8,
-        "author": 109
+        "author": 110
       }
     },
     "collaboration": {
@@ -10624,7 +10685,7 @@
           "nodes": [
             {
               "id": "Benjamin M. Ampel",
-              "count": 48
+              "count": 49
             },
             {
               "id": "Hsinchun Chen",
@@ -11581,7 +11642,7 @@
           ],
           "authorMeta": {
             "Benjamin M. Ampel": {
-              "count": 48,
+              "count": 49,
               "years": [
                 2019,
                 2020,
@@ -11618,6 +11679,7 @@
                 "INFORMS WDS": 1,
                 "NeurIPS ED Track": 1,
                 "Journal of Information Systems Education": 1,
+                "DTRAP": 1,
                 "EMNLP Findings": 1
               },
               "coauthors": {
@@ -12517,7 +12579,7 @@
           "nodes": [
             {
               "id": "Benjamin M. Ampel",
-              "count": 38
+              "count": 39
             },
             {
               "id": "Hsinchun Chen",
@@ -13392,7 +13454,7 @@
           ],
           "authorMeta": {
             "Benjamin M. Ampel": {
-              "count": 38,
+              "count": 39,
               "years": [
                 2023,
                 2024,
@@ -13424,6 +13486,7 @@
                 "NeurIPS ED Track": 1,
                 "ICIS": 2,
                 "Journal of Information Systems Education": 1,
+                "DTRAP": 1,
                 "EMNLP Findings": 1
               },
               "coauthors": {
@@ -14244,7 +14307,7 @@
           "nodes": [
             {
               "id": "Benjamin M. Ampel",
-              "count": 32
+              "count": 33
             },
             {
               "id": "Hongyi Zhu",
@@ -15032,7 +15095,7 @@
           ],
           "authorMeta": {
             "Benjamin M. Ampel": {
-              "count": 32,
+              "count": 33,
               "years": [
                 2024,
                 2025,
@@ -15059,6 +15122,7 @@
                 "NeurIPS ED Track": 1,
                 "ICIS": 2,
                 "Journal of Information Systems Education": 1,
+                "DTRAP": 1,
                 "EMNLP Findings": 1
               },
               "coauthors": {
@@ -15799,7 +15863,7 @@
           "nodes": [
             {
               "id": "Benjamin M. Ampel",
-              "count": 28
+              "count": 29
             },
             {
               "id": "Hsinchun Chen",
@@ -16515,7 +16579,7 @@
           ],
           "authorMeta": {
             "Benjamin M. Ampel": {
-              "count": 28,
+              "count": 29,
               "years": [
                 2025,
                 2026,
@@ -16539,6 +16603,7 @@
                 "Journal of Management Information Systems": 1,
                 "ICIS": 2,
                 "Journal of Information Systems Education": 1,
+                "DTRAP": 1,
                 "EMNLP Findings": 1
               },
               "coauthors": {

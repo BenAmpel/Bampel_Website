@@ -1,6 +1,6 @@
 {
-  "lastUpdated": "November 30, 2026",
-  "asOf": "2026-11-30",
+  "lastUpdated": "December 07, 2026",
+  "asOf": "2026-12-07",
   "windowWeeks": 8,
   "totalNew": 34,
   "papers": [
@@ -9,11 +9,10 @@
       "metrics": {
         "monthly": 7,
         "trend": "cooling",
-        "previous": 15,
+        "previous": 12,
         "total": 86
       },
       "series": [
-        60,
         59,
         60,
         59,
@@ -38,6 +37,7 @@
         80,
         83,
         84,
+        86,
         86
       ],
       "venue": "Journal of Management Information Systems",
@@ -55,12 +55,11 @@
       "title": "Linking Common Vulnerabilities and Exposures to the MITRE ATT&CK Framework: A Self-Distillation Approach",
       "metrics": {
         "monthly": 5,
-        "trend": "stable",
-        "previous": 5,
+        "trend": "rising",
+        "previous": 4,
         "total": 102
       },
       "series": [
-        86,
         86,
         86,
         86,
@@ -85,6 +84,7 @@
         101,
         102,
         102,
+        102,
         102
       ],
       "venue": "AI4Cyber-KDD",
@@ -98,48 +98,47 @@
       ]
     },
     {
-      "title": "Creating Proactive Cyber Threat Intelligence with Hacker Exploit Labels: A Deep Transfer Learning Approach",
+      "title": "Automatically Detecting Voice Phishing: A Large Audio Model Approach",
       "metrics": {
         "monthly": 4,
-        "trend": "cooling",
-        "previous": 6,
-        "total": 51
+        "trend": "rising",
+        "previous": 1,
+        "total": 11
       },
       "series": [
-        35,
-        35,
-        36,
-        37,
-        37,
-        37,
-        38,
-        38,
-        38,
-        38,
-        41,
-        43,
-        45,
-        45,
-        45,
-        46,
-        47,
-        47,
-        47,
-        47,
-        47,
-        47,
-        49,
-        50,
-        51,
-        51
+        4,
+        4,
+        4,
+        4,
+        5,
+        5,
+        5,
+        5,
+        5,
+        6,
+        6,
+        6,
+        6,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        9,
+        9,
+        9,
+        9,
+        11
       ],
       "venue": "MIS Quarterly",
-      "year": 2024,
-      "url": "/journal_publication/dtl-el-misq/",
+      "year": 2026,
+      "url": "/journal_publication/voice-phishing-misq/",
       "authors": [
         "Benjamin M. Ampel",
         "Sagar Samtani",
-        "Hongyi Zhu",
         "Hsinchun Chen"
       ]
     }

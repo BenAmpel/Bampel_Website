@@ -1,5 +1,5 @@
 {
-  "refresh_date": "2026-11-30",
+  "refresh_date": "2026-12-07",
   "papers": [
     {
       "id": "https://openalex.org/W4404330874",
@@ -7,13 +7,13 @@
       "authors": [
         "OpenAI",
         ":",
-        "Hurst, Aaron",
+        "Aaron Hurst",
         "Adam K. Lerer"
       ],
       "year": 2024,
       "venue": "arXiv",
       "doi": "10.48550/arxiv.2410.21276",
-      "cited_by_count": 11744,
+      "cited_by_count": 11955,
       "topics": [
         "Computer science"
       ],
@@ -32,7 +32,7 @@
       "year": 2026,
       "venue": "Frontiers of Computer Science",
       "doi": "10.1007/s11704-026-60308-3",
-      "cited_by_count": 9093,
+      "cited_by_count": 9192,
       "topics": [
         "Language model",
         "Computer science",
@@ -54,7 +54,7 @@
       "year": 2025,
       "venue": "ACM Transactions on Information Systems",
       "doi": "10.1145/3703155",
-      "cited_by_count": 7594,
+      "cited_by_count": 7738,
       "topics": [
         "Visual Hallucination",
         "Psychology",
@@ -75,7 +75,7 @@
       "year": 2024,
       "venue": "ACM Transactions on Intelligent Systems and Technology",
       "doi": "10.1145/3641289",
-      "cited_by_count": 6495,
+      "cited_by_count": 6556,
       "topics": [
         "Popularity",
         "Computer science"
@@ -95,7 +95,7 @@
       "year": 2024,
       "venue": "Frontiers of Computer Science",
       "doi": "10.1007/s11704-024-40231-1",
-      "cited_by_count": 5761,
+      "cited_by_count": 5909,
       "topics": [
         "Computer science"
       ],
@@ -114,7 +114,7 @@
       "year": 2024,
       "venue": "International Conference on Learning Representations",
       "doi": "10.48550/arxiv.2308.00352",
-      "cited_by_count": 4438,
+      "cited_by_count": 4556,
       "topics": [
         "Computer science",
         "Workflow",
@@ -136,7 +136,7 @@
       "year": 2024,
       "venue": "Conference on Pattern Languages of Programs",
       "doi": "10.64346/plop2023p05",
-      "cited_by_count": 3487,
+      "cited_by_count": 3527,
       "topics": [
         "Computer science"
       ],
@@ -155,7 +155,7 @@
       "year": 2025,
       "venue": "Science China Information Sciences",
       "doi": "10.1007/s11432-024-4222-0",
-      "cited_by_count": 3451,
+      "cited_by_count": 3509,
       "topics": [
         "Computer science"
       ],
@@ -174,7 +174,7 @@
       "year": 2026,
       "venue": "arXiv",
       "doi": "10.48550/arxiv.2601.03267",
-      "cited_by_count": 3088,
+      "cited_by_count": 3163,
       "topics": [
         "Feature (linguistics)",
         "Computer science",
@@ -190,13 +190,13 @@
       "authors": [
         "Naman Jain",
         "King Han",
-        "Gu, Alex",
+        "Alex Gu",
         "Wen-Ding Li"
       ],
       "year": 2025,
       "venue": "International Conference on Learning Representations",
       "doi": "10.48550/arxiv.2403.07974",
-      "cited_by_count": 2879,
+      "cited_by_count": 2943,
       "topics": [
         "Contamination",
         "Code (set theory)",
@@ -216,7 +216,7 @@
       "year": 2025,
       "venue": "The Quarterly Journal of Economics",
       "doi": "10.1093/qje/qjae044",
-      "cited_by_count": 2718,
+      "cited_by_count": 2852,
       "topics": [
         "Generative grammar",
         "Work (physics)",
@@ -237,7 +237,7 @@
       "year": 2024,
       "venue": "Science",
       "doi": "10.1126/science.adj0998",
-      "cited_by_count": 2718,
+      "cited_by_count": 2766,
       "topics": [
         "Economics"
       ],
@@ -250,13 +250,13 @@
       "authors": [
         "Shervin Minaee",
         "Tomáš Mikolov",
-        "Nikzad, Narjes",
+        "Narjes Nikzad-Khasmakhi",
         "Meysam Asgari-Chenaghlu"
       ],
       "year": 2024,
       "venue": "arXiv",
       "doi": "10.48550/arxiv.2402.06196",
-      "cited_by_count": 2673,
+      "cited_by_count": 2709,
       "topics": [],
       "url": "https://doi.org/10.48550/arxiv.2402.06196",
       "abstract": "Large Language Models (LLMs) have drawn a lot of attention due to their strong performance on a wide range of natural language tasks, since the release of ChatGPT in November 2022. LLMs' ability of general-purpose language understanding and generation is acquired by training billions of model's para"
@@ -273,7 +273,7 @@
       "year": 2024,
       "venue": "National Science Review",
       "doi": "10.1093/nsr/nwae403",
-      "cited_by_count": 2590,
+      "cited_by_count": 2640,
       "topics": [],
       "url": "https://doi.org/10.1093/nsr/nwae403",
       "abstract": "Recently, the multimodal large language model (MLLM) represented by GPT-4V has been a new rising research hotspot, which uses powerful large language models (LLMs) as a brain to perform multimodal tasks. The surprising emergent capabilities of the MLLM, such as writing stories based on images and op"
@@ -290,7 +290,7 @@
       "year": 2024,
       "venue": "ACM Transactions on Software Engineering and Methodology",
       "doi": "10.1145/3695988",
-      "cited_by_count": 2547,
+      "cited_by_count": 2591,
       "topics": [
         "Computer science",
         "Systematic review",
@@ -311,7 +311,7 @@
       "year": 2026,
       "venue": "The Innovation",
       "doi": "10.1016/j.xinn.2025.101253",
-      "cited_by_count": 2334,
+      "cited_by_count": 2379,
       "topics": [
         "Computer science",
         "Process (computing)",
@@ -333,7 +333,7 @@
       "year": 2024,
       "venue": "Computational Linguistics",
       "doi": "10.1162/coli_a_00524",
-      "cited_by_count": 2302,
+      "cited_by_count": 2333,
       "topics": [
         "Operationalization",
         "Computer science",
@@ -355,7 +355,7 @@
       "year": 2025,
       "venue": "neural information processing systems",
       "doi": "10.52202/085713-4899",
-      "cited_by_count": 2251,
+      "cited_by_count": 2295,
       "topics": [
         "Computer science",
         "Benchmark (surveying)",
@@ -377,7 +377,7 @@
       "year": 2024,
       "venue": "High-Confidence Computing",
       "doi": "10.1016/j.hcc.2024.100211",
-      "cited_by_count": 2176,
+      "cited_by_count": 2199,
       "topics": [
         "Internet privacy",
         "Computer security",
@@ -398,7 +398,7 @@
       "year": 2025,
       "venue": "IEEE Conference on Secure and Trustworthy Machine Learning (SaTML)",
       "doi": "10.1109/satml64287.2025.00010",
-      "cited_by_count": 2016,
+      "cited_by_count": 2053,
       "topics": [
         "Black box",
         "Computer science"
@@ -418,7 +418,7 @@
       "year": 2024,
       "venue": "International Conference on Learning Representations",
       "doi": "10.48550/arxiv.2310.04451",
-      "cited_by_count": 1697,
+      "cited_by_count": 1727,
       "topics": [
         "Perplexity",
         "Computer science",
@@ -440,7 +440,7 @@
       "year": 2024,
       "venue": "ACM SIGSAC Conference on Computer and Communications Security (CCS)",
       "doi": "10.1145/3658644.3670388",
-      "cited_by_count": 1682,
+      "cited_by_count": 1709,
       "topics": [
         "Harm",
         "Set (abstract data type)",
@@ -462,12 +462,31 @@
       "year": 2024,
       "venue": "ACM Transactions on Knowledge Discovery from Data",
       "doi": "10.1145/3649506",
-      "cited_by_count": 1634,
+      "cited_by_count": 1649,
       "topics": [
         "Power (physics)"
       ],
       "url": "https://doi.org/10.1145/3649506",
       "abstract": "This article presents a comprehensive and practical guide for practitioners and end-users working with Large Language Models (LLMs) in their downstream Natural Language Processing (NLP) tasks. We provide discussions and insights into the usage of LLMs from the perspectives of models, data, and downs"
+    },
+    {
+      "id": "https://openalex.org/W4415796822",
+      "title": "AgentDojo: A Dynamic Environment to Evaluate Prompt Injection Attacks and Defenses for LLM Agents",
+      "authors": [
+        "Edoardo Debenedetti",
+        "Jie Zhang",
+        "Mislav Balunović",
+        "Luca Beurer-Kellner"
+      ],
+      "year": 2024,
+      "venue": "neural information processing systems",
+      "doi": "10.52202/079017-2636",
+      "cited_by_count": 1634,
+      "topics": [
+        "Computer science"
+      ],
+      "url": "https://doi.org/10.52202/079017-2636",
+      "abstract": ""
     },
     {
       "id": "https://openalex.org/W7125135101",
@@ -481,7 +500,7 @@
       "year": 2026,
       "venue": "ACM Transactions on Software Engineering and Methodology",
       "doi": "10.1145/3747588",
-      "cited_by_count": 1581,
+      "cited_by_count": 1601,
       "topics": [
         "Computer science",
         "Code review",
@@ -503,7 +522,7 @@
       "year": 2024,
       "venue": "IEEE Access",
       "doi": "10.1109/access.2024.3365742",
-      "cited_by_count": 1539,
+      "cited_by_count": 1552,
       "topics": [
         "Computer science",
         "Open research",
@@ -511,47 +530,6 @@
       ],
       "url": "https://doi.org/10.1109/access.2024.3365742",
       "abstract": "Large Language Models (LLMs) recently demonstrated extraordinary capability, including natural language processing (NLP), language translation, text generation, question answering, etc. Moreover, LLMs are a new and essential part of computerized language processing, having the ability to understand "
-    },
-    {
-      "id": "https://openalex.org/W4415796822",
-      "title": "AgentDojo: A Dynamic Environment to Evaluate Prompt Injection Attacks and Defenses for LLM Agents",
-      "authors": [
-        "Edoardo Debenedetti",
-        "Jie Zhang",
-        "Mislav Balunović",
-        "Luca Beurer-Kellner"
-      ],
-      "year": 2024,
-      "venue": "neural information processing systems",
-      "doi": "10.52202/079017-2636",
-      "cited_by_count": 1525,
-      "topics": [
-        "Computer science"
-      ],
-      "url": "https://doi.org/10.52202/079017-2636",
-      "abstract": ""
-    },
-    {
-      "id": "https://openalex.org/W4389636360",
-      "title": "Can Large Language Models Transform Computational Social Science?",
-      "authors": [
-        "Caleb Ziems",
-        "William Held",
-        "Omar Shaikh",
-        "Jiaao Chen"
-      ],
-      "year": 2024,
-      "venue": "Computational Linguistics",
-      "doi": "10.1162/coli_a_00502",
-      "cited_by_count": 1455,
-      "topics": [
-        "Pipeline (software)",
-        "Computer science",
-        "Bootstrapping (finance)",
-        "Set (abstract data type)"
-      ],
-      "url": "https://doi.org/10.1162/coli_a_00502",
-      "abstract": "Large language models (LLMs) are capable of successfully performing many language processing tasks zero-shot (without training data). If zero-shot LLMs can also reliably classify and explain social phenomena like persuasiveness and political ideology, then LLMs could augment the computational social"
     },
     {
       "id": "https://openalex.org/W4402670146",
@@ -565,13 +543,35 @@
       "year": 2024,
       "venue": "Findings of the Association for Computational Linguistics: ACL (Findings of ACL)",
       "doi": "10.18653/v1/2024.findings-acl.624",
-      "cited_by_count": 1450,
+      "cited_by_count": 1518,
       "topics": [
         "Benchmarking",
         "Computer science"
       ],
       "url": "https://doi.org/10.18653/v1/2024.findings-acl.624",
       "abstract": "Recent work has embodied LLMs as agents, allowing them to access tools, perform actions, and interact with external content (e.g., emails or websites). However, external content introduces the risk of indirect prompt injection (IPI) attacks, where malicious instructions are embedded within the conte"
+    },
+    {
+      "id": "https://openalex.org/W4389636360",
+      "title": "Can Large Language Models Transform Computational Social Science?",
+      "authors": [
+        "Caleb Ziems",
+        "William Held",
+        "Omar Shaikh",
+        "Jiaao Chen"
+      ],
+      "year": 2024,
+      "venue": "Computational Linguistics",
+      "doi": "10.1162/coli_a_00502",
+      "cited_by_count": 1487,
+      "topics": [
+        "Pipeline (software)",
+        "Computer science",
+        "Bootstrapping (finance)",
+        "Set (abstract data type)"
+      ],
+      "url": "https://doi.org/10.1162/coli_a_00502",
+      "abstract": "Large language models (LLMs) are capable of successfully performing many language processing tasks zero-shot (without training data). If zero-shot LLMs can also reliably classify and explain social phenomena like persuasiveness and political ideology, then LLMs could augment the computational social"
     },
     {
       "id": "https://openalex.org/W4415797606",
@@ -585,7 +585,7 @@
       "year": 2024,
       "venue": "neural information processing systems",
       "doi": "10.52202/079017-1745",
-      "cited_by_count": 1406,
+      "cited_by_count": 1446,
       "topics": [
         "Computer science",
         "Robustness (evolution)",
@@ -606,7 +606,7 @@
       "year": 2025,
       "venue": "Patterns",
       "doi": "10.1016/j.patter.2025.101260",
-      "cited_by_count": 1299,
+      "cited_by_count": 1323,
       "topics": [
         "Computer science"
       ],
