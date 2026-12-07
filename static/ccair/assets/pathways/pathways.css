@@ -434,6 +434,13 @@ footer .photo-credits p { margin-top: 6px; }
   a { color: #111; text-decoration: underline; }
   .match .go::after { content: ' (' attr(href) ')'; font-weight: 400; font-size: 9pt; }
   .badge { border: 1px solid #999 !important; color: #111 !important; background: none !important; }
+  /* Without JavaScript there is no quiz result to print, so the hub prints the role list instead. */
+  html:not(.js) #roles { display: block !important; }
+  html:not(.js) #roles .roles { display: block; margin-top: 8pt; }
+  html:not(.js) .role-card { display: block; background: none !important; border: 1px solid #bbb !important; border-radius: 0; padding: 8pt 10pt; margin: 0 0 8pt; break-inside: avoid; }
+  html:not(.js) .role-card::after { content: 'https://bampel.com' attr(href); position: static; display: block; inset: auto; z-index: auto; opacity: 1; background: none; border: 0; font-size: 9pt; overflow-wrap: anywhere; }
+  html:not(.js) .role-card h3, html:not(.js) .role-card p { color: #111 !important; margin: 0 0 3pt; font-size: 11pt; }
+  html:not(.js) .role-card .go { color: #111 !important; font-weight: 400; font-size: 9pt; }
 }
 
 /* ---------- GSU restyle: overrides for colours that were written for the old dark-only theme ---------- */
