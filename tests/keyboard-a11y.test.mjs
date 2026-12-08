@@ -36,6 +36,40 @@ for (const [url, file] of Object.entries(PAGES)) {
   });
 }
 
+// Every built page, not just the five above: Hugo hub pages use main#main, CCAIR routes use main#main-content, and
+// either way the skip link's href must name an id on the same page. Skipped: meta-refresh stubs (page/1 redirects)
+// and the lab app shells under /lab/ (noindex, JavaScript-rendered, not a content page). CCAIR's React app keeps the
+// skip link outside #root and renders main#main-content again on mount (static/ccair/ccair-app.jsx).
+test('every built content page has one main, one h1 and a skip link whose target id exists', () => {
+  const problems = [];
+  let count = 0;
+  const walk = (dir) => {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, e.name);
+      const rel = path.relative(SITE, full).split(path.sep).join('/');
+      if (e.isDirectory()) { if (rel !== 'lab') walk(full); continue; }
+      if (!e.name.endsWith('.html')) continue;
+      const html = fs.readFileSync(full, 'utf8');
+      if (!/<html/i.test(html) || /http-equiv=["']?refresh/i.test(html)) continue;
+      count += 1;
+      const d = new JSDOM(html).window.document;
+      const skips = [...d.querySelectorAll('a[href^="#"]')].filter((a) => /skip/i.test(a.className + ' ' + a.textContent));
+      if (!skips.length) problems.push(`${rel}: no skip link`);
+      for (const a of skips) {
+        const id = a.getAttribute('href').slice(1);
+        if (!id || !d.getElementById(id)) problems.push(`${rel}: skip link ${a.getAttribute('href')} has no target`);
+      }
+      const mains = d.querySelectorAll('main, [role="main"]').length;
+      if (mains !== 1) problems.push(`${rel}: ${mains} main landmarks`);
+      const h1s = d.querySelectorAll('h1').length;
+      if (h1s !== 1) problems.push(`${rel}: ${h1s} h1 elements`);
+    }
+  };
+  walk(SITE);
+  assert.ok(count > 100, `only ${count} pages scanned; is the build complete?`);
+  assert.deepEqual(problems, []);
+});
+
 test('the nav link for the current page has aria-current, and only that one', () => {
   const expected = { '/': 'Home', '/research/': 'Research', '/publications/': 'Publications', '/cv/': 'CV', '/teaching/': 'Teaching' };
   for (const [url, file] of Object.entries(PAGES)) {
