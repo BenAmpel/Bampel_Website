@@ -281,7 +281,7 @@ function writeRoutePages() {
     html = swap(html, /<\/head>/, `  <script type="application/ld+json">${crumb}</script>\n</head>`);
     const extra = f.name === 'publications' ? publicationsList(esc) : f.name === 'people' ? peopleList(esc)
       : f.name === 'research' ? researchList(esc, pagesSrc, body) : f.name === 'resources' ? resourcesList(esc, body) : '';
-    html = swap(html, /<div class="narrow" style="padding:64px 0">[\s\S]*?<\/nav>\n    <\/div>/,
+    html = swap(html, /(?:<main id="main-content">\n    )?<div class="narrow" style="padding:64px 0">[\s\S]*?<\/nav>\n    <\/div>(?:\n    <\/main>)?/,
       `<main id="main-content">\n    <div class="narrow" style="padding:64px 0">\n      <h1 style="font-size:40px;line-height:1.1;font-weight:300;margin-bottom:20px">${esc(heading)}</h1>\n      <p class="lede" style="margin-bottom:16px">${esc(lede)}</p>\n      <p style="margin-bottom:16px"><a href="/ccair/">Center for CyberAI Research (CCAIR), Georgia State University</a></p>\n      ${nav}${extra}\n    </div>\n    </main>`);
     fs.mkdirSync(path.join(ccairDir, f.name), { recursive: true });
     fs.writeFileSync(path.join(ccairDir, f.name, 'index.html'), html);
@@ -314,7 +314,7 @@ function writeNotFoundShell(shell, esc, pagesSrc, titles) {
   html = swap(html, /\n  <script src="\/ccair\/dist\/hero-preload.js"><\/script>\n  /, '');
   html = swap(html, /<noscript><p class="narrow" style="[^"]*">/, '<noscript><p class="narrow nf-noscript">');
   const items = links.map((l) => `          <li><a href="${l.id === 'home' ? '/ccair/' : `/ccair/${l.id}/`}">${esc(l.label)}</a>: ${esc(l.desc)}</li>`).join('\n');
-  html = swap(html, /<div class="narrow" style="padding:64px 0">[\s\S]*?<\/nav>\n    <\/div>/,
+  html = swap(html, /(?:<main id="main-content">\n    )?<div class="narrow" style="padding:64px 0">[\s\S]*?<\/nav>\n    <\/div>(?:\n    <\/main>)?/,
     `<main id="main-content">\n    <div class="narrow nf-static">\n      <h1>We could not find that page</h1>\n      <p class="lede">${esc(lede)}</p>\n        <ul class="people-list">\n${items}\n        </ul>\n    </div>\n    </main>`);
   fs.writeFileSync(path.join(ccairDir, '404.html'), html);
 }
