@@ -28,6 +28,7 @@ A slot with no photo in `photos.json` simply renders nothing.
 - `width` and `height` in `photos.json` are the pixel size of the largest file. They reserve space so the page does not
   jump while the photo loads, so they must match the aspect ratio of the files.
 - Strip all metadata (EXIF, GPS) from every file.
+- The People page band (`park-place`) also has a 1024 px AVIF and WebP, so a 375 px phone at 2x (it shows the band about 510 px wide, cropped) fetches 1024 instead of 1280.
 - The home hero has an extra portrait crop (`mobile`, 4:5) used below 700 px wide, in 480, 640, 960 and 1280 px (AVIF and WebP; the 480 and 960 steps keep a 375 px phone at 1x or 2x from fetching the next size up).
 
 The 2026-10-24 files were made from the Wikimedia Commons originals with ffmpeg (crop), `sips` (resize), `cwebp -q 72`,

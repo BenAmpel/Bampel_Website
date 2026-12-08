@@ -95,7 +95,7 @@
       "id": "park-place",
       "slot": "people-band",
       "base": "park-place",
-      "widths": [640, 1280, 1920],
+      "widths": [640, 1024, 1280, 1920],
       "fallbackWidths": [640, 1280],
       "width": 1920,
       "height": 1280,
