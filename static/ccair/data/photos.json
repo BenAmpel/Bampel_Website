@@ -14,7 +14,7 @@
       "mobile": {
         "media": "(max-width: 700px)",
         "base": "skyline-dusk-portrait",
-        "widths": [640, 1280],
+        "widths": [480, 640, 960, 1280],
         "fallbackWidths": [640, 1280],
         "width": 1280,
         "height": 1600,
