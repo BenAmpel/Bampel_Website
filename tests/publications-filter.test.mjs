@@ -83,7 +83,7 @@ test('filtering by a venue with special characters works and is written to the U
   const w = await load();
   toggle(w, optionFor(w, 'venue', `Venue ${TRICKY}`));
   assert.equal(items(w).length, 1);
-  assert.equal(w.document.getElementById('pub-filter-count').textContent, '1 of 4');
+  assert.equal(w.document.getElementById('pub-filter-count').textContent, '1 of 4 publications');
   assert.equal(new w.URL(w.location.href).searchParams.get('venue'), `Venue ${TRICKY}`);
   assert.equal(w.document.querySelector('#pub-filter-summary .pub-filter-chip').textContent, `Venue: Venue ${TRICKY}`);
 });
@@ -122,10 +122,24 @@ test('a filter with no match says so in the list and in the status region', asyn
   assert.equal(items(w).length, 0);
   const list = w.document.getElementById('pub-filter-list');
   assert.match(list.textContent, /No publications match these filters/);
-  assert.match(w.document.getElementById('pub-filter-count').textContent, /^0 of 4, no matches$/);
+  assert.match(w.document.getElementById('pub-filter-count').textContent, /^0 of 4 publications, no matches$/);
   // Clearing a filter brings the list back and the message goes away.
   toggle(w, optionFor(w, 'year', '2024'));
   assert.equal(items(w).length, 1);
   assert.doesNotMatch(list.textContent, /No publications match/);
-  assert.equal(w.document.getElementById('pub-filter-count').textContent, '1 of 4');
+  assert.equal(w.document.getElementById('pub-filter-count').textContent, '1 of 4 publications');
+});
+
+test('the shortcode labels the control "Filter publications" (it has no search box) and the count names what it counts', () => {
+  const html = readFileSync(new URL('../layouts/shortcodes/publications_filter.html', import.meta.url), 'utf8');
+  assert.match(html, /<summary>Filter publications<\/summary>/);
+  assert.doesNotMatch(html, /Search &amp; Filter/);
+  assert.doesNotMatch(html, /type="(search|text)"/);
+  assert.match(html, /id="pub-filter-count"[^>]*>\{\{ len \$pubs \}\} of \{\{ len \$pubs \}\} \{\{ if eq \(len \$pubs\) 1 \}\}publication\{\{ else \}\}publications\{\{ end \}\}</);
+});
+
+test('the count uses the singular for one publication', async () => {
+  const w = await load();
+  assert.match(SCRIPT, /n === 1 \? 'publication' : 'publications'/);
+  assert.match(w.document.getElementById('pub-filter-count').textContent, /publications$/);
 });

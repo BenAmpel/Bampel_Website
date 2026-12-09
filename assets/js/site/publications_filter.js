@@ -70,6 +70,7 @@
       : '<span class="pub-filter-empty">No filters applied</span>';
   };
 
+  const noun = (n) => (n === 1 ? 'publication' : 'publications');
   const renderList = (items, total) => {
     const sorted = items.slice().sort((a, b) => {
       const yearDiff = (b.year || 0) - (a.year || 0);
@@ -94,7 +95,7 @@
     if (!sorted.length) {
       // An empty result is stated in the list and in the status region (the count), which is in the page before it changes.
       listEl.innerHTML = '<p class="pub-filter-none">No publications match these filters. Clear a filter to see more.</p>';
-      countEl.textContent = `0 of ${total}, no matches`;
+      countEl.textContent = `0 of ${total} ${noun(total)}, no matches`;
       return;
     }
 
@@ -115,7 +116,7 @@
       `;
     }).join('');
 
-    countEl.textContent = `${items.length} of ${total}`;
+    countEl.textContent = `${items.length} of ${total} ${noun(total)}`;
   };
 
   const applyFilters = (items) => {
