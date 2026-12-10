@@ -57,10 +57,16 @@ test('pages outside the checked sections are not scanned', () => {
   assert.equal(r.problems.length, 0);
 });
 
-test('real build: every fragment link on the Pathway Finder and student pages has a target', (t) => {
+test('the CCAIR Behavioral Lab pages are scanned by default', () => {
+  const r = run({ 'lab/guide/index.html': '<a href="#gone">x</a>' });
+  assert.deepEqual(r.problems.map((p) => [p.page, p.id]), [['lab/guide/index.html', 'gone']]);
+});
+
+test('real build: every fragment link on the Pathway Finder, student and lab pages has a target', (t) => {
   const site = path.resolve(process.env.BREADCRUMB_SITE || path.join(ROOT, 'public'));
   if (!fs.existsSync(path.join(site, 'ccair/pathways/index.html'))) return t.skip(`no build in ${site}`);
   const r = checkAnchors(site);
   assert.ok(r.pages >= 20 && r.checked >= 100, `only ${r.pages} pages and ${r.checked} fragment links found`);
+  assert.ok(fs.existsSync(path.join(site, 'lab/guide/index.html')), 'the lab guide is missing from the build');
   assert.deepEqual(r.problems, []);
 });

@@ -1,9 +1,10 @@
 // In-page anchor check for a built site. scripts/check-links.mjs strips #fragments, so it never notices a link such as
 // href="#ref-7" or href="/ccair/students/skills/#compare-roles" whose target id is gone. This one looks at every link with
-// a fragment on the Pathway Finder and student guide pages (public/ccair/pathways/** and public/ccair/students/**), finds
+// a fragment on the Pathway Finder and student guide pages (public/ccair/pathways/** and public/ccair/students/**) and on the
+// CCAIR Behavioral Lab pages (public/lab/**), finds
 // the page the link points at (the same page, or another built page), and fails when that page has no element with
 // id="x" (or <a name="x">).
-//   node scripts/check-anchors.mjs [public] [section ...]      sections default to ccair/pathways ccair/students
+//   node scripts/check-anchors.mjs [public] [section ...]      sections default to ccair/pathways ccair/students lab
 // Skipped on purpose: href="#" alone. No JS-only fragment links exist in the built pages: the Pathway Finder's share
 // links ("#r=..." in static/ccair/assets/pathways/pathways.js) are set by script at run time, never written as an href.
 // Links to a page outside the build (another site) are not checked; a link to this site's page that is missing is
@@ -14,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { JSDOM } from 'jsdom';
 
 const SITE = /^https?:\/\/(www\.)?bampel\.com/i;
-const DEFAULT_SECTIONS = ['ccair/pathways', 'ccair/students'];
+const DEFAULT_SECTIONS = ['ccair/pathways', 'ccair/students', 'lab'];
 
 // A real HTML parser (jsdom, already a dependency) instead of regular expressions: scripts and comments are never
 // markup, entities are decoded once, and unquoted or odd attributes read the way a browser reads them.
