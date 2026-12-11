@@ -5,6 +5,8 @@
 // URL that ends in the page's own path, a meta description of 110-160 characters, and JSON-LD that parses.
 // Across the section, titles are unique, and every page has an og:image whose file exists in the build output.
 // Every page also has twitter:title and twitter:description equal to its og:title and og:description.
+// Each page has one non-empty og:title, og:description, og:type and twitter:card, an og:url equal to its canonical, and
+// a meta description that no other page in the section shares.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -103,7 +105,44 @@ test('every pathway and student page has twitter:title and twitter:description e
   }
 });
 
+// Returns what is wrong with a page's other share-preview tags (empty list = fine).
+export function shareTagProblems(doc) {
+  const problems = [];
+  const val = (sel, attr = 'content') => [...doc.querySelectorAll(sel)].map((e) => (e.getAttribute(attr) || '').trim());
+  for (const [sel, name] of [['meta[property="og:title"]', 'og:title'], ['meta[property="og:description"]', 'og:description'],
+    ['meta[property="og:type"]', 'og:type'], ['meta[property="og:url"]', 'og:url'], ['meta[name="twitter:card"]', 'twitter:card']]) {
+    const v = val(sel);
+    if (v.length !== 1) problems.push(`expected one ${name}, found ${v.length}`);
+    else if (!v[0]) problems.push(`${name} is empty`);
+  }
+  const canon = val('link[rel="canonical"]', 'href'), ogUrl = val('meta[property="og:url"]');
+  if (canon.length === 1 && ogUrl.length === 1 && canon[0] !== ogUrl[0]) problems.push(`og:url ${ogUrl[0]} does not equal canonical ${canon[0]}`);
+  return problems;
+}
+
+test('every pathway and student page has og title, description, type, url (equal to canonical) and twitter:card', () => {
+  for (const file of SECTIONS.flatMap(pages).sort()) {
+    const doc = new JSDOM(fs.readFileSync(path.join(SITE, file), 'utf8')).window.document;
+    assert.deepEqual(shareTagProblems(doc), [], file);
+  }
+});
+
+test('meta descriptions are unique across the pathway and student pages', () => {
+  const descs = SECTIONS.flatMap(pages).sort().map((file) => {
+    const doc = new JSDOM(fs.readFileSync(path.join(SITE, file), 'utf8')).window.document;
+    return [file, (doc.querySelector('meta[name="description"]')?.getAttribute('content') || '').trim()];
+  });
+  assert.deepEqual(duplicateTitles(descs), [], 'duplicate descriptions');
+});
+
 test('the guards catch broken fixtures', () => {
+  const full = '<link rel="canonical" href="https://bampel.com/a/"><meta property="og:title" content="T"><meta property="og:description" content="D">'
+    + '<meta property="og:type" content="website"><meta property="og:url" content="https://bampel.com/a/"><meta name="twitter:card" content="summary_large_image">';
+  const f = (h) => new JSDOM(`<head>${h}</head>`).window.document;
+  assert.deepEqual(shareTagProblems(f(full)), []);
+  assert.equal(shareTagProblems(f(full.replace('og:type', 'og:typo'))).length, 1);
+  assert.equal(shareTagProblems(f(full.replace('property="og:url" content="https://bampel.com/a/"', 'property="og:url" content="https://bampel.com/b/"'))).length, 1);
+  assert.equal(shareTagProblems(f(full.replace('summary_large_image', ''))).length, 1);
   const frag = (h) => new JSDOM(`<head>${h}</head>`).window.document;
   const og = '<meta property="og:title" content="T"><meta property="og:description" content="D">';
   assert.deepEqual(twitterTagProblems(frag(og + '<meta name="twitter:title" content="T"><meta name="twitter:description" content="D">')), []);
