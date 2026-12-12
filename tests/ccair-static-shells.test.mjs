@@ -33,3 +33,12 @@ test('the home shell links to every other CCAIR route from inside main', () => {
   for (const r of ROUTES.slice(1)) assert.ok(hrefs.includes(`/ccair/${r}`), r);
   assert.match(d.querySelector('main').textContent, /four research areas/);
 });
+
+test('the contact shell shows the contact route without JavaScript: a mailto link and the director address', () => {
+  const d = new JSDOM(fs.readFileSync(path.join(ROOT, base, 'contact/index.html'), 'utf8')).window.document;
+  const mail = [...d.querySelectorAll('main#main-content a[href^="mailto:"]')];
+  assert.ok(mail.length >= 1, 'no mailto link inside main');
+  assert.ok(mail.every((a) => /^mailto:[^@\s]+@[^@\s]+$/.test(a.getAttribute('href'))));
+  assert.ok(d.querySelector('main#main-content address.contact-lines'));
+  assert.equal(d.querySelectorAll('main#main-content [style*="undefined"]').length, 0);
+});
