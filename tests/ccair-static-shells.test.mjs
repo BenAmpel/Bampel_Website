@@ -42,3 +42,22 @@ test('the contact shell shows the contact route without JavaScript: a mailto lin
   assert.ok(d.querySelector('main#main-content address.contact-lines'));
   assert.equal(d.querySelectorAll('main#main-content [style*="undefined"]').length, 0);
 });
+
+test('the about shell shows the page sections without JavaScript, from the page source', () => {
+  const d = new JSDOM(fs.readFileSync(path.join(ROOT, base, 'about/index.html'), 'utf8')).window.document;
+  const h2 = [...d.querySelectorAll('main#main-content h2')].map((h) => h.textContent);
+  for (const t of ['Talent pipeline', 'Courses', 'Research support', 'Friends of CCAIR', 'Governance', 'Strategic environment']) assert.ok(h2.includes(t), t);
+  assert.ok(d.querySelectorAll('main#main-content li.static-item').length >= 20);
+  assert.equal(d.querySelectorAll('main#main-content [style*="undefined"]').length, 0);
+  assert.equal(d.querySelectorAll('main#main-content h1').length, 1);
+});
+
+test('the materials shell lists the public materials without JavaScript and none of the placeholders', () => {
+  const d = new JSDOM(fs.readFileSync(path.join(ROOT, base, 'materials/index.html'), 'utf8')).window.document;
+  const main = d.querySelector('main#main-content');
+  const items = [...main.querySelectorAll('li.static-item')];
+  assert.ok(items.length >= 1, 'no material listed inside main');
+  assert.ok(main.querySelector('h2'));
+  assert.ok(main.querySelector('a[href^="mailto:"]'));
+  assert.doesNotMatch(main.textContent, /to be added|placeholder|ben to confirm|undefined/i);
+});

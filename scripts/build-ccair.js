@@ -248,6 +248,61 @@ function contactList(esc, body) {
   const lines = addr[1].trim().split('\n').map((l) => '        ' + l.trim()).join('\n');
   return `\n      <p>${para}</p>\n      <h2>${esc(t.title)}</h2>\n      <h3>${esc(card[1])}</h3>\n      <address class="contact-lines">\n${lines}\n      </address>`;
 }
+// Static summaries for the /ccair/about/ and /ccair/materials/ shells (2026-12-12), lifted the same way as the lists above:
+// the section titles and intros from the page's <Section> tags, the pipeline from the PIPELINE constant, the governance
+// and environment cards from the array literals inside AboutPage, and courses, funding, friends and materials from the
+// JSON files the page reads. The materials filter is the page's own isPlaceholderText / isPublicMaterial source, evaluated
+// in an empty vm context, so the shell lists exactly the entries the page shows. React replaces the whole #root summary
+// on mount, so nothing here stays in the DOM.
+function inlineArray(body, id) {
+  const m = new RegExp(`<Section id="${id}"[\\s\\S]*?(\\[\\s*\\{[\\s\\S]*?\\}\\s*,?\\s*\\])\\.map`).exec(body);
+  if (!m) throw new Error(`ccair-pages.jsx: card array in <Section id="${id}"> not found`);
+  return require('vm').runInNewContext(`(${m[1]})`, Object.create(null));
+}
+function aboutList(esc, pagesSrc, body) {
+  const data = (n) => JSON.parse(fs.readFileSync(path.join(ccairDir, 'data', n + '.json'), 'utf8'));
+  const head = (id) => { const t = sectionText(body, id); return `\n      <h2>${esc(t.title)}</h2>${t.intro ? `\n      <p>${esc(t.intro)}</p>` : ''}`; };
+  const li = (name, ...lines) => `          <li class="static-item"><strong>${esc(name)}</strong>${lines.filter(Boolean).map((t) => `<span>${esc(t)}</span>`).join('')}</li>`;
+  const list = (items) => items.length ? `\n        <ul class="static-list">\n${items.join('\n')}\n        </ul>` : '';
+  const label = (m) => (m ? `\n      <h3>${esc(m[1])}</h3>` : '');
+  const labels = [...body.matchAll(/<h3 className="group-label">([^<]*)<\/h3>/g)];
+  if (labels.length < 2) throw new Error('ccair-pages.jsx: AboutPage group labels not found');
+  const funding = data('funding');
+  const friends = (data('friends').friends || []);
+  const out = [head('pipeline')];
+  out.push(list(pageConst(pagesSrc, 'PIPELINE').map((p) => li(p.level, p.description, (p.programs || []).join(', ')))));
+  out.push(head('courses'), list(data('courses').map((c) => li(`${c.code} ${c.title}`, `${c.level} · ${c.rating}`))));
+  out.push(head('support'));
+  if ((funding.grants || []).length) out.push(label(labels[0]), list(funding.grants.map((g) => li(g.name, `${g.sponsor}${g.id ? ` (${g.id})` : ''}`, `${g.role} · ${g.years}`))));
+  out.push(label(labels[1]), list((funding.awarded || []).map((a) => li(a.name, a.role, a.id))));
+  if (labels[2]) out.push(label(labels[2]), list((funding.collaborations || []).map((c) => li(c.name, c.focus))));
+  out.push(head('friends'), list(friends.map((f) => `          <li class="static-item"><strong>${f.url ? `<a href="${esc(f.url)}">${esc(f.name)}</a>` : esc(f.name)}</strong><span>${esc(f.description || '')}</span></li>`)));
+  out.push(head('governance'), list(inlineArray(body, 'governance').map((g) => li(g.role, g.desc))));
+  out.push(head('environment'), list(inlineArray(body, 'environment').map((g) => li(g.name, g.desc))));
+  return out.join('');
+}
+function materialsList(esc, pagesSrc, body) {
+  const vm = require('vm');
+  const grab = (re, what) => { const m = re.exec(pagesSrc); if (!m) throw new Error(`ccair-pages.jsx: ${what} not found`); return m[0]; };
+  const ctx = vm.runInNewContext(`${grab(/^const isPlaceholderText = .*;$/m, 'isPlaceholderText')}\n${grab(/^const isPublicMaterial = .*;$/m, 'isPublicMaterial')}\n({ isPlaceholderText, isPublicMaterial })`, Object.create(null));
+  const kinds = pageConst(pagesSrc, 'MATERIAL_KINDS').filter((k) => k.value !== 'all');
+  const file = path.join(ccairDir, 'data', 'materials.json');
+  const all = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : [];
+  const shown = all.filter((m) => ctx.isPublicMaterial(m));
+  const out = [];
+  for (const k of kinds) {
+    const items = shown.filter((m) => m.kind === k.value);
+    if (!items.length) continue;
+    out.push(`\n      <h2>${esc(k.label)}</h2>\n        <ul class="static-list">\n${items.map((m) => {
+      const cite = ctx.isPlaceholderText(m.cite) ? '' : `How to cite: ${m.cite}`;
+      const links = [...(m.doi ? [`<a href="${esc('https://doi.org/' + m.doi)}">DOI</a>`] : []), ...(m.links || []).map((l) => `<a href="${esc(l.href)}">${esc(l.label)}</a>`)];
+      return `          <li class="static-item"><strong>${esc(m.title)}</strong><span>${esc(m.status || '')}</span><span>${esc(m.description)}</span>${cite ? `<span>${esc(cite)}</span>` : ''}${links.length ? `<span>${links.join(' · ')}</span>` : ''}</li>`;
+    }).join('\n')}\n        </ul>`);
+  }
+  const mail = /<a href="(mailto:[^"]+)">([^<]*)<\/a>\.<\/p>/.exec(body);
+  if (mail) out.push(`\n      <p>Using CCAIR materials in your work? We'd like to hear about it: <a href="${esc(mail[1])}">${esc(mail[2])}</a>.</p>`);
+  return out.join('');
+}
 function writeRoutePages() {
   const shell = fs.readFileSync(path.join(ccairDir, 'index.html'), 'utf8');
   const appSrc = fs.readFileSync(path.join(ccairDir, 'ccair-app.jsx'), 'utf8');
@@ -295,7 +350,8 @@ function writeRoutePages() {
     ] }).replace(/</g, '\\u003c');
     html = swap(html, /<\/head>/, `  <script type="application/ld+json">${crumb}</script>\n</head>`);
     const extra = f.name === 'publications' ? publicationsList(esc) : f.name === 'people' ? peopleList(esc)
-      : f.name === 'research' ? researchList(esc, pagesSrc, body) : f.name === 'resources' ? resourcesList(esc, body) : f.name === 'contact' ? contactList(esc, body) : '';
+      : f.name === 'research' ? researchList(esc, pagesSrc, body) : f.name === 'resources' ? resourcesList(esc, body) : f.name === 'contact' ? contactList(esc, body)
+      : f.name === 'about' ? aboutList(esc, pagesSrc, body) : f.name === 'materials' ? materialsList(esc, pagesSrc, body) : '';
     html = swap(html, /(?:<main id="main-content">\n    )?<div class="narrow" style="padding:64px 0">[\s\S]*?<\/nav>\n    <\/div>(?:\n    <\/main>)?/,
       `<main id="main-content">\n    <div class="narrow" style="padding:64px 0">\n      <h1 style="font-size:40px;line-height:1.1;font-weight:300;margin-bottom:20px">${esc(heading)}</h1>\n      <p class="lede" style="margin-bottom:16px">${esc(lede)}</p>\n      <p style="margin-bottom:16px"><a href="/ccair/">Center for CyberAI Research (CCAIR), Georgia State University</a></p>\n      ${nav}${extra}\n    </div>\n    </main>`);
     fs.mkdirSync(path.join(ccairDir, f.name), { recursive: true });
