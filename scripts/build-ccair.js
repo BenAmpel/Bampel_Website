@@ -233,6 +233,21 @@ function resourcesList(esc, body) {
   }
   return out.join('');
 }
+// Static contact details for the /ccair/contact/ shell (2026-12-12): the email button and GSU profile link from the page's
+// hero and the Director's address block, read from ContactPage in ccair-pages.jsx so the shell shows the same contact
+// route as the page (it had a lede saying "email is the best way" and no address). JSX attributes become HTML ones.
+// React replaces the whole #root summary on mount, so nothing here stays in the DOM.
+function contactList(esc, body) {
+  const links = [...body.slice(0, body.indexOf('</PageHead>')).matchAll(/<a className="btn btn-(?:primary|secondary)" href="([^"]+)">([^<]*?)(?: <Arrow \/>)?<\/a>/g)];
+  const addr = /<address className="contact-lines">([\s\S]*?)<\/address>/.exec(body);
+  const card = /<h3>([^<]*)<\/h3>\s*<address className="contact-lines">/.exec(body);
+  if (!links.length || !addr || !card) throw new Error('ccair-pages.jsx: ContactPage hero links or address block not found');
+  if (!links.some((m) => m[1].startsWith('mailto:'))) throw new Error('ccair-pages.jsx: ContactPage has no mailto link');
+  const t = sectionText(body, 'details');
+  const para = links.map((m) => `<a href="${esc(m[1])}">${esc(m[2].trim())}</a>`).join(' \u00b7 ');
+  const lines = addr[1].trim().split('\n').map((l) => '        ' + l.trim()).join('\n');
+  return `\n      <p>${para}</p>\n      <h2>${esc(t.title)}</h2>\n      <h3>${esc(card[1])}</h3>\n      <address class="contact-lines">\n${lines}\n      </address>`;
+}
 function writeRoutePages() {
   const shell = fs.readFileSync(path.join(ccairDir, 'index.html'), 'utf8');
   const appSrc = fs.readFileSync(path.join(ccairDir, 'ccair-app.jsx'), 'utf8');
@@ -280,7 +295,7 @@ function writeRoutePages() {
     ] }).replace(/</g, '\\u003c');
     html = swap(html, /<\/head>/, `  <script type="application/ld+json">${crumb}</script>\n</head>`);
     const extra = f.name === 'publications' ? publicationsList(esc) : f.name === 'people' ? peopleList(esc)
-      : f.name === 'research' ? researchList(esc, pagesSrc, body) : f.name === 'resources' ? resourcesList(esc, body) : '';
+      : f.name === 'research' ? researchList(esc, pagesSrc, body) : f.name === 'resources' ? resourcesList(esc, body) : f.name === 'contact' ? contactList(esc, body) : '';
     html = swap(html, /(?:<main id="main-content">\n    )?<div class="narrow" style="padding:64px 0">[\s\S]*?<\/nav>\n    <\/div>(?:\n    <\/main>)?/,
       `<main id="main-content">\n    <div class="narrow" style="padding:64px 0">\n      <h1 style="font-size:40px;line-height:1.1;font-weight:300;margin-bottom:20px">${esc(heading)}</h1>\n      <p class="lede" style="margin-bottom:16px">${esc(lede)}</p>\n      <p style="margin-bottom:16px"><a href="/ccair/">Center for CyberAI Research (CCAIR), Georgia State University</a></p>\n      ${nav}${extra}\n    </div>\n    </main>`);
     fs.mkdirSync(path.join(ccairDir, f.name), { recursive: true });
