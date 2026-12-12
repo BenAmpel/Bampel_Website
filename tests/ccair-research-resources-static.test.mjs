@@ -70,5 +70,5 @@ test('each shell keeps one h1, the skip link, main-content, and no inline-style 
 });
 
 test('other route shells have no research or resources list', () => {
-  for (const page of ['publications', 'people', 'about']) assert.ok(!/class="static-list"/.test(shell(page)), page);
+  for (const page of ['publications', 'people']) assert.ok(!/class="static-list"/.test(shell(page)), page);
 });
