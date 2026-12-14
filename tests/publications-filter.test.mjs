@@ -4,7 +4,7 @@
 // The records below are test fixtures only; they are not, and must never be copied into, the real publication data.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
 
 const SCRIPT = readFileSync(new URL('../assets/js/site/publications_filter.js', import.meta.url), 'utf8');
@@ -142,4 +142,16 @@ test('the count uses the singular for one publication', async () => {
   const w = await load();
   assert.match(SCRIPT, /n === 1 \? 'publication' : 'publications'/);
   assert.match(w.document.getElementById('pub-filter-count').textContent, /publications$/);
+});
+
+test('the inner panel heading is sentence case ("Filter publications"), in the shortcode and on a built /publications/ page when ./public exists', () => {
+  const html = readFileSync(new URL('../layouts/shortcodes/publications_filter.html', import.meta.url), 'utf8');
+  assert.match(html, /<div class="pub-filter-title">Filter publications<\/div>/);
+  assert.doesNotMatch(html, /Filter Publications/);
+  const built = new URL('../public/publications/index.html', import.meta.url);
+  if (existsSync(built)) {
+    const page = readFileSync(built, 'utf8');
+    assert.match(page, /Filter publications/);
+    assert.doesNotMatch(page, /Filter Publications/);
+  }
 });
