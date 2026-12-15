@@ -134,3 +134,8 @@
   .ask, .download-links { display: none !important; }
   .js .reveal { opacity: 1 !important; transform: none !important; }
 }
+
+/* Windows high contrast: the current guide must differ by more than its background color. */
+@media (forced-colors: active) {
+  .guide-nav a[aria-current="page"] { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; }
+}

@@ -532,3 +532,13 @@ footer .photo-credits p { margin-top: 6px; }
   main.guide summary { list-style: none; }
   main.guide summary::-webkit-details-marker, main.guide summary::after { display: none !important; }
 }
+
+/* Windows high contrast: selection, bar fills and progress cannot rely on background or box-shadow alone. */
+@media (forced-colors: active) {
+  .chip[aria-pressed="true"], .ans.picked { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; box-shadow: none; }
+  .ans.picked kbd { color: HighlightText; border-color: HighlightText; }
+  .bars .b, .interlude-bar { border: 1px solid CanvasText; background: Canvas; }
+  .bars .b i, .interlude-bar i, .scroll-progress { forced-color-adjust: none; background: Highlight; }
+  .ring .track { stroke: GrayText; }
+  .ring .bar { stroke: Highlight; filter: none; }
+}
