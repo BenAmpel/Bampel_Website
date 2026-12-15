@@ -91,6 +91,7 @@ bio_modes:
     label: "Impact"
     summary: "Recognized for research contributions and training the next generation of cyber leaders."
     highlights:
+      - "ICIS Best Associate Editor, Policy and Regulations Track (2026)."
       - "ACM SIGMIS Doctoral Dissertation Award (ICIS 2024)."
       - "IEEE ISI Best Paper Awards (2020, 2023)."
       - "Robinson College of Business IS Cybersecurity Graduate Program Top Professor (2025)."
