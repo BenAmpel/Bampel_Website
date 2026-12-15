@@ -1,5 +1,5 @@
 {
-  "refresh_date": "2026-12-07",
+  "refresh_date": "2026-12-15",
   "papers": [
     {
       "id": "https://openalex.org/W4404330874",
@@ -13,7 +13,7 @@
       "year": 2024,
       "venue": "arXiv",
       "doi": "10.48550/arxiv.2410.21276",
-      "cited_by_count": 11955,
+      "cited_by_count": 11893,
       "topics": [
         "Computer science"
       ],
@@ -32,7 +32,7 @@
       "year": 2026,
       "venue": "Frontiers of Computer Science",
       "doi": "10.1007/s11704-026-60308-3",
-      "cited_by_count": 9192,
+      "cited_by_count": 9239,
       "topics": [
         "Language model",
         "Computer science",
@@ -54,7 +54,7 @@
       "year": 2025,
       "venue": "ACM Transactions on Information Systems",
       "doi": "10.1145/3703155",
-      "cited_by_count": 7738,
+      "cited_by_count": 7832,
       "topics": [
         "Visual Hallucination",
         "Psychology",
@@ -75,7 +75,7 @@
       "year": 2024,
       "venue": "ACM Transactions on Intelligent Systems and Technology",
       "doi": "10.1145/3641289",
-      "cited_by_count": 6556,
+      "cited_by_count": 6580,
       "topics": [
         "Popularity",
         "Computer science"
@@ -95,7 +95,7 @@
       "year": 2024,
       "venue": "Frontiers of Computer Science",
       "doi": "10.1007/s11704-024-40231-1",
-      "cited_by_count": 5909,
+      "cited_by_count": 5988,
       "topics": [
         "Computer science"
       ],
@@ -108,13 +108,13 @@
       "authors": [
         "Sirui Hong",
         "Mingchen Zhuge",
-        "Chen, Jiaqi",
+        "Jiaqi Chen",
         "Xiawu Zheng"
       ],
       "year": 2024,
       "venue": "International Conference on Learning Representations",
       "doi": "10.48550/arxiv.2308.00352",
-      "cited_by_count": 4556,
+      "cited_by_count": 4616,
       "topics": [
         "Computer science",
         "Workflow",
@@ -123,6 +123,28 @@
       ],
       "url": "https://doi.org/10.48550/arxiv.2308.00352",
       "abstract": "Remarkable progress has been made on automated problem solving through societies of agents based on large language models (LLMs). Existing LLM-based multi-agent systems can already solve simple dialogue tasks. Solutions to more complex tasks, however, are complicated through logic inconsistencies du"
+    },
+    {
+      "id": "https://openalex.org/W7196953391",
+      "title": "DAPO: An Open-Source LLM Reinforcement Learning System at Scale",
+      "authors": [
+        "Qiying Yu",
+        "Zheng Zhang",
+        "Ruofei Zhu",
+        "Yufeng Yuan"
+      ],
+      "year": 2025,
+      "venue": "neural information processing systems",
+      "doi": "10.52202/085713-3775",
+      "cited_by_count": 4400,
+      "topics": [
+        "Computer science",
+        "Reinforcement learning",
+        "Scale (ratio)",
+        "Artificial intelligence"
+      ],
+      "url": "https://doi.org/10.52202/085713-3775",
+      "abstract": "Inference scaling empowers LLMs with unprecedented reasoning ability, with reinforcement learning as the core technique to elicit complex reasoning. However, key technical details of state-of-the-art reasoning LLMs are concealed (such as in OpenAI o1 blog and DeepSeek R1 technical report), thus the "
     },
     {
       "id": "https://openalex.org/W7155906632",
@@ -136,7 +158,7 @@
       "year": 2024,
       "venue": "Conference on Pattern Languages of Programs",
       "doi": "10.64346/plop2023p05",
-      "cited_by_count": 3527,
+      "cited_by_count": 3554,
       "topics": [
         "Computer science"
       ],
@@ -155,7 +177,7 @@
       "year": 2025,
       "venue": "Science China Information Sciences",
       "doi": "10.1007/s11432-024-4222-0",
-      "cited_by_count": 3509,
+      "cited_by_count": 3541,
       "topics": [
         "Computer science"
       ],
@@ -174,7 +196,7 @@
       "year": 2026,
       "venue": "arXiv",
       "doi": "10.48550/arxiv.2601.03267",
-      "cited_by_count": 3163,
+      "cited_by_count": 3192,
       "topics": [
         "Feature (linguistics)",
         "Computer science",
@@ -183,6 +205,26 @@
       ],
       "url": "https://doi.org/10.48550/arxiv.2601.03267",
       "abstract": "This is the system card published alongside the OpenAI GPT-5 launch, August 2025. GPT-5 is a unified system with a smart and fast model that answers most questions, a deeper reasoning model for harder problems, and a real-time router that quickly decides which model to use based on conversation type"
+    },
+    {
+      "id": "https://openalex.org/W4407142724",
+      "title": "Generative AI at Work",
+      "authors": [
+        "Erik Brynjolfsson",
+        "Danielle Li",
+        "Lindsey Raymond"
+      ],
+      "year": 2025,
+      "venue": "The Quarterly Journal of Economics",
+      "doi": "10.1093/qje/qjae044",
+      "cited_by_count": 2997,
+      "topics": [
+        "Generative grammar",
+        "Work (physics)",
+        "Computer science"
+      ],
+      "url": "https://doi.org/10.1093/qje/qjae044",
+      "abstract": "We study the staggered introduction of a generative AI–based conversational assistant using data from 5,172 customer-support agents. Access to AI assistance increases worker productivity, as measured by issues resolved per hour, by 15% on average, with substantial heterogeneity across workers. The e"
     },
     {
       "id": "https://openalex.org/W4392822190",
@@ -196,7 +238,7 @@
       "year": 2025,
       "venue": "International Conference on Learning Representations",
       "doi": "10.48550/arxiv.2403.07974",
-      "cited_by_count": 2943,
+      "cited_by_count": 2966,
       "topics": [
         "Contamination",
         "Code (set theory)",
@@ -204,26 +246,6 @@
       ],
       "url": "https://doi.org/10.48550/arxiv.2403.07974",
       "abstract": "Large Language Models (LLMs) applied to code-related applications have emerged as a prominent field, attracting significant interest from both academia and industry. However, as new and improved LLMs are developed, existing evaluation benchmarks (e.g., HumanEval, MBPP) are no longer sufficient for a"
-    },
-    {
-      "id": "https://openalex.org/W4407142724",
-      "title": "Generative AI at Work",
-      "authors": [
-        "Erik Brynjolfsson",
-        "Danielle Li",
-        "Lindsey Raymond"
-      ],
-      "year": 2025,
-      "venue": "The Quarterly Journal of Economics",
-      "doi": "10.1093/qje/qjae044",
-      "cited_by_count": 2852,
-      "topics": [
-        "Generative grammar",
-        "Work (physics)",
-        "Computer science"
-      ],
-      "url": "https://doi.org/10.1093/qje/qjae044",
-      "abstract": "We study the staggered introduction of a generative AI–based conversational assistant using data from 5,172 customer-support agents. Access to AI assistance increases worker productivity, as measured by issues resolved per hour, by 15% on average, with substantial heterogeneity across workers. The e"
     },
     {
       "id": "https://openalex.org/W4399848789",
@@ -237,7 +259,7 @@
       "year": 2024,
       "venue": "Science",
       "doi": "10.1126/science.adj0998",
-      "cited_by_count": 2766,
+      "cited_by_count": 2801,
       "topics": [
         "Economics"
       ],
@@ -256,7 +278,7 @@
       "year": 2024,
       "venue": "arXiv",
       "doi": "10.48550/arxiv.2402.06196",
-      "cited_by_count": 2709,
+      "cited_by_count": 2736,
       "topics": [],
       "url": "https://doi.org/10.48550/arxiv.2402.06196",
       "abstract": "Large Language Models (LLMs) have drawn a lot of attention due to their strong performance on a wide range of natural language tasks, since the release of ChatGPT in November 2022. LLMs' ability of general-purpose language understanding and generation is acquired by training billions of model's para"
@@ -273,7 +295,7 @@
       "year": 2024,
       "venue": "National Science Review",
       "doi": "10.1093/nsr/nwae403",
-      "cited_by_count": 2640,
+      "cited_by_count": 2650,
       "topics": [],
       "url": "https://doi.org/10.1093/nsr/nwae403",
       "abstract": "Recently, the multimodal large language model (MLLM) represented by GPT-4V has been a new rising research hotspot, which uses powerful large language models (LLMs) as a brain to perform multimodal tasks. The surprising emergent capabilities of the MLLM, such as writing stories based on images and op"
@@ -290,7 +312,7 @@
       "year": 2024,
       "venue": "ACM Transactions on Software Engineering and Methodology",
       "doi": "10.1145/3695988",
-      "cited_by_count": 2591,
+      "cited_by_count": 2630,
       "topics": [
         "Computer science",
         "Systematic review",
@@ -311,7 +333,7 @@
       "year": 2026,
       "venue": "The Innovation",
       "doi": "10.1016/j.xinn.2025.101253",
-      "cited_by_count": 2379,
+      "cited_by_count": 2410,
       "topics": [
         "Computer science",
         "Process (computing)",
@@ -333,7 +355,7 @@
       "year": 2024,
       "venue": "Computational Linguistics",
       "doi": "10.1162/coli_a_00524",
-      "cited_by_count": 2333,
+      "cited_by_count": 2354,
       "topics": [
         "Operationalization",
         "Computer science",
@@ -355,7 +377,7 @@
       "year": 2025,
       "venue": "neural information processing systems",
       "doi": "10.52202/085713-4899",
-      "cited_by_count": 2295,
+      "cited_by_count": 2297,
       "topics": [
         "Computer science",
         "Benchmark (surveying)",
@@ -377,7 +399,7 @@
       "year": 2024,
       "venue": "High-Confidence Computing",
       "doi": "10.1016/j.hcc.2024.100211",
-      "cited_by_count": 2199,
+      "cited_by_count": 2206,
       "topics": [
         "Internet privacy",
         "Computer security",
@@ -398,7 +420,7 @@
       "year": 2025,
       "venue": "IEEE Conference on Secure and Trustworthy Machine Learning (SaTML)",
       "doi": "10.1109/satml64287.2025.00010",
-      "cited_by_count": 2053,
+      "cited_by_count": 2060,
       "topics": [
         "Black box",
         "Computer science"
@@ -407,26 +429,24 @@
       "abstract": "There is growing interest in ensuring that large language models (LLMs) align with human values. However, the alignment of such models is vulnerable to adversarial jailbreaks, which coax LLMs into overriding their safety guardrails. The identification of these vulnerabilities is therefore instrument"
     },
     {
-      "id": "https://openalex.org/W4387559087",
-      "title": "AutoDAN: Generating Stealthy Jailbreak Prompts on Aligned Large Language Models",
+      "id": "https://openalex.org/W4407759090",
+      "title": "A-Mem: Agentic Memory for LLM Agents",
       "authors": [
-        "Xiaogeng Liu",
-        "Xu, Nan",
-        "Muhao Chen",
-        "Chaowei Xiao"
+        "Wujiang Xu",
+        "Zujie Liang",
+        "Kai Mei",
+        "Hang Gao"
       ],
-      "year": 2024,
-      "venue": "International Conference on Learning Representations",
-      "doi": "10.48550/arxiv.2310.04451",
-      "cited_by_count": 1727,
+      "year": 2025,
+      "venue": "neural information processing systems",
+      "doi": "10.52202/085713-0593",
+      "cited_by_count": 1861,
       "topics": [
-        "Perplexity",
-        "Computer science",
-        "Scalability",
-        "Computer security"
+        "Psychology",
+        "Cognitive psychology"
       ],
-      "url": "https://doi.org/10.48550/arxiv.2310.04451",
-      "abstract": "The aligned Large Language Models (LLMs) are powerful language understanding and decision-making tools that are created through extensive alignment with human feedback. However, these large models remain susceptible to jailbreak attacks, where adversaries manipulate prompts to elicit malicious outpu"
+      "url": "https://doi.org/10.52202/085713-0593",
+      "abstract": "While large language model (LLM) agents can effectively use external tools for complex real-world tasks, they require memory systems to leverage historical experiences. Current memory systems enable basic storage and retrieval but lack sophisticated memory organization, despite recent attempts to in"
     },
     {
       "id": "https://openalex.org/W4405181600",
@@ -440,7 +460,7 @@
       "year": 2024,
       "venue": "ACM SIGSAC Conference on Computer and Communications Security (CCS)",
       "doi": "10.1145/3658644.3670388",
-      "cited_by_count": 1709,
+      "cited_by_count": 1714,
       "topics": [
         "Harm",
         "Set (abstract data type)",
@@ -451,23 +471,26 @@
       "abstract": "The misuse of large language models (LLMs) has drawn significant attention from the general public and LLM vendors. One particular type of adversarial prompt, known as jailbreak prompt, has emerged as the main attack vector to bypass the safeguards and elicit harmful content from LLMs. In this paper"
     },
     {
-      "id": "https://openalex.org/W4392240262",
-      "title": "Harnessing the Power of LLMs in Practice: A Survey on ChatGPT and Beyond",
+      "id": "https://openalex.org/W4387559087",
+      "title": "AutoDAN: Generating Stealthy Jailbreak Prompts on Aligned Large Language Models",
       "authors": [
-        "Jingfeng Yang",
-        "Hongye Jin",
-        "Ruixiang Tang",
-        "Xiaotian Han"
+        "Xiaogeng Liu",
+        "Xu, Nan",
+        "Muhao Chen",
+        "Chaowei Xiao"
       ],
       "year": 2024,
-      "venue": "ACM Transactions on Knowledge Discovery from Data",
-      "doi": "10.1145/3649506",
-      "cited_by_count": 1649,
+      "venue": "International Conference on Learning Representations",
+      "doi": "10.48550/arxiv.2310.04451",
+      "cited_by_count": 1714,
       "topics": [
-        "Power (physics)"
+        "Perplexity",
+        "Computer science",
+        "Scalability",
+        "Computer security"
       ],
-      "url": "https://doi.org/10.1145/3649506",
-      "abstract": "This article presents a comprehensive and practical guide for practitioners and end-users working with Large Language Models (LLMs) in their downstream Natural Language Processing (NLP) tasks. We provide discussions and insights into the usage of LLMs from the perspectives of models, data, and downs"
+      "url": "https://doi.org/10.48550/arxiv.2310.04451",
+      "abstract": "The aligned Large Language Models (LLMs) are powerful language understanding and decision-making tools that are created through extensive alignment with human feedback. However, these large models remain susceptible to jailbreak attacks, where adversaries manipulate prompts to elicit malicious outpu"
     },
     {
       "id": "https://openalex.org/W4415796822",
@@ -481,12 +504,31 @@
       "year": 2024,
       "venue": "neural information processing systems",
       "doi": "10.52202/079017-2636",
-      "cited_by_count": 1634,
+      "cited_by_count": 1685,
       "topics": [
         "Computer science"
       ],
       "url": "https://doi.org/10.52202/079017-2636",
-      "abstract": ""
+      "abstract": "AI agents aim to solve complex tasks by combining text-based reasoning with external tool calls. Unfortunately, AI agents are vulnerable to prompt injection attacks where data returned by external tools hijacks the agent to execute malicious tasks. To measure the adversarial robustness of AI agents,"
+    },
+    {
+      "id": "https://openalex.org/W4392240262",
+      "title": "Harnessing the Power of LLMs in Practice: A Survey on ChatGPT and Beyond",
+      "authors": [
+        "Jingfeng Yang",
+        "Hongye Jin",
+        "Ruixiang Tang",
+        "Xiaotian Han"
+      ],
+      "year": 2024,
+      "venue": "ACM Transactions on Knowledge Discovery from Data",
+      "doi": "10.1145/3649506",
+      "cited_by_count": 1646,
+      "topics": [
+        "Power (physics)"
+      ],
+      "url": "https://doi.org/10.1145/3649506",
+      "abstract": "This article presents a comprehensive and practical guide for practitioners and end-users working with Large Language Models (LLMs) in their downstream Natural Language Processing (NLP) tasks. We provide discussions and insights into the usage of LLMs from the perspectives of models, data, and downs"
     },
     {
       "id": "https://openalex.org/W7125135101",
@@ -500,7 +542,7 @@
       "year": 2026,
       "venue": "ACM Transactions on Software Engineering and Methodology",
       "doi": "10.1145/3747588",
-      "cited_by_count": 1601,
+      "cited_by_count": 1620,
       "topics": [
         "Computer science",
         "Code review",
@@ -522,7 +564,7 @@
       "year": 2024,
       "venue": "IEEE Access",
       "doi": "10.1109/access.2024.3365742",
-      "cited_by_count": 1552,
+      "cited_by_count": 1570,
       "topics": [
         "Computer science",
         "Open research",
@@ -543,35 +585,13 @@
       "year": 2024,
       "venue": "Findings of the Association for Computational Linguistics: ACL (Findings of ACL)",
       "doi": "10.18653/v1/2024.findings-acl.624",
-      "cited_by_count": 1518,
+      "cited_by_count": 1560,
       "topics": [
         "Benchmarking",
         "Computer science"
       ],
       "url": "https://doi.org/10.18653/v1/2024.findings-acl.624",
       "abstract": "Recent work has embodied LLMs as agents, allowing them to access tools, perform actions, and interact with external content (e.g., emails or websites). However, external content introduces the risk of indirect prompt injection (IPI) attacks, where malicious instructions are embedded within the conte"
-    },
-    {
-      "id": "https://openalex.org/W4389636360",
-      "title": "Can Large Language Models Transform Computational Social Science?",
-      "authors": [
-        "Caleb Ziems",
-        "William Held",
-        "Omar Shaikh",
-        "Jiaao Chen"
-      ],
-      "year": 2024,
-      "venue": "Computational Linguistics",
-      "doi": "10.1162/coli_a_00502",
-      "cited_by_count": 1487,
-      "topics": [
-        "Pipeline (software)",
-        "Computer science",
-        "Bootstrapping (finance)",
-        "Set (abstract data type)"
-      ],
-      "url": "https://doi.org/10.1162/coli_a_00502",
-      "abstract": "Large language models (LLMs) are capable of successfully performing many language processing tasks zero-shot (without training data). If zero-shot LLMs can also reliably classify and explain social phenomena like persuasiveness and political ideology, then LLMs could augment the computational social"
     },
     {
       "id": "https://openalex.org/W4415797606",
@@ -585,7 +605,7 @@
       "year": 2024,
       "venue": "neural information processing systems",
       "doi": "10.52202/079017-1745",
-      "cited_by_count": 1446,
+      "cited_by_count": 1458,
       "topics": [
         "Computer science",
         "Robustness (evolution)",
@@ -593,25 +613,6 @@
       ],
       "url": "https://doi.org/10.52202/079017-1745",
       "abstract": "Jailbreak attacks cause large language models (LLMs) to generate harmful, unethical, or otherwise objectionable content. Evaluating these attacks presents a number of challenges, which the current collection of benchmarks and evaluation techniques do not adequately address. First, there is no clear "
-    },
-    {
-      "id": "https://openalex.org/W4410202262",
-      "title": "Unleashing the potential of prompt engineering for large language models",
-      "authors": [
-        "B.‐C. Chen",
-        "Zhaofeng Zhang",
-        "Nicolas Langrené",
-        "Shengxin Zhu"
-      ],
-      "year": 2025,
-      "venue": "Patterns",
-      "doi": "10.1016/j.patter.2025.101260",
-      "cited_by_count": 1323,
-      "topics": [
-        "Computer science"
-      ],
-      "url": "https://doi.org/10.1016/j.patter.2025.101260",
-      "abstract": "This review explores the role of prompt engineering in unleashing the capabilities of large language models (LLMs). Prompt engineering is the process of structuring inputs, and it has emerged as a crucial technique for maximizing the utility and accuracy of these models. Both foundational and advanc"
     }
   ]
 }
