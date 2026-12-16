@@ -256,7 +256,14 @@ function CCAIRNav({ currentPage }) {
       <div className="scroll-progress" ref={barRef} aria-hidden="true"></div>
       {open && <div className="sheet-scrim" onClick={() => setOpen(false)} aria-hidden="true"></div>}
       {open && (
-        <div id="ccair-menu" className="sheet" ref={sheetRef} onClick={(e) => { if (e.target.closest('a')) setOpen(false); }}>
+        <div id="ccair-menu" className="sheet" ref={sheetRef} onClick={(e) => {
+          const a = e.target.closest('a');
+          if (!a) return;
+          setOpen(false);
+          // A link to the page already showing changes no route, so nothing else moves focus; without this the focused
+          // link unmounts and focus falls to the document. Other pages get the h1 focus from the route change.
+          if (new URL(a.href, window.location.href).pathname === window.location.pathname && btnRef.current) btnRef.current.focus({ preventScroll: true });
+        }}>
           <ul>
             <li><a href="/ccair/" aria-current={currentPage === 'home' ? 'page' : undefined}>Home</a></li>
             {NAV_PAGES.map((p) => (
