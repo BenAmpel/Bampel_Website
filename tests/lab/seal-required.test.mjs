@@ -58,6 +58,20 @@ const attempts = store => [
   const m = await store.get('meta/unsealed-ok'); assert.equal(m.reason, 'existing');
   console.log('an existing real sign-up and no key: still allowed, marker written');
 }
+// the owner's "Require a key again" sticks on a study that already has real sign-ups
+{
+  const store = await fresh('sr-revoked');
+  const { created } = await core.createParticipants(store, 1, { gapDays: 0 }, now);
+  await core.consent(store, created[0].code, true, now);
+  assert((await core.login(store, { passcode: 'Demo-7' }, now)).token, 'let through before the owner chose');
+  await store.set('meta/key-required', { by: 'o', at: now }); await store.delete('meta/unsealed-ok');   // what seal-set allowUnsealed:false writes
+  assert(await E.hasRealSignup(S(store)), 'the study still has real sign-ups');
+  for (const r of await Promise.all(attempts(store))) assert.equal(r.error, 'not_ready', 'refused after the owner required a key: ' + JSON.stringify(r));
+  assert.equal(await store.get('meta/unsealed-ok'), null, 'the permission is not written back');
+  await store.set('meta/unsealed-ok', { reason: 'owner', by: 'o', at: now }); await store.delete('meta/key-required');   // NO KEY again
+  assert((await core.login(store, { passcode: 'Demo-7' }, now)).token, 'the owner can allow it again');
+  console.log('"Require a key again" is not undone by earlier sign-ups');
+}
 // an existing participant signing in again is never blocked
 {
   const store = await fresh('sr-again');
@@ -95,6 +109,11 @@ const attempts = store => [
   assert((await call(A + 'activity', { key: OWNER })).text.includes('seal.unsealed_ok'), 'the choice is in the activity log');
   r = await call(A + 'seal-set', { key: OWNER, body: { allowUnsealed: false } }); assert(r.json.ok);
   assert.equal((await call(A + 'seal', { key: OWNER })).json.unsealedOk, false);
+  const st = getStore({ name: 'lab-sr-http' });
+  assert((await st.get('meta/key-required', { type: 'json' })), 'requiring a key again is recorded'); assert.equal(await st.get('meta/unsealed-ok', { type: 'json' }), null);
+  r = await call(A + 'seal-set', { key: OWNER, body: { allowUnsealed: true, confirm: 'NO KEY' } }); assert(r.json.ok);
+  assert.equal(await st.get('meta/key-required', { type: 'json' }), null, 'choosing NO KEY again clears it'); assert.equal((await call(A + 'seal', { key: OWNER })).json.unsealedOk, true);
+  r = await call(A + 'seal-set', { key: OWNER, body: { allowUnsealed: false } }); assert(r.json.ok);
   // preview and self-test need no key
   r = await call(A + 'preview', { key: OWNER, body: {} }); assert(r.json.code, r.text);
   const cond = r.json.condition;

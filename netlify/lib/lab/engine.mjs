@@ -453,7 +453,8 @@ export async function saveTrial(S, code, session, index, data, now = Date.now())
     if (raw.length) await store.set(`raw/${p.code}/s${session}/t${index}`, { code: p.code, session, index, events: raw });
     // A gate item (for example an equipment check) can end the study for this participant.
     const why = S.type.screenOutReason ? S.type.screenOutReason(rec, t) : null;
-    if (why) { await sealAfterSave(S, p, session, index); await screenOut(S, p.code, why, now); return { ok: true, screenedOut: true }; }
+    // Screen out before sealing: a re-send after a failed seal takes the repeat path, which seals but does not screen out.
+    if (why) { await screenOut(S, p.code, why, now); await sealAfterSave(S, p, session, index); return { ok: true, screenedOut: true }; }
   } else if (!(await setNew(store, key, { code: p.code, session, contentVersion: plan.contentVersion, receivedAt: now, data: clean }))) { await sealAfterSave(S, p, session, index); return { ok: true, repeat: true }; }
   await sealAfterSave(S, p, session, index);
   return { ok: true };
@@ -521,6 +522,7 @@ const NOT_OPEN = { error: 'not_open', status: 403 };
 // test participants and people signing in again never do.
 async function sealGate(S, now) {
   if ((await sealInfo(S.store)).enabled) return null;
+  if (await S.store.get('meta/key-required')) return { error: 'not_ready', status: 503, hint: 'This study is not open yet. Please try again later.' };   // owner chose "Require a key again"
   if (await S.store.get('meta/unsealed-ok')) return null;
   if (await hasRealSignup(S)) { await S.store.set('meta/unsealed-ok', { reason: 'existing', at: now }); return null; }
   return { error: 'not_ready', status: 503, hint: 'This study is not open yet. Please try again later.' };

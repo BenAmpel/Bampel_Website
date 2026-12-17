@@ -12,6 +12,7 @@ import * as SL from '../../netlify/lib/lab/seal.mjs';
 import { TYPES } from '../../netlify/lib/lab/types/index.mjs';
 import { TEMPLATES } from '../../netlify/lib/lab/templates.mjs';
 import { memStore } from './memstore.mjs';
+import { rewriteIfPresent } from '../../netlify/lib/lab/store.mjs';
 
 const here = p => fileURLToPath(new URL(p, import.meta.url));
 const KEYS = { ANTHROPIC_API_KEY: 'test-anthropic' };
@@ -155,8 +156,50 @@ async function oneCall(withKey, edit) {
   const q = [{ id: 'why', type: 'text' }], v = SL.sealer(A.publicKey)('typed before the change');
   const inWin = SL.sealer(B.publicKey, { previous: { kid: A.privateKey.kid, until: Date.now() + 1000 } }), outWin = SL.sealer(B.publicKey, { previous: { kid: A.privateKey.kid, until: Date.now() - 1000 } });
   assert.equal(cleanAnswers({ why: v }, q, { seal: inWin }).why, v, 'cleanAnswers keeps an in-flight value sealed with the previous key');
-  assert.notEqual(cleanAnswers({ why: v }, q, { seal: outWin }).why, v, 'and no longer keeps it after the window');
+  { const late = cleanAnswers({ why: v, other: 'kept' }, [...q, { id: 'other', type: 'text' }], { seal: outWin });
+    assert(!('why' in late), 'after the window the value is dropped: not stored as an unreadable token, not stored as text');
+    assert.equal(SL.unseal(late.other, B.privateKey), 'kept', 'and only that value: the rest of the answer is kept (sealed with the current key)'); }
   console.log('key rotation: previous key accepted for 24 hours, refused after');
+}
+
+// ---------- a screen-out on a submitted item is kept even when sealing fails the first time ----------
+{
+  const ctx = await setup('multimodal', 'voice-call', { key: true, env: {} }), { S, store } = ctx, real = S.type, R = real.routes;
+  let fails = 1, sealCalls = 0;
+  const { code, plan } = await person(S, 'main');
+  const idx = plan.trials.findIndex(t => t.item && t.item.kind === 'call'); assert(idx >= 0);
+  const at = { session: 1, index: idx };
+  assert(!(await R['call/turn'](S, code, { ...at, seq: 0, kind: 'answer' }, 1000)).error);
+  assert(!(await R['call/turn'](S, code, { ...at, seq: 1, kind: 'say', said: 'Hello?' }, 2000)).error);
+  assert(!(await R['call/turn'](S, code, { ...at, seq: 2, kind: 'hangup' }, 3000)).error);
+  S.type = { ...real, screenOutReason: (rec, t) => (t && t.item && t.item.kind === 'call' ? 'test_gate' : real.screenOutReason(rec, t)), sealAfterSave: async (...a) => { sealCalls++; if (fails-- > 0) throw new Error('sealing unavailable'); return real.sealAfterSave(...a); } };
+  await assert.rejects(E.saveTrial(S, code, 1, idx, { answers: {}, rtMs: 1000 }), /sealing unavailable/, 'the first save fails while sealing');
+  const again = await E.saveTrial(S, code, 1, idx, { answers: {}, rtMs: 1000 });
+  assert(again.ok && again.repeat, 'the re-send takes the repeat path: ' + text(again));
+  assert.equal(sealCalls, 2, 'and seals that time');
+  assert.equal(((await E.loadParticipant(S, code)).screenedOut || {}).reason, 'test_gate', 'the participant is screened out all the same');
+  const turns = await all(store, `calls/${code}/s1/t${idx}/`); assert(turns.some(([, v]) => v.say && SL.isSealed(v.say)), 'and the call text is sealed by the re-send');
+  S.type = real;
+  console.log('screen-out: kept when sealing fails on the first try');
+}
+
+// ---------- sealing a turn never brings back one that was deleted meanwhile ----------
+{
+  const st = memStore({ latency: 0, name: 'rw' }), seal = SL.sealer(SL.generateKeys('r').publicKey);
+  await st.set('chats/A1/s1/t0/1', { user: 'hello', at: 1 });
+  assert.equal(await rewriteIfPresent(st, 'chats/A1/s1/t0/1', v => SL.sealFields(seal, v, ['user'])), true);
+  const sealed = await st.get('chats/A1/s1/t0/1'); assert(SL.isSealed(sealed.user) && sealed.at === 1 && !('updatedAt' in sealed), 'sealed in place, no fields added');
+  await st.set('chats/A1/s1/t0/2', { user: 'bye', at: 2 });
+  const racing = { ...st, getMeta: async k => { const r = await st.getMeta(k); await st.delete(k); return r; } };   // a withdrawal lands between read and write
+  assert.equal(await rewriteIfPresent(racing, 'chats/A1/s1/t0/2', v => SL.sealFields(seal, v, ['user'])), false);
+  assert.equal(await st.get('chats/A1/s1/t0/2'), null, 'the deleted turn stays deleted');
+  let n = 0; const edited = { ...st, getMeta: async k => { const r = await st.getMeta(k); if (!n++) await st.set(k, { user: 'edited', at: 3 }); return r; } };
+  await st.set('chats/A1/s1/t0/3', { user: 'first', at: 3 });
+  await rewriteIfPresent(edited, 'chats/A1/s1/t0/3', v => SL.sealFields(seal, v, ['user']));
+  assert(SL.isSealed((await st.get('chats/A1/s1/t0/3')).user), 'a record changed meanwhile is read again and sealed');
+  const src = ['types/chatbot.mjs', 'types/multimodal.mjs'].map(f => readFileSync(here('../../netlify/lib/lab/' + f), 'utf8'));
+  for (const t of src) assert(/rewriteIfPresent\(S\.store, k, v => sealFields/.test(t) && !/sealFields\(seal, v, [^)]*\);\s*\n\s*if \(out\) await S\.store\.set/.test(t), 'the conversation and call sealing use it');
+  console.log('sealing a turn: in place, never brings back a deleted turn');
 }
 
 // ---------- bonus file ----------
@@ -206,6 +249,30 @@ async function oneCall(withKey, edit) {
   assert(/different key/.test(errs.at(-1)), 'and the researcher is told how many are missing');
   const other = mk(false); other(csv, 'chat.csv', 'text/csv'); await new Promise(r => setTimeout(r, 5));
   assert.equal(saved.length, before + 2, 'other exports are still saved raw with a note when the key is locked');
+  // Two key files after a key change: each person is in exactly one of the two downloads, never both.
+  {
+    const KA = SL.generateKeys('ka'), KB = SL.generateKeys('kb'), sa = SL.sealer(KA.publicKey), sb = SL.sealer(KB.publicKey);
+    const file = `PANELP1,1.00\n${sa('PANELA1')},2.00\n${sb('PANELB1')},3.00\n`;
+    const RE = /sealed:v1:[0-9a-f]{16}:[A-Za-z0-9_-]{80,}/g;
+    const withKey = (K, current) => {
+      const LabSeal = { RE, loaded: () => ({ kid: K.privateKey.kid }), openText: async x => { const o = SL.unsealText(x, K.privateKey); return { text: o.text, opened: o.opened, other: o.other }; } };
+      const getJSON = async p => (p === 'seal' ? { enabled: true, kid: current } : null);
+      return new Function('LabSeal', 'saveRaw', 'err', 'Blob', 'window', 'getJSON', `${src.slice(a, b)}; return saveFile;`)(LabSeal, (d, n) => saved.push([d, n]), m => errs.push(m), Blob, { LabSeal }, getJSON);
+    };
+    const cur = KB.privateKey.kid;
+    const n0 = saved.length; withKey(KB, cur)(file, 's_prolific_bonus.csv', 'text/csv'); await new Promise(r => setTimeout(r, 20));
+    assert.equal(saved.length, n0 + 1); const fb = await saved.at(-1)[0].text();
+    assert.equal(fb, 'PANELP1,1.00\nPANELB1,3.00\n', 'the current key file has its own IDs and those stored before encryption');
+    assert(/1 participant ID is encrypted with a different key/.test(errs.at(-1)), 'and says one is in the other file');
+    withKey(KA, cur)(file, 's_prolific_bonus.csv', 'text/csv'); await new Promise(r => setTimeout(r, 20));
+    assert.equal(saved.length, n0 + 2); const fa = await saved.at(-1)[0].text();
+    assert.equal(fa, 'PANELA1,2.00\n', 'the older key file has only the IDs it opened');
+    assert(/only in the file downloaded with the current key/.test(errs.at(-1)), 'and says why the others are not repeated');
+    const ids = (fa + fb).trim().split('\n').map(l => l.split(',')[0]);
+    assert.deepEqual(ids.sort(), ['PANELA1', 'PANELB1', 'PANELP1'], 'together the two files list everyone exactly once');
+    withKey(KA, null)(`PANELP1,1.00\n${sa('PANELA1')},2.00\n`, 's_prolific_bonus.csv', 'text/csv'); await new Promise(r => setTimeout(r, 20));
+    assert.equal(await saved.at(-1)[0].text(), 'PANELP1,1.00\nPANELA1,2.00\n', 'with sealing now off, the loaded key file is the only one, so it lists everyone');
+  }
   console.log('console: bonus file refused while the key is locked');
 }
 
