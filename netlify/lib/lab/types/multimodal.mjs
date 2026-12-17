@@ -661,16 +661,19 @@ const adminRoutes = {
     return { ok: true, name, url: `/api/lab/${S.study.id}/file/${name}`, filename: label };
   } },
   // Prolific bulk bonus: one "participant_id,amount" line per panel participant, from the points they scored in the
-  // shift (never below zero). Real participants only; managers and up, since it holds panel IDs.
+  // shift plus any starting balance (payoff.endowment, default 0), never below zero. Real participants only; managers and
+  // up, since it holds panel IDs.
   'bonus.csv': { need: 'manager', handler: async (S, { audit }) => {
     const c = await getContent(S.store, S.type);
-    const rate = Number(c.payoff && c.payoff.centsPerPoint) || 0, lines = [];
+    const rate = Number(c.payoff && c.payoff.centsPerPoint) || 0, endowment = Number(c.payoff && c.payoff.endowment) || 0, lines = [];
     for (const [k, contact] of await getMany(S.store, await S.store.list('contact/'))) {
       if (!contact || !contact.panelId) continue;
       const code = k.slice(8), p = await S.store.get(`participants/${code}`);
       if (!p || p.test) continue;
-      let pts = 0;
-      for (const [, r] of await getMany(S.store, await S.store.list(`data/${code}/`))) if (r && r.data && r.data.callServer && Number.isFinite(r.data.callServer.points)) pts += r.data.callServer.points;
+      let pts = 0, shift = false;
+      for (const [, r] of await getMany(S.store, await S.store.list(`data/${code}/`))) if (r && r.data && r.data.callServer && Number.isFinite(r.data.callServer.points)) { pts += r.data.callServer.points; shift = true; }
+      if (!shift) continue;   // the starting balance is paid only to people who reached the scored shift
+      pts += endowment;
       const amount = Math.max(0, pts) * rate / 100;
       if (amount > 0) lines.push(`${contact.panelId},${amount.toFixed(2)}`);
     }
