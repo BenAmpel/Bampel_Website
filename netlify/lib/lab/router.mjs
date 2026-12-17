@@ -196,8 +196,8 @@ export async function handle(req, { getStore, env, now }) {
         case 'content-history': return json(await content.contentHistory(S.store));
         case 'team': return json(await admin.listMembers(S.store));
         case 'seal': {
-          const info = await sealInfo(S.store), ok = await S.store.get('meta/unsealed-ok');
-          return json({ ...info, unsealedOk: !!ok, ...(info.enabled || ok ? {} : { live: !!(await E.hasRealSignup(S)) }) });   // live: only asked when it matters
+          const info = await sealInfo(S.store), required = !!(await S.store.get('meta/key-required')), ok = !required && !!(await S.store.get('meta/unsealed-ok'));
+          return json({ ...info, unsealedOk: ok, ...(info.enabled || ok || required ? {} : { live: !!(await E.hasRealSignup(S)) }) });   // live: only asked when it matters
         }
         case 'members': return json(await acc.studyTeam(registry, study.id));   // researcher accounts with a role here
         case 'activity': return json(await admin.auditLog(S.store));
@@ -311,8 +311,11 @@ export async function handle(req, { getStore, env, now }) {
             if (body.allowUnsealed === true) {
               if (body.confirm !== 'NO KEY') return json({ error: 'confirm_required', hint: 'Type NO KEY to run this study without an encryption key.' }, 400);
               await S.store.set('meta/unsealed-ok', { reason: 'owner', by: who.name, at: clock() });
+              await S.store.delete('meta/key-required');
               await admin.audit(S.store, who, 'seal.unsealed_ok', 'study allowed to take sign-ups without an encryption key', clock());
             } else {
+              // The owner's explicit choice: kept as its own marker so a study with earlier sign-ups is not let through again.
+              await S.store.set('meta/key-required', { by: who.name, at: clock() });
               await S.store.delete('meta/unsealed-ok');
               await admin.audit(S.store, who, 'seal.unsealed_ok', 'permission to run without an encryption key removed', clock());
             }

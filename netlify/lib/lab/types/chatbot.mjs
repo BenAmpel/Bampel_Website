@@ -15,7 +15,7 @@ import { cleanAnswers, loadParticipant, toCsv } from '../engine.mjs';
 import { sealLog, logValue, sealFields, isSealed } from '../seal.mjs';
 import { validateQuestions, getContent } from '../content.mjs';
 import { publicQuestions, evalDisplay, orderItems } from '../logic.mjs';
-import { getMany, setNew } from '../store.mjs';
+import { getMany, setNew, rewriteIfPresent } from '../store.mjs';
 import { redact } from '../voicebot.mjs';
 import { looksLikeAudio, MAX_AUDIO_B64 } from './multimodal.mjs';
 import * as bot from '../chatbot.mjs';
@@ -182,12 +182,10 @@ async function chatVoice(S, pid, body, now) {
 const TURN_TEXT = ['user', 'heardText', 'bot'];
 async function sealConversation(S, tag, seal) {
   for (const k of await S.store.list(`chats/${tag}/`)) {
-    const v = await S.store.get(k), out = sealFields(seal, v, TURN_TEXT);
-    if (out) await S.store.set(k, out);
+    await rewriteIfPresent(S.store, k, v => sealFields(seal, v, TURN_TEXT));   // a turn deleted meanwhile stays deleted
   }
   for (const k of await S.store.list(`chatstt/${tag}/`)) {
-    const v = await S.store.get(k), out = sealFields(seal, v, ['text']);
-    if (out) await S.store.set(k, out);
+    await rewriteIfPresent(S.store, k, v => sealFields(seal, v, ['text']));
   }
 }
 

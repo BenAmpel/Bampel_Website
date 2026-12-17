@@ -17,10 +17,15 @@ export async function failureCount(store, base, ip, now, windowMs) {
   return keys.length - stale.length;
 }
 
+export const failureTime = key => Number(String(key).split('/').pop().split('-')[0]);
+
 export async function recordFailure(store, base, ip, now, windowMs) {
   await setNew(store, `${base}${ipHash(ip)}/${now}-${randomBytes(4).toString('hex')}`, { at: now });
-  // housekeeping: other addresses' expired keys, a few at a time
-  const all = await store.list(base), since = now - windowMs;
-  const old = all.filter(k => !(Number(k.split('/')[2].split('-')[0]) >= since)).slice(0, 50);
-  if (old.length) await Promise.all(old.map(k => store.delete(k)));
+  // housekeeping: other addresses' expired keys, a few at a time. The time is the last path part, so keys written in the
+  // earlier `${base}${ms}-${random}` form (no address part) are read and removed too. Housekeeping never fails the request.
+  try {
+    const all = await store.list(base), since = now - windowMs;
+    const old = all.filter(k => !(failureTime(k) >= since)).slice(0, 50);
+    if (old.length) await Promise.all(old.map(k => store.delete(k)));
+  } catch { /* the next failure tries again */ }
 }

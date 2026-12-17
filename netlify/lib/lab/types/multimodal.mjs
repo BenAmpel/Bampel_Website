@@ -25,7 +25,7 @@ import { cleanAnswers, loadParticipant, toCsv } from '../engine.mjs';
 import { sealLog, logValue, sealBytes, binAad, audioMime, acceptsKid, goodPoint, AUDIO_KEY_RE, SEAL_OVERHEAD, sealFields, isSealed } from '../seal.mjs';
 import { validateQuestions, getContent } from '../content.mjs';
 import { publicQuestions, evalDisplay, orderItems } from '../logic.mjs';
-import { getMany, setNew, deleteKeys } from '../store.mjs';
+import { getMany, setNew, deleteKeys, rewriteIfPresent } from '../store.mjs';
 import { trajectoryMetrics, cleanPoints } from '../trajectory.mjs';
 import * as bot from '../voicebot.mjs';
 import { transcribe, saidWord, asrConfigured } from '../asr.mjs';
@@ -314,8 +314,7 @@ async function callTurn(S, pid, body, now) {
 // debrief stays readable, because the debrief shows the participant their own transcript. Everything else in a turn stays readable.
 async function sealCall(S, tag, seal) {
   for (const k of await S.store.list(`calls/${tag}/`)) {
-    const v = await S.store.get(k), out = sealFields(seal, v, ['heard', 'say']);
-    if (out) await S.store.set(k, out);
+    await rewriteIfPresent(S.store, k, v => sealFields(seal, v, ['heard', 'say']));   // a turn deleted meanwhile stays deleted
   }
 }
 

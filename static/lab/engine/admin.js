@@ -57,17 +57,37 @@
       if (bonus && !LabSeal.loaded()) return err('The participant IDs in this file are encrypted, so nothing was saved. Load the study\'s key file under More → Encryption, then download the bonus file again.');
       if (!LabSeal.loaded()) { saveRaw(data, name, type); return err('This file has encrypted values (they start with "sealed:v1"). To open them, unlock More → Encryption with the study\'s key file and download again, or run node scripts/lab/seal.mjs open.'); }
       return LabSeal.openText(text, /\.jsonl?$/i.test(name) ? 'json' : 'csv').then(function (r) {
-        // A bonus file never holds a token: lines whose ID needs another key file (after a key change) are left out and counted.
-        if (bonus && r.other) {
-          var keep = r.text.split('\n').filter(function (l) { return l && l.search(LabSeal.RE) < 0; });
-          if (!keep.length) return err(r.other + ' participant ID' + (r.other === 1 ? ' is' : 's are') + ' encrypted with a different key, so nothing was saved. Load the key file that opens ' + (r.other === 1 ? 'it' : 'them') + ' and download the bonus file again.');
-          r = { text: keep.join('\n') + '\n', other: 0, left: r.other };
-          err(r.left + ' participant ID' + (r.left === 1 ? ' was' : 's were') + ' encrypted with a different key and ' + (r.left === 1 ? 'is' : 'are') + ' not in this file. Load the older key file and download again to get ' + (r.left === 1 ? 'it' : 'them') + '.');
-        }
+        if (bonus) return saveBonus(text, r, name, type);
         saveRaw(new Blob([r.text], { type: (data instanceof Blob && data.type) || type || 'text/plain' }), name, type);
         if (r.other) err(r.other + ' value' + (r.other === 1 ? ' was' : 's were') + ' encrypted with a different key and ' + (r.other === 1 ? 'was' : 'were') + ' left as is. Unlock with the older key file to open ' + (r.other === 1 ? 'it' : 'them') + '.');
       });
     }).catch(function (e) { err(e.message); });
+  }
+  // A bonus file never holds a token, and two bonus files from the same study never list the same person (after a key change
+  // the file is downloaded once per key file). Each line goes in exactly one file: an ID opened with the loaded key goes in
+  // that key's file; an ID needing another key file is left out and counted; an ID stored before encryption was turned on goes
+  // only in the file made with the study's current key.
+  function saveBonus(text, r, name, type) {
+    var cur = (typeof getJSON === 'function' ? getJSON('seal') : Promise.resolve(null)).then(null, function () { return null; });
+    return cur.then(function (s) {
+      var src = text.split('\n'), out = r.text.split('\n');
+      if (src.length !== out.length) return err('The bonus file could not be matched line by line, so nothing was saved. Download it again.');
+      var mine = (LabSeal.loaded() || {}).kid, current = s && s.enabled ? s.kid : null, older = !!(current && mine && mine !== current);
+      var keep = [], other = 0, plainElsewhere = 0;
+      out.forEach(function (l, i) {
+        if (!l) return;
+        if (l.search(LabSeal.RE) >= 0) { other++; return; }
+        if (older && src[i].search(LabSeal.RE) < 0) { plainElsewhere++; return; }
+        keep.push(l);
+      });
+      var n = function (k, one, many) { return k + ' ' + (k === 1 ? one : many); };
+      var notes = [];
+      if (other) notes.push(n(other, 'participant ID is', 'participant IDs are') + ' encrypted with a different key and not in this file. Load that key file and download again: that file lists only ' + (other === 1 ? 'it' : 'them') + '.');
+      if (plainElsewhere) notes.push(n(plainElsewhere, 'participant', 'participants') + ' from before encryption was turned on ' + (plainElsewhere === 1 ? 'is' : 'are') + ' only in the file downloaded with the current key (' + current + '), so ' + (plainElsewhere === 1 ? 'is' : 'are') + ' not repeated here.');
+      if (!keep.length) return err('Nothing was saved. ' + notes.join(' '));
+      saveRaw(new Blob([keep.join('\n') + '\n'], { type: type || 'text/csv' }), name, type);
+      if (notes.length) err(notes.join(' '));
+    });
   }
   function saveRaw(data, name, type) {
     var a = document.createElement('a'); a.href = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type: type })); a.download = name; document.body.appendChild(a); a.click();

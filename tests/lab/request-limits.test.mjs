@@ -10,6 +10,7 @@ import { core, content } from './compat.mjs';
 import assert from 'node:assert/strict';
 import { memStore } from './memstore.mjs';
 import { allowUnsealed } from './seal-helpers.mjs';
+import { recordFailure, failureCount, failureTime } from '../../netlify/lib/lab/limits.mjs';
 
 const OWNER = 'owner-key-0123456789abcdef', NOW = 1_800_000_000_000, L = '/api/lab/_lab/', P = '/api/lab/lim-a/';
 const stores = new Map();
@@ -107,5 +108,21 @@ assert.equal((await call(L + 'create', { key: OWNER, body: { id: 'lim-a', name: 
     } finally { if (save === undefined) delete process.env[name]; else process.env[name] = save; }
   };
   check('LAB_ASR_URL', asrConfigured); check('LAB_TTS_URL', ttsConfigured);
+}
+// Failure keys written before the per-address form (`passcode-try/${ms}-${random}`, no address part) are read and cleaned up,
+// and never make a wrong entry fail.
+{
+  const st = memStore({ latency: 0, name: 'lim-legacy' }), W = 15 * 60e3, t = NOW;
+  await st.set(`passcode-try/${t - 2 * W}-0a0b0c0d`, { at: t - 2 * W });   // expired, old form
+  await st.set(`passcode-try/${t - 1000}-1a1b1c1d`, { at: t - 1000 });     // recent, old form
+  assert.equal(failureTime(`passcode-try/${t}-ab`), t); assert.equal(failureTime(`passcode-try/abc/${t}-ab`), t);
+  await recordFailure(st, 'passcode-try/', '203.0.113.9', t, W);   // threw a TypeError on the old keys before
+  const keys = await st.list('passcode-try/');
+  assert(!keys.includes(`passcode-try/${t - 2 * W}-0a0b0c0d`), 'an expired old-form key is removed');
+  assert(keys.includes(`passcode-try/${t - 1000}-1a1b1c1d`), 'a recent one is kept until it expires');
+  assert.equal(await failureCount(st, 'passcode-try/', '203.0.113.9', t, W), 1, 'the new failure is counted for its address');
+  const bad = { ...st, list: async pre => { if (pre === 'passcode-try/') throw new Error('list failed'); return st.list(pre); } };
+  await recordFailure(bad, 'passcode-try/', '203.0.113.9', t + 1, W);   // housekeeping trouble never fails the request
+  assert.equal(await failureCount(st, 'passcode-try/', '203.0.113.9', t + 1, W), 2, 'and the failure is still recorded');
 }
 console.log('request limits: codes, access codes and owner keys per address; key replacement confirmed and logged; https services');
