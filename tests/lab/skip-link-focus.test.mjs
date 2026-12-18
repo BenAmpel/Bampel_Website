@@ -10,7 +10,18 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'static',
 const SHELLS = ['index.html', '404.html', 'guide/index.html', 'analysis/index.html', 'support/index.html', 'signin/index.html',
   'timing/index.html', 'account/index.html', 'admin/index.html'];
 
-const startTags = html => html.replace(/<!--[\s\S]*?-->/g, '').replace(/<(script|style)\b[\s\S]*?<\/\1\s*>/gi, '').match(/<[a-z][^>]*>/gi) || [];
+// Start tags in document order; comments and script/style bodies are skipped (same scanner as page-structure.test.mjs).
+const startTags = html => {
+  const out = [];
+  const re = /<!--[\s\S]*?-->|<[a-z][^>]*>/gi;
+  for (let m; (m = re.exec(html));) {
+    if (m[0].startsWith('<!--')) continue;
+    out.push(m[0]);
+    const raw = m[0].match(/^<(script|style)\b/i);
+    if (raw) { const end = html.toLowerCase().indexOf(`</${raw[1].toLowerCase()}`, re.lastIndex); re.lastIndex = end < 0 ? html.length : end; }
+  }
+  return out;
+};
 const attr = (tag, name) => { const m = tag.match(new RegExp(`\\s${name}\\s*=\\s*"([^"]*)"`, 'i')); return m ? m[1] : null; };
 
 function check(html, name) {
