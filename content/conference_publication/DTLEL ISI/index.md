@@ -15,7 +15,7 @@ date: '2020-11-01T00:00:00Z'
 doi: '10.1109/ISI49825.2020.9280548'
 
 # Schedule page publish date (NOT publication's date).
-publishDate: '2017-01-01T00:00:00Z'
+publishDate: '2020-11-01T00:00:00Z'
 url: "/conference_publication/dtlel-isi/"
 
 # Publication type.

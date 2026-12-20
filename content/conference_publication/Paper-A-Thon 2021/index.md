@@ -13,7 +13,7 @@ date: '2021-12-01T00:00:00Z'
 # doi: '10.1109/ISI.2019.8823238'
 
 # Schedule page publish date (NOT publication's date).
-publishDate: '2017-01-01T00:00:00Z'
+publishDate: '2021-12-01T00:00:00Z'
 url: "/conference_publication/paper-a-thon-2021/"
 
 # Publication type.
