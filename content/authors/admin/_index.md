@@ -151,11 +151,6 @@ education:
       start_year: 2013
       end_year: 2015
       logo: pitt
-    - course: High School
-      institution: Tucson High School
-      start_year: 2009
-      end_year: 2013
-      logo: THMS
 
 # Social/Academic Networking
 social:
@@ -207,10 +202,6 @@ Outside research, he photographs travel and landscapes, from the Swiss Alps and 
 
 {{< spoiler text="Career timeline" >}}
 {{< career-timeline >}}
-{{< /spoiler >}}
-
-{{< spoiler text="Research toolkit" >}}
-{{< skills-grid >}}
 {{< /spoiler >}}
 
 {{< spoiler text="Signature threads" >}}
