@@ -6160,7 +6160,7 @@ section#cv-download a {
 // Altmetric summary box (shortcode on /publications/, partial on /cv/). Scoped by id so it wins over page-level rules.
 #altmetric-summary-box {
   &.am-box {
-    display: none; // the widget script shows it with style.display = 'block'
+    // Shown as soon as it is rendered: the templates emit it only when the numbers are meaningful.
     margin: 30px 0;
     padding: 25px;
     background: var(--card-bg, rgba(255, 255, 255, 0.02));
