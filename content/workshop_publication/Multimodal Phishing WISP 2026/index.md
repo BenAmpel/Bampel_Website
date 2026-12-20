@@ -28,6 +28,6 @@ tags:
 
 featured: false
 
-plain_summary: "This paper tests whether combining the text and images of social media posts helps detect phishing. Across 93 fusion designs, a text-only model (F1 = 86.96%) beat every model that also used images (best F1 = 81.87%). Images in phishing posts often add noise, so adding a modality helps only when it carries a real signal."
+plain_summary: "This paper tests whether combining the text and images of social media posts helps detect phishing. Across 93 fusion designs, a text-only model (F1 = 86.96%) beat every model that also used images (best F1 = 81.87%). Images in phishing posts may add noise, which suggests a candidate principle: adding a modality may help only when it carries a real signal."
 ---
 {{< publication_extras >}}
