@@ -799,6 +799,61 @@ section#about .bio-tagline,
   font-size: 0.9rem;
 }
 
+// Quick-link row under the tagline (2026-12-20): publications, CV, CCAIR, email.
+section#about .bio-cta-row,
+.wg-about .bio-cta-row,
+.hb-about .bio-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 18px;
+
+  .bio-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 40px;
+    padding: 8px 14px;
+    border-radius: 8px;
+    border: 1px solid rgba(74, 222, 128, 0.35);
+    // Same green as every other link on the site (its global a rule is !important; it skips mailto: links, so set it here).
+    &,
+    &:link,
+    &:visited {
+      color: #4ade80 !important;
+    }
+    font-family: $font-sans;
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+
+    &:hover,
+    &:focus-visible {
+      border-color: rgba(74, 222, 128, 0.8);
+      background: rgba(74, 222, 128, 0.08);
+    }
+  }
+
+  .bio-cta--primary {
+    background: rgba(74, 222, 128, 0.14);
+    border-color: rgba(74, 222, 128, 0.7);
+
+  }
+}
+
+body:not(.dark) section#about .bio-cta-row .bio-cta,
+body:not(.dark) section#about .bio-cta-row .bio-cta:visited,
+body:not(.dark) .wg-about .bio-cta-row .bio-cta {
+  color: #166534 !important;
+  border-color: rgba(22, 128, 61, 0.4);
+}
+
+body:not(.dark) section#about .bio-cta-row .bio-cta--primary,
+body:not(.dark) .wg-about .bio-cta-row .bio-cta--primary {
+  background: rgba(22, 128, 61, 0.1);
+}
+
 section#about .bio-snapshot,
 .wg-about .bio-snapshot,
 .hb-about .bio-snapshot {
