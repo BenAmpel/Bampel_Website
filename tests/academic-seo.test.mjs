@@ -1,8 +1,10 @@
-// Paper-page structured data (layouts/partials/hooks/academic_seo.html) and the home page's Selected Publications.
+// Paper-page structured data and descriptions (layouts/partials/hooks/academic_seo.html, modules/wowchemy-seo seo_tags.html)
+// and the home page's Selected Publications.
 // Run after a build: node --test tests/academic-seo.test.mjs   (reads ./public, or the folder in BREADCRUMB_SITE)
 // Every paper page has one ScholarlyArticle whose site-owner author points at the home page's Person node, which the home
 // page still defines; the home page's Selected Publications are in the built HTML (crawlers and AI fetchers that run no
-// script saw an empty block until 2026-12).
+// script saw an empty block until 2026-12); a paper with a plain_summary uses it for the meta description, while the JSON-LD
+// description stays the author-written abstract.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -16,6 +18,8 @@ const PERSON = 'https://bampel.com/#person';
 const SECTIONS = ['journal_publication', 'conference_publication', 'workshop_publication'];
 const load = (file) => new JSDOM(fs.readFileSync(path.join(SITE, file), 'utf8')).window.document;
 const blocks = (doc) => [...doc.querySelectorAll('script[type="application/ld+json"]')].flatMap((s) => [].concat(JSON.parse(s.textContent)));
+// The visible summary goes through Hugo's typographer (curly quotes, dashes); the descriptions keep plain ASCII.
+const norm = (s) => s.replace(/[\u201c\u201d]/g, '"').replace(/[\u2018\u2019]/g, "'").replace(/[\u2013\u2014]/g, '-').replace(/\s+/g, ' ').trim();
 
 const papers = SECTIONS.flatMap((sec) => {
   const dir = path.join(SITE, sec);
@@ -44,6 +48,24 @@ test('every paper links its site-owner author to the Person node', () => {
     assert.equal(owners[0].name, 'Benjamin M. Ampel', file);
     for (const a of arts[0].author) if (a['@id']) assert.equal(a['@id'], PERSON, `${file}: no other author @id`);
   }
+});
+
+test('papers with a plain-language summary use it for the descriptions', () => {
+  let checked = 0;
+  for (const file of papers) {
+    const doc = load(file);
+    const plain = doc.querySelector('.pub-plain');
+    const art = blocks(doc).find((d) => d['@type'] === 'ScholarlyArticle');
+    const meta = doc.querySelector('meta[name="description"]')?.getAttribute('content') || '';
+    assert.ok(meta.length > 0 && meta.length <= 160, `${file}: meta description length ${meta.length}`);
+    if (art.abstract) assert.ok(norm(art.abstract).length > 0, file);
+    if (!plain) continue;
+    checked++;
+    const text = norm(plain.textContent);
+    assert.ok(text.includes(norm(meta).replace(/…$/, '').slice(0, 60)), `${file}: meta description comes from the plain summary`);
+    assert.equal(norm(art.description), norm(art.abstract), `${file}: JSON-LD description stays the abstract`);
+  }
+  assert.ok(checked > 0 || papers.length === 0, 'no paper page shows a plain summary block; update the selector');
 });
 
 test('home page Selected Publications are in the HTML, not only drawn by script', () => {

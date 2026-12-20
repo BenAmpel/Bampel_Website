@@ -119,7 +119,7 @@ jobs:
       - name: Publications ItemList JSON-LD (matches the visible list)
         run: node --test tests/publications-itemlist.test.mjs
 
-      - name: Paper JSON-LD author linked to the Person node; home Selected Publications in the HTML
+      - name: Paper JSON-LD author linked to the Person node; plain-summary meta descriptions; home Selected Publications in the HTML
         run: node --test tests/academic-seo.test.mjs
 
       - name: Analytics click events (CV, PDF, DOI, Scholar, email) and no tracking off-site or under GPC

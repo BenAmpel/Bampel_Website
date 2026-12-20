@@ -27,6 +27,11 @@
 {{ $desc := "" }}
 {{ if .Params.summary }}
   {{ $desc = .Params.summary }}
+{{/* Paper pages: the plain-language summary ("In plain terms", front matter plain_summary) names the finding, while an
+   abstract usually opens with a generic background sentence ("Phishing attacks remain one of the most prevalent..."),
+   which is what searchers saw in the snippet. The abstract stays the fallback and stays in the ScholarlyArticle JSON-LD. */}}
+{{ else if .Params.plain_summary }}
+  {{ $desc = .Params.plain_summary | markdownify }}{{/* it may hold a Markdown link */}}
 {{ else if .Params.abstract }}
   {{ $desc = .Params.abstract }}
 {{ else if .IsPage }}
