@@ -30,7 +30,7 @@ tags:
 featured: false
 
 
-url_pdf: 'https://arxiv.org/abs/2108.01696'
+url_pdf: 'https://arxiv.org/pdf/2108.01696'
 plain_summary: "This paper bridges two separate cybersecurity resources: the CVE list of known software vulnerabilities and the MITRE ATT&CK framework of attacker tactics and defenses. The authors build a language model called CVET that automatically tags each vulnerability with one of ten ATT&CK tactics, using a self-distillation technique on top of RoBERTa, and the design improved F1-score. This lets security teams add preliminary ATT&CK information to the vulnerabilities they track."
 ---
 {{< altmetric doi="10.48550/arXiv.2108.01696" >}}
