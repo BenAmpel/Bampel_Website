@@ -119,6 +119,9 @@ jobs:
       - name: Publications ItemList JSON-LD (matches the visible list)
         run: node --test tests/publications-itemlist.test.mjs
 
+      - name: Paper JSON-LD author linked to the Person node; home Selected Publications in the HTML
+        run: node --test tests/academic-seo.test.mjs
+
       - name: Student dataset catalog ItemList JSON-LD (matches the cards)
         run: node --test tests/students-data-itemlist.test.mjs
 
