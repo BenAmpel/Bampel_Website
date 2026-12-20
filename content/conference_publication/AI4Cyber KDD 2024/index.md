@@ -1,4 +1,6 @@
 ---
+# Not listed: the CV (master record) does not count this as a refereed conference paper (2026-12-20).
+draft: true
 title: 'The 4th Workshop on Artificial Intelligence-enabled Cybersecurity Analytics'
 
 authors:

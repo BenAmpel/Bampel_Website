@@ -332,6 +332,26 @@
   status = 301
   force = true
 
+# Three entries left the publication lists on 2026-12-20 to match the CV: an arXiv preprint, the AI4Cyber-KDD 2024
+# workshop (service, not a paper) and a manuscript under review at ISR (its preprint PDF stays).
+[[redirects]]
+  from = "/conference_publication/predicting-organizational-cybersecurity-risk-a-deep-learning-approach/*"
+  to = "/publications/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/conference_publication/ai4cyber-kdd-2024/*"
+  to = "/publications/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/conference_publication/calibrating-llm-tutor-initiation-to-learner-expertise-proactive-and-re/*"
+  to = "/uploads/calibrating-llm-tutor-initiation.pdf"
+  status = 301
+  force = true
+
 # 301s for legacy URLs driving 404 traffic (GA audit, Aug 2026).
 # Old /publication/<slug> scheme, deleted /authors/ pages, theme demo
 # leftovers, and renamed slugs. Specific rules precede catch-alls.
