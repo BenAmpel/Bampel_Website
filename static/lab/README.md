@@ -274,6 +274,20 @@ Each event has `t` (ms since start), `type`, and `item`. Types: `move`, `down`, 
 - An approved storage location for the `post` or `jatos` sink. Do not point a live study at storage that GSU has not approved for human-subjects data.
 - Test on desktop and mobile; pointer features mean little on touch devices.
 
+## Alerts, restore, and the deploy test gate
+
+**Alerts** (`netlify/lib/lab/alerts.mjs`). After each hourly backup, `lab-backup` checks every listed study and tells the lab owner when something needs attention: the API answered `server_error` in the last hour (the router records the study, route and error class for each one under `errors/` in `lab-registry`, never the message or the request), a listed study's backup has not completed for 3 hours, its last self-test failed, or it has participants and no complete backup download in 7 days (the admin page records each download in `meta/last-download` and shows the same reminder under More → Backups & sharing). Set `LAB_ALERT_EMAIL` (one or more addresses, separated by commas; needs the lab's email, see "Email") and/or `LAB_ALERT_WEBHOOK` (an https address that receives `{"text": ...}`, such as a Slack or Teams incoming webhook). Each alert is sent at most once every 6 hours (the download reminder once a week) and is logged as `alert.sent` in the lab activity log. Alerts carry study IDs, counts and times only. With neither setting, the findings go to the function log only. Tests: `tests/lab/alerts.test.mjs`.
+
+**Restore** (`scripts/lab/restore.mjs`). Copies a study's hourly backup mirror (`m/{key}` in its backup store) back into a store. It reads by default and writes only with `--apply`; keys that already hold a different value are kept and listed unless `--overwrite`. Use `--registry` for researcher accounts and the studies list, and `--to <store>` to restore into a new store first. `--drill` is the rehearsal: it restores into a scratch store, compares it key for key with the mirror and the live store, prints the result, and deletes the scratch store. Run a drill before a study goes live. Against Netlify it needs `NETLIFY_SITE_ID` and `NETLIFY_AUTH_TOKEN`; `--local .lab-data` works on the folder `npm run lab` uses.
+
+    node scripts/lab/restore.mjs --drill --study <id>
+    node scripts/lab/restore.mjs --study <id> --to lab-<id>-restored          # dry run
+    node scripts/lab/restore.mjs --study <id> --to lab-<id>-restored --apply
+
+Not restorable: participant audio (never mirrored) and the registry's sign-in counters, links and session secret (people sign in again).
+
+**Deploy test gate.** The Netlify build runs `npm run test:lab` right after `npm ci`, so a failing lab test stops the deploy, including `[deploy now]` pushes and the scheduled build hook, which do not wait for GitHub CI. The runner runs test files in parallel (`LAB_TEST_JOBS`, default the machine's cores, at most 8).
+
 ## Verification study (multi-week, server-backed)
 
 `studies/verification/` runs repeated alert-triage sessions (default: four weekly sessions of eight alerts) with three between-subjects conditions (AI-first, evidence-first, control). The default design follows Clark, *Preserving Human Verification in AI-Augmented Decision Making* (Section 4): accurate AI in session 1, mostly accurate in session 2, incorrect, uncertain, and manipulated AI in session 3, and no AI in session 4. Everything participants see, and the session design, is editable on the admin page.
