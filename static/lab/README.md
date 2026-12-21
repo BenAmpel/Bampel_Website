@@ -32,7 +32,7 @@ static/lab/
 npm run lab
 ```
 
-Starts the whole lab on this computer (Node 20 or newer; no `npm install` needed), with studies and data kept in `.lab-data/` (gitignored), and opens the lab console signed in. The first run makes an owner key (`.lab-data/owner-key.txt`) and an example study, "Example: vishing training (5 arms)". On a Mac, `scripts/Start CCAIR Lab.command` does the same on a double-click. Optional settings go in `.env.lab` (gitignored): `ANTHROPIC_API_KEY` (the AI caller rephrases its scripted lines with Claude), `LAB_LLM_MODEL` (default `claude-opus-5-5`; `claude-haiku-5-5` answers faster), `LAB_LLM_TIMEOUT_MS` (default 4000), `PORT` (default 8899; the next free port is used), `LAB_HOST`, `LAB_DATA`. Flags: `--no-open`, `--reset-example`.
+Starts the whole lab on this computer (Node 20 or newer; no `npm install` needed), with studies and data kept in `.lab-data/` (gitignored), and opens the lab console signed in. The first run makes an owner key (`.lab-data/owner-key.txt`) and an example study, "Example: vishing training (5 arms)". On a Mac, `scripts/Start CCAIR Lab.command` does the same on a double-click. Optional settings go in `.env.lab` (gitignored): `ANTHROPIC_API_KEY` (the AI caller rephrases its scripted lines with Claude), `LAB_LLM_MODEL` (default `claude-opus-5-5`; `claude-haiku-5-5` answers faster), `LAB_LLM_TIMEOUT_MS` (default 4000), `PORT` (default 8899; the next free port is used), `LAB_HOST`, `LAB_DATA`, and `LAB_MAIL_PROVIDER=console` (invitation and reset emails print in the terminal; see "Email" below). Flags: `--no-open`, `--reset-example`.
 
 | Piece | File |
 |---|---|
@@ -372,11 +372,22 @@ Every request with a token checks the signature, the expiry, that the account ex
 
 Researcher tokens and participant tokens are different formats signed with different secrets (the registry's session secret and a study's pepper). The participant routes never read the `Authorization` header and a researcher token fails their check; the admin routes refuse a participant token. Both directions are tested.
 
+### Email
+
+`netlify/lib/lab/mail.mjs` sends the lab's email through one transactional provider over plain `fetch` (no SDK). Settings, as Netlify environment variables: `LAB_MAIL_PROVIDER` (`resend`, the default, or `postmark`; `console` prints messages in the terminal for `npm run lab`), `LAB_MAIL_API_KEY`, `LAB_MAIL_FROM` (a sender your university approves, such as `CCAIR Behavioral Lab <lab@...>`), optional `LAB_MAIL_REPLY_TO`, and optional `LAB_SITE_URL` (the address links point at; else Netlify's `URL`, else the request's own address). Without a key and a sender, nothing is sent and the lab works as before. The owner's console route `mail-status` reports whether email is on.
+
+- **What is sent:** researcher invitations (lab owner's Researchers section, and a study owner adding a new team member), reset links, and self-service resets. Plain text, no study details, only the link and when it expires.
+- **"Forgot your password?"** (sign-in page, route `auth/forgot`). It emails a reset link only to an active account (password set, not disabled), so a stranger cannot cancel an invitation still waiting to be accepted. The answer is the same for every address and takes at least 1.5 seconds, so neither its text nor its timing says which addresses have accounts. Limits: 10 requests an hour per client address, one message per account every 10 minutes. Without email the route answers `mail_off` and the page sends the person to the lab owner.
+- **Logging:** the registry activity log records `mail.sent` or `mail.failed` with the kind of message and the address, never the link or the text. Provider errors are reported to the console as `provider_<status>`, `timeout` or `network`.
+- **Refusals:** addresses with spaces, brackets or line breaks, and senders with line breaks, are refused before anything reaches the provider; line breaks in a subject are flattened.
+
+Tests: `tests/lab/mail.test.mjs` (both providers' request shapes, refusals, the routes, the limits and the same-answer rule, all against a fake `fetch`).
+
 ### Invitations and reset links
 
 The owner invites a researcher in the console (Researchers): name, email, per-study roles, optional lab owner. The server creates the account (no password yet) and returns a one-time link `/lab/signin/#invite=<token>` valid 7 days; only `sha256(token)` is stored (`invites/<hash>`, write-once). Opening it asks for a name and a password twice, then signs the person in and offers the authenticator. A password-reset link (`#reset=<token>`, 24 hours) works the same way but signs nobody in, so an authenticator is still asked for at the next sign-in. A link is consumed by writing `invites-used/<hash>` once before anything changes; of two simultaneous redemptions only one creates the key, and the other is refused (tested with racing requests on fast and slow stores). A weak password is rejected before the link is consumed. The token is in the address fragment, which browsers do not send to servers or in referrers, and the page removes it from the address bar.
 
-There is no email service. The console shows the link with a Copy button and an "Email this invitation" `mailto:` link addressed to the invitee, so the owner sends it from their own mail app. The same console section changes a researcher's study roles (effective on the next request), disables or enables, issues a reset link, signs the account out everywhere, removes its authenticator (for someone who lost the device and the codes), and removes the account. The owner cannot disable or remove their own account or take away their own lab owner access. All of this, and every sign-in, sign-out, password and authenticator change, goes to the registry audit log (`audit/` in `lab-registry`; Account activity in the console). Study-level actions by a researcher go to that study's audit log under the researcher's name and role, as before.
+When the lab can send email (see "Email" below), the server emails each invitation and reset link as it is made, and the console says "Emailed to ..." (or why it did not go out). Either way the console shows the link with a Copy button and an "Email this invitation" `mailto:` link addressed to the invitee, so the owner can still send it from their own mail app. A request can pass `send: false` to make a link without emailing it. The same console section changes a researcher's study roles (effective on the next request), disables or enables, issues a reset link, signs the account out everywhere, removes its authenticator (for someone who lost the device and the codes), and removes the account. The owner cannot disable or remove their own account or take away their own lab owner access. All of this, and every sign-in, sign-out, password and authenticator change, goes to the registry audit log (`audit/` in `lab-registry`; Account activity in the console). Study-level actions by a researcher go to that study's audit log under the researcher's name and role, as before.
 
 ### My studies
 
@@ -398,7 +409,7 @@ Every contact, request-access, and trouble-signing-in action is a `mailto:bampel
 
 **First researcher.** With the owner key: `/lab/admin/` > use the owner key > Researchers > Invite a researcher. Tick "Lab owner" for a second owner, or choose a role for each study. Copy the link, or use "Email this invitation". The link works once for 7 days. The first thing to do is invite yourself as a lab owner account, so day-to-day work does not need the key.
 
-**Locked out or lost a password.** The owner key always works, whatever the state of accounts: the key does not depend on any account record, the session secret, or the lockout. In the console choose "Reset password link" for the researcher and send it. A forgotten authenticator with no recovery codes: "Remove authenticator", then the researcher sets it up again. A locked email unlocks by itself after 15 minutes; to clear it now, delete the account's `signin-lock/<sha256(email)>/` keys from the `lab-registry` store (Netlify access needed).
+**Locked out or lost a password.** The owner key always works, whatever the state of accounts: the key does not depend on any account record, the session secret, or the lockout. With email on, the researcher uses "Forgot your password?" on the sign-in page. Otherwise, in the console choose "Reset password link" for the researcher and send it. A forgotten authenticator with no recovery codes: "Remove authenticator", then the researcher sets it up again. A locked email unlocks by itself after 15 minutes; to clear it now, delete the account's `signin-lock/<sha256(email)>/` keys from the `lab-registry` store (Netlify access needed).
 
 **If the owner key itself is lost:** set a new `LAB_ADMIN_KEY` in Netlify (16+ characters) and redeploy. If a lab owner account is the only way in, the key is the fallback; keep it where you keep other secrets.
 
@@ -406,7 +417,7 @@ Every contact, request-access, and trouble-signing-in action is a `mailto:bampel
 
 **Rotating the session secret** (if it may have leaked): delete `meta/session-secret` in the `lab-registry` store. Every session ends and the next sign-in creates a new secret.
 
-**Limits.** Sessions last 8 hours with no sliding renewal. There is no email verification beyond the invitation link, no self sign-up, and no single sign-on. The audit log lists attempts only for known accounts, so a flood against unknown addresses is visible only as `signin-fail/` keys.
+**Limits.** Sessions last 8 hours with no sliding renewal. There is no email verification beyond the invitation link, no self sign-up, and no single sign-on. Password resets are self-service only when email is on. The audit log lists attempts only for known accounts, so a flood against unknown addresses is visible only as `signin-fail/` keys.
 
 ### Researchers who run their own studies
 
