@@ -251,6 +251,39 @@ async function accessGateCheck(store, sent, want, now, ip) {
 export const CODE_WINDOW_MS = 15 * 60000;
 export const CODE_FAIL_LIMIT = 30;
 
+// Emailed sign-in codes (enrollment.verifyEmail; needs the lab's email, mail.mjs). Email sign-in on its own proves nothing:
+// anyone who knows a classmate's address could sign in as them. With verifyEmail, the first request sends a 6-digit code
+// to the address and answers code_sent, the same answer whether or not the address may take part, so the answer never
+// says who is enrolled. The participant then sends the email again with the code. Only a hash of the code is stored
+// (email-code/{id}), it lasts EMAIL_CODE_MS, allows EMAIL_CODE_TRIES wrong tries, and is removed once used. A new code is
+// sent at most once a minute and EMAIL_CODE_SENDS times an hour per address. Wrong codes also count toward the
+// per-address limit on wrong participant codes (code-try/).
+export const EMAIL_CODE_MS = 15 * 60000, EMAIL_CODE_TRIES = 5, EMAIL_CODE_SENDS = 5, EMAIL_CODE_GAP_MS = 60000;
+const emailCodeKey = pid => `email-code/${pid}`;
+const codeHash = (pepper, pid, code) => hmac(pepper, `email-code|${pid}|${code}`).toString('hex');
+async function sendEmailCode(S, pid, email, pepper, now, mail) {
+  const cur = await S.store.get(emailCodeKey(pid));
+  const sends = ((cur && cur.sends) || []).filter(t => t > now - 3600000);
+  if (cur && cur.createdAt > now - EMAIL_CODE_GAP_MS && cur.expiresAt > now) return;   // one was just sent: use that one
+  if (sends.length >= EMAIL_CODE_SENDS) return;
+  const code = String(randomInt(0, 1000000)).padStart(6, '0');
+  await S.store.set(emailCodeKey(pid), { hash: codeHash(pepper, pid, code), createdAt: now, expiresAt: now + EMAIL_CODE_MS, tries: 0, sends: [...sends, now] });
+  await mail.send({ to: email, subject: 'Your sign-in code for a CCAIR Behavioral Lab study',
+    text: `Your sign-in code is ${code}\n\nType it on the study page to continue. It works once and expires in ${EMAIL_CODE_MS / 60000} minutes.\n\nIf you did not try to sign in to a study, ignore this message.\n` });
+}
+async function checkEmailCode(S, pid, sent, pepper, now, ip) {
+  if ((await failureCount(S.store, 'code-try/', ip, now, CODE_WINDOW_MS)) >= CODE_FAIL_LIMIT) return { error: 'too_many_tries', status: 429 };
+  const code = String(sent == null ? '' : sent).replace(/\s+/g, '');
+  const cur = await S.store.get(emailCodeKey(pid));
+  const bad = async error => { await recordFailure(S.store, 'code-try/', ip, now, CODE_WINDOW_MS); return { error, status: 401 }; };
+  if (!cur || !cur.hash) return bad('bad_email_code');
+  if (cur.expiresAt <= now || cur.tries >= EMAIL_CODE_TRIES) return bad('email_code_expired');
+  const want = Buffer.from(cur.hash, 'hex'), got = Buffer.from(codeHash(pepper, pid, code), 'hex');
+  if (/^\d{6}$/.test(code) && timingSafeEqual(want, got)) return null;
+  await update(S.store, emailCodeKey(pid), d => { d.tries = (d.tries || 0) + 1; });
+  return bad('bad_email_code');
+}
+
 export async function login(S, creds = {}, now = Date.now(), opts = {}) {
   const ip = opts.ip || '';
   const store = S.store;
@@ -274,15 +307,27 @@ export async function login(S, creds = {}, now = Date.now(), opts = {}) {
     if (!pepper || !EMAIL_RE.test(email)) return notEnrolled;
     const pid = pidFor(pepper, email);
     p = await store.get(pKey(pid));
+    const verify = en.verifyEmail === true;
+    if (verify) {
+      if (!opts.mail || !opts.mail.configured) return { error: 'mail_off', status: 503 };
+      if (creds.emailCode == null || String(creds.emailCode).trim() === '') {
+        if (p || (canSignUp && !notOpen(S, c0))) await sendEmailCode(S, pid, email, pepper, now, opts.mail);
+        return { error: 'code_sent', status: 401, email };
+      }
+      const bad = await checkEmailCode(S, pid, creds.emailCode, pepper, now, opts.ip || '');
+      if (bad) return bad;
+    }
     if (!p) {
       if (!canSignUp) return notEnrolled;
       if (notOpen(S, c0)) return NOT_OPEN;
       { const g = await sealGate(S, now); if (g) return g; }
-      if (!creds.confirm) return { error: 'confirm_new', status: 401, email };
+      // A code from the inbox already shows the address is right, so the "is this your email?" step is skipped.
+      if (!creds.confirm && !verify) return { error: 'confirm_new', status: 401, email };
       [p] = await enroll(S, [pid], { gapDays: en.gapDays, label: en.label || null, selfSignup: true }, now, Math.random);
     }
     const seal = await sealerFor(S);
     await setNew(store, contactKey(p.code), { email: seal ? seal(email) : email, firstSeenAt: now });
+    if (verify) await store.delete(emailCodeKey(pid));   // used: it cannot sign in again
   } else if (creds.panelId != null) {
     // Online panels (Prolific, MTurk, CloudResearch): the panel's participant ID arrives in the study link
     // (?PROLIFIC_PID=...). The study ID is a keyed hash of it, like an email, so the same person always gets the
