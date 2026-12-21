@@ -525,16 +525,16 @@ async function mailLink(mail, registry, who, kind, link, { email, name }, now) {
 // an account, and the same whether or not a message went out. Limits: FORGOT_IP_LIMIT requests per address an hour, and one
 // message per account every FORGOT_ACCOUNT_MS, so nobody can flood an inbox or keep cancelling someone's newest link.
 const FORGOT_IP_LIMIT = 10, FORGOT_WINDOW_MS = 3600000, FORGOT_ACCOUNT_MS = 10 * 60000;
-async function forgotPassword(body, req, { registry, now, mail }) {
+async function sendResetEmail(body, req, { registry, now, mail }) {
   const started = Date.now();
-  const r = await forgotInner(body, req, { registry, now, mail });
+  const r = await resetEmailInner(body, req, { registry, now, mail });
   // Every answer takes at least FORGOT_MIN_MS, so the time to send a message does not tell which addresses have accounts.
   const wait = FORGOT_MIN_MS - (Date.now() - started);
   if (wait > 0) await new Promise(res => setTimeout(res, wait));
   return r;
 }
 const FORGOT_MIN_MS = 1500;
-async function forgotInner(body, req, { registry, now, mail }) {
+async function resetEmailInner(body, req, { registry, now, mail }) {
   if (!mail.configured) return json({ error: 'mail_off', hint: 'This lab cannot send email yet. Ask the lab owner for a new link.' }, 503);
   const ip = clientIp(req);
   if ((await failureCount(registry, 'forgot-try/', ip, now, FORGOT_WINDOW_MS)) >= FORGOT_IP_LIMIT) return json({ error: 'too_many_tries', hint: 'Too many requests from this address. Wait an hour and try again.' }, 429);
@@ -554,7 +554,7 @@ async function forgotInner(body, req, { registry, now, mail }) {
 async function authRoute(route, req, body, { registry, now, mail }) {
   if (req.method !== 'POST') return json({ error: 'post_required' }, 405);
   switch (route) {
-    case 'forgot': return forgotPassword(body, req, { registry, now, mail });
+    case 'forgot': return sendResetEmail(body, req, { registry, now, mail });
     case 'signin': return reply(await acc.signIn(registry, body, { now, ip: req.headers.get('x-nf-client-connection-ip') || '' }));
     case 'link-info': return reply(await acc.linkInfo(registry, body.token, now));
     case 'accept': return reply(await acc.acceptLink(registry, body, now));
