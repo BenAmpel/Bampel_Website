@@ -1,16 +1,18 @@
 // Runs the lab study tests: node tests/lab/run.mjs (or npm run test:lab). No network or Netlify needed.
 // Each file runs in its own process, several at a time (LAB_TEST_JOBS, default: the machine's cores, at most 8), and the
-// results print in file order. The Netlify build runs this before publishing (netlify.toml), so a failing test stops a deploy.
+// results print in file order. Tests never see the machine's lab settings or keys (clean-env.mjs). The Netlify build runs
+// this before publishing (netlify.toml), so a failing test stops a deploy.
 import { readdirSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { availableParallelism } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { cleanEnv } from './clean-env.mjs';
 const dir = dirname(fileURLToPath(import.meta.url));
 const files = readdirSync(dir).filter(f => f.endsWith('.test.mjs')).sort();
 const jobs = Math.max(1, Number(process.env.LAB_TEST_JOBS) || Math.min(8, availableParallelism()));
 const runOne = f => new Promise(done => {
-  const p = spawn(process.execPath, [join(dir, f)], { stdio: ['ignore', 'pipe', 'pipe'] });
+  const p = spawn(process.execPath, [join(dir, f)], { env: cleanEnv(), stdio: ['ignore', 'pipe', 'pipe'] });
   let out = '';
   p.stdout.on('data', d => { out += d; }); p.stderr.on('data', d => { out += d; });
   p.on('close', code => done({ f, ok: code === 0, out }));
