@@ -14,6 +14,7 @@ import * as admin from './admin.mjs';
 import * as backup from './backup.mjs';
 import * as acc from './accounts.mjs';
 import { runSelfTest } from './selftest.mjs';
+import { launchChecklist, isReady } from './checklist.mjs';
 import { getStudy, listStudies, createStudy, updateStudy, deleteStudy, typeFor } from './registry.mjs';
 import { TYPES } from './types/index.mjs';
 import { importSurvey, ImportError } from './import/index.mjs';
@@ -51,13 +52,26 @@ const MAX_IMPORT_BODY = 8_000_000;   // a survey file as JSON text (an .xlsx is 
 
 const NEED = {
   me: 'viewer', participants: 'viewer', codes: 'viewer', 'design.json': 'viewer', 'codebook.csv': 'viewer', 'codebook.md': 'viewer', 'export-wide.csv': 'viewer', 'bundle.zip': 'viewer', 'export.csv': 'viewer', 'export-surveys.csv': 'viewer', 'export.json': 'viewer', rows: 'viewer', records: 'viewer', raw: 'viewer',
-  content: 'viewer', 'content-history': 'viewer',
+  content: 'viewer', 'content-history': 'viewer', checklist: 'viewer',
   'content-save': 'editor', 'content-restore': 'editor', import: 'editor', preview: 'editor',
   roster: 'manager', lookup: 'manager', 'credit.csv': 'manager', integrity: 'manager', create: 'manager', 'set-test': 'manager',
   delete: 'owner', 'delete-test': 'owner', 'structure-reset': 'owner', 'self-test': 'owner', 'backup-status': 'owner', 'backup-run': 'owner', 'backup-part': 'owner',
   team: 'owner', 'team-add': 'owner', 'team-remove': 'owner', activity: 'owner',
   seal: 'viewer', 'seal-set': 'owner', members: 'owner', 'member-set': 'owner'   // the study's public key for sealed fields (seal.mjs); the private key never comes here
 };
+
+// The facts the launch checklist reads from a study's store (checklist.mjs). A few single reads and one short list, no participant scan.
+async function checklistFacts(S, c) {
+  const info = await sealInfo(S.store), required = !!(await S.store.get('meta/key-required'));
+  const previewed = {};
+  for (const k of await S.store.list('meta/previewed/')) previewed[k.slice('meta/previewed/'.length)] = (await S.store.get(k) || {}).at || true;
+  return { sealed: !!info.enabled, keyRequired: required, unsealedOk: !required && !!(await S.store.get('meta/unsealed-ok')),
+    conditions: S.type.conditionsOf(c), previewed, selfTest: await S.store.get('meta/selftests') };
+}
+async function checklistFor(S) {
+  const c = await content.getContent(S.store, S.type), items = launchChecklist(S, c, await checklistFacts(S, c));
+  return { items, ready: isReady(items) };
+}
 
 export async function handle(req, { getStore, env, now, fetch: fetchImpl = globalThis.fetch }) {
   const clock = typeof now === 'function' ? now : Date.now;   // tests inject a clock
@@ -165,6 +179,7 @@ export async function handle(req, { getStore, env, now, fetch: fetchImpl = globa
             locked, ...(typeof live === 'boolean' ? { live } : {}) });
         }
         case 'participants': return json(await E.listParticipants(S));
+        case 'checklist': return json(await checklistFor(S));   // "Ready to launch" (checklist.mjs); booleans and plain text only, no codes
         // The integrity report (integrity.mjs): reasons worth a look, per person and per pair. Each view is in the activity log.
         case 'integrity': {
           const r = await integrityReport(S, c, { includeTest: url.searchParams.get('test') === '1' });
@@ -277,6 +292,7 @@ export async function handle(req, { getStore, env, now, fetch: fetchImpl = globa
           const r = await E.createParticipants(S, 1, { label: 'preview', gapDays: 0, test: true, condition: cond || undefined });
           const made = r.created[0];
           await admin.audit(S.store, who, 'preview', `${made.code} (${made.condition})`);
+          if (made.condition) await S.store.set(`meta/previewed/${made.condition}`, { at: clock(), by: who.name });   // for the launch checklist
           return json({ code: made.code, condition: made.condition, url: `${study.paths.participant}?code=${encodeURIComponent(made.code)}&preview=1` });
         }
         case 'self-test': {
@@ -284,6 +300,9 @@ export async function handle(req, { getStore, env, now, fetch: fetchImpl = globa
           if (r.done) {
             await admin.audit(S.store, who, 'self_test', `${r.condition}: ${r.passed} passed, ${r.failed} failed${r.kept ? ', kept ' + r.code : ''}`);
             await S.store.set('meta/last-selftest', { at: clock(), condition: r.condition, passed: r.passed, failed: r.failed, by: who.name });   // shown on "My studies"
+            // Per condition and per content version, for the launch checklist: a save starts the record over.
+            const prev = await S.store.get('meta/selftests'), ver = c.version || 0;
+            await S.store.set('meta/selftests', { version: ver, conds: { ...(prev && prev.version === ver ? prev.conds : {}), [r.condition]: { at: clock(), passed: r.passed, failed: r.failed } } });
           }
           return reply(r);
         }
@@ -442,7 +461,21 @@ async function labRoute(route, req, body, { registry, getStore, ownerKey, clock,
       if (!from) return json({ error: 'no_study', hint: 'That study no longer exists.' }, 404);
       return reply(await cloneStudy(registry, st => blobsStore(getStore, st.storeName), { store: blobsStore(getStore, from.storeName), type: typeFor(from), study: from }, { id: body.id, name: body.name }, who, now));
     }
-    case 'update': return needPost() || reply(await updateStudy(registry, String(body.id || ''), body));
+    case 'checklist': {   // the same list as a study's admin route, for the console's List button (owners)
+      const study = await getStudy(registry, new URL(req.url).searchParams.get('id') || '');
+      if (!study) return json({ error: 'no_study' }, 404);
+      return json(await checklistFor({ store: blobsStore(getStore, study.storeName), type: typeFor(study), study }));
+    }
+    case 'update': {
+      if (!post) return needPost();
+      const id = String(body.id || ''), r = await updateStudy(registry, id, body);
+      // Listing or unlisting goes in the study's own activity log; a reason (typed when "List anyway" was chosen) is kept with it.
+      if (r.ok && typeof body.listed === 'boolean') {
+        const study = await getStudy(registry, id), reason = typeof body.reason === 'string' ? body.reason.trim().slice(0, 300) : '';
+        if (study) await admin.audit(blobsStore(getStore, study.storeName), who, body.listed ? 'study.list' : 'study.unlist', body.listed ? `listed on the lab page${reason ? ' with required checklist items not done. Reason: ' + reason : ''}` : 'removed from the lab page', now);
+      }
+      return reply(r);
+    }
     case 'delete-study':   // an archived study, for good; the console repeats the call until done (registry.mjs, deleteStudy)
       return needPost() || reply(await deleteStudy({ registry, registryBackup: blobsStore(getStore, 'lab-registry-backup'), getStoreFor: name => blobsStore(getStore, name) }, body.id, body.confirm, who, { now }));
     case 'researchers': return json(await acc.listResearchers(registry));

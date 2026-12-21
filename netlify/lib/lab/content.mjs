@@ -117,6 +117,7 @@ export function engineDefaults() {
     version: 0,
     embedded: [],
     minutesPerSession: 15,
+    // approved is the IRB acknowledgment (the Sign-up & consent box); consent.irbProtocol (optional, up to 60 characters, no default so saved designs keep their shape) is the protocol number shown in the launch checklist.
     consent: { approved: false, paragraphs: ['[Paste the IRB-approved consent text here. Leave a blank line between paragraphs.]'], agreeLabel: 'I am 18 or older and I agree to participate.' },
     enrollment: { open: true, domains: ['gsu.edu', 'student.gsu.edu'], gapDays: 0, label: 'self-signup',
       // Online panel sign-in (Prolific and similar): the participant ID comes from the study link; the completion link is shown at the end.
@@ -329,6 +330,7 @@ export function validateContent(c, type) {
   if (!intIn(c.minutesPerSession, 1, 180)) e.push('Minutes per session must be a whole number from 1 to 180.');
   if (!c.consent || !Array.isArray(c.consent.paragraphs) || !c.consent.paragraphs.length || !c.consent.paragraphs.every(p => str(p))) e.push('Consent needs at least one paragraph.');
   if (c.consent && !str(c.consent.agreeLabel, 300)) e.push('Consent needs an agreement checkbox label.');
+  if (c.consent && c.consent.irbProtocol != null && !(typeof c.consent.irbProtocol === 'string' && c.consent.irbProtocol.length <= 60)) e.push('The IRB protocol number must be 60 characters or fewer.');
   const rec = c.consent && c.consent.recording;
   if (rec != null) {
     if (typeof rec !== 'object' || typeof rec.enabled !== 'boolean') e.push('Recording consent: choose whether participants are asked to be recorded.');

@@ -197,7 +197,7 @@
       '<div class="section"><h2>Create pilot access codes</h2><p class="muted">For pilots and team testing without a roster. Mark them as test so they are excluded from the counts and can be deleted in one step. Gap days sets the minimum wait between sessions (0 for piloting).</p>' +
       '<form class="row" id="createform"><label>How many <input class="w90" type="number" id="count" min="1" max="300" value="3"></label><label>Label (optional) <input class="w160" type="text" id="label" placeholder="pilot-oct"></label>' +
       '<label>Gap days <input class="w90" type="number" id="gap" min="0" max="60" placeholder="default"></label><label class="check"><input type="checkbox" id="test" checked> Test codes</label><button type="submit">Create</button></form><div id="created" class="keybox" hidden></div></div></section>' +
-    '<section data-tab="content" hidden><p class="muted" id="contentinfo"></p><div id="contentwarn"></div><p class="ok" id="say" role="status"></p><div class="editgrid"><nav class="tabs sub" id="subtabs" aria-label="Edit study sections"></nav><div class="editpane"><div id="viewsw"></div><fieldset class="fs-plain" id="editor"></fieldset></div></div>' +
+    '<section data-tab="content" hidden><p class="muted" id="contentinfo"></p><div id="contentwarn"></div><div id="launchcheck"></div><p class="ok" id="say" role="status"></p><div class="editgrid"><nav class="tabs sub" id="subtabs" aria-label="Edit study sections"></nav><div class="editpane"><div id="viewsw"></div><fieldset class="fs-plain" id="editor"></fieldset></div></div>' +
       '<div class="savebar" id="savebar" data-role="editor"><span id="dirty" class="muted">No unsaved changes.</span><input type="text" id="note" class="grow" placeholder="What changed? (optional, shown in the activity log)">' +
       '<button type="button" class="secondary" id="discard" disabled>Discard changes</button><button type="button" id="save" disabled>Save changes</button></div>' +
       '<div class="section"><h2>Versions</h2><p class="muted">Every save makes a new version. Restoring an old version saves it again as the newest version, so nothing is lost. Each answer records the version it was collected under.</p><div class="table-wrap"><table id="vtbl"></table></div></div>' +
@@ -748,6 +748,7 @@
     return n % 2 ? rows.concat(rows.map(function (x) { return x.slice().reverse(); })) : rows;
   }
   function loadContent(force) {
+    loadChecklist();
     if (draft && !force) return renderEditor();
     Promise.all([getJSON('content'), getJSON('content-history'), getJSON('participants')]).then(function (res) {
       var c = res[0];
@@ -777,6 +778,47 @@
       renderEditor();
     }).catch(function (e) { err(e.message); });
   }
+  // ---------- Ready to launch (netlify/lib/lab/checklist.mjs) ----------
+  // A list at the top of Edit study while the study has no real sign-ups: what is done, what is not, and a Fix button that
+  // opens the place to do it. It reads the saved version of the study, so it follows each save.
+  var CHECK_FOCUS = { irb: '[data-path="consent.approved"]', panel: '[data-path="enrollment.panel.completionCode"]', quota: '[data-quota="total"]',
+    minutes: '[data-path="minutesPerSession"]', prompts: '[data-path="chat.promptsReviewed"]', preview: '#preview', selftest: '#selftest' };
+  var CHECK = [];
+  function fixAllowed(fix) { return !fix || (fix.focus === 'preview' ? can('editor') : fix.focus === 'selftest' ? can('owner') : true); }
+  function renderChecklist() {
+    var box = $('launchcheck');
+    if (!box) return;
+    if (!CHECK.length || (me && me.live === true)) { box.innerHTML = ''; return; }
+    var done = CHECK.filter(function (i) { return i.ok; }).length, todo = CHECK.filter(function (i) { return !i.ok && i.level === 'required'; }).length;
+    box.innerHTML = '<section class="launch" aria-labelledby="launchhead"><h2 id="launchhead">Ready to launch: ' + done + ' of ' + CHECK.length + ' done</h2>' +
+      '<p class="muted">' + (todo ? todo + (todo === 1 ? ' required item is' : ' required items are') + ' still to do before you list the study or invite participants.' : 'Every required item is done.') + ' This list follows the saved version of the study.</p>' +
+      '<ul class="launch-list">' + CHECK.map(function (i, n) {
+        return '<li class="launch-item" data-check="' + esc(i.id) + '" data-ok="' + (i.ok ? '1' : '0') + '"><span class="launch-mark" aria-hidden="true">' + (i.ok ? '&#10003;' : '&#9675;') + '</span>' +
+          '<div class="launch-body"><p class="launch-title"><strong>' + esc(i.label) + '</strong> <span class="launch-state">' + (i.ok ? 'Done' : 'To do') + '</span> <span class="pill">' + (i.level === 'required' ? 'Required' : 'Recommended') + '</span></p>' +
+          '<p class="muted launch-detail">' + esc(i.detail) + '</p></div>' +
+          (!i.ok && fixAllowed(i.fix) ? '<button type="button" class="secondary small" data-fix="' + n + '" aria-label="Fix: ' + esc(i.label) + '">Fix</button>' : '') + '</li>';
+      }).join('') + '</ul></section>';
+  }
+  function loadChecklist() {
+    if (!$('launchcheck')) return Promise.resolve();
+    return getJSON('checklist').then(function (r) { CHECK = r.items || []; renderChecklist(); }).catch(function () { CHECK = []; renderChecklist(); });
+  }
+  // Opens the tab and section named in the item's fix, then puts focus on the control to use.
+  function goFix(fix) {
+    if (fix.tab === 'content' && fix.sub && subs().some(function (s) { return s[0] === fix.sub; })) sub = fix.sub;
+    showTab(fix.tab);
+    if (fix.focus === 'selftest') { var d = document.querySelector('.testing-tools'); if (d) d.open = true; }
+    var tries = 0;
+    (function focus() {
+      var el = fix.focus && CHECK_FOCUS[fix.focus] ? document.querySelector(CHECK_FOCUS[fix.focus]) : null;
+      if (el && !el.closest('[hidden]')) { el.focus(); if (el.scrollIntoView) el.scrollIntoView({ block: 'center' }); return; }
+      if (++tries < 40) setTimeout(focus, 50);
+    })();
+  }
+  $('launchcheck').addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('button[data-fix]'); if (!b || !CHECK[Number(b.getAttribute('data-fix'))]) return;
+    goFix(CHECK[Number(b.getAttribute('data-fix'))].fix);
+  });
   // The owner's way out of a structure lock set by mistake (route structure-reset, refused while real participants remain).
   $('contentwarn').addEventListener('click', function (e) {
     if (!e.target.closest || !e.target.closest('#unlock')) return;
@@ -988,7 +1030,8 @@
         '<p class="muted">If the study uses the AI chatbot, voice or speech services, or media hosted by another company, the consent text should name those services and say what they receive.</p>' +
         field('Consent text (leave a blank line between paragraphs; email addresses become links)', '<textarea id="consenttext" rows="14">' + esc(draft.consent.paragraphs.join('\n\n')) + '</textarea>') +
         field('Agreement checkbox label', inp('consent.agreeLabel', draft.consent.agreeLabel)) +
-        checkbox('data-path="consent.approved" data-bool="1"', draft.consent.approved, 'This is the IRB-approved consent text (removes the "draft" banner participants see)');
+        checkbox('data-path="consent.approved" data-bool="1"', draft.consent.approved, 'This is the IRB-approved consent text (removes the "draft" banner participants see)') +
+        '<div class="grid3">' + field('IRB protocol number (optional, shown in the Ready to launch list)', inp('consent.irbProtocol', draft.consent.irbProtocol || '', ' maxlength="60" autocomplete="off"')) + '</div>';
     } else if (sub === 'order') {
       var dz = draft.design || {}, blocks = me.study.type === 'multimodal';
       h = '<h3 style="margin:0 0 8px">Latin square</h3>' +
@@ -1579,7 +1622,36 @@
         });
       }).catch(function (x) { err(x.message); $('ifile').focus(); });
     });
+    // Listing a study on the public lab page: the required items of its Ready to launch list are checked first. When some are not
+    // done, an inline panel lists them and "List anyway" needs a typed reason, which goes to the study's activity log.
+    function setListed(id, on, reason) {
+      var body = { id: id, listed: on }; if (reason) body.reason = reason;
+      return postJSON('update', body).then(list).catch(function (x) { err(x.message); });
+    }
+    function listGate(id, at) {
+      var s = ROWS.filter(function (x) { return x.id === id; })[0] || { name: id, paths: {} }, box = $('clonebox');
+      err(); box.innerHTML = '';
+      getJSON('checklist?id=' + encodeURIComponent(id)).then(function (r) {
+        var todo = (r.items || []).filter(function (i) { return i.level === 'required' && !i.ok; });
+        if (!todo.length) return setListed(id, true, '');
+        box.innerHTML = '<form class="qcard" id="lgf" aria-labelledby="lghead"><h3 id="lghead" tabindex="-1">' + esc(s.name) + ' is not ready to list</h3>' +
+          '<p>' + todo.length + (todo.length === 1 ? ' required item is' : ' required items are') + ' not done:</p>' +
+          '<ul>' + todo.map(function (i) { return '<li><strong>' + esc(i.label) + '.</strong> ' + esc(i.detail) + '</li>'; }).join('') + '</ul>' +
+          '<p class="muted">Finish these on the study\'s Edit study page, or list it anyway and say why. Your reason is saved in the study\'s activity log.</p>' +
+          '<label class="f">Why list it now? (required to list anyway)<input type="text" id="lgreason" maxlength="300" autocomplete="off"></label>' +
+          '<div class="row"><button type="submit" class="danger">List anyway</button>' + (s.paths && s.paths.admin ? '<a class="btn secondary" href="' + esc(s.paths.admin) + '">Open the study\'s admin page</a>' : '') + '<button type="button" class="secondary" id="lgcancel">Cancel</button></div></form>';
+        $('lghead').focus();
+        $('lgcancel').addEventListener('click', function () { box.innerHTML = ''; at.focus(); });
+        $('lgf').addEventListener('submit', function (ev) {
+          ev.preventDefault(); err();
+          var reason = $('lgreason').value.trim();
+          if (reason.length < 5) { err('Type a reason of at least a few words to list this study anyway.'); $('lgreason').focus(); return; }
+          box.innerHTML = ''; setListed(id, true, reason);
+        });
+      }).catch(function (x) { err('Could not check whether ' + s.name + ' is ready to list: ' + x.message + ' Try again.'); });
+    }
     $('stbl').addEventListener('click', function (e) {
+      var lg = e.target.getAttribute && e.target.getAttribute('data-list'); if (lg && lg.split('|')[1] === '1') return listGate(lg.split('|')[0], e.target);
       var sum = e.target.getAttribute && e.target.getAttribute('data-sum'); if (sum) return loadSum(sum);
       var cl = e.target.getAttribute && e.target.getAttribute('data-clone'); if (cl) return cloneForm(cl, e.target);
       var dl = e.target.getAttribute && e.target.getAttribute('data-del'); if (dl) return deleteForm(dl, e.target);
