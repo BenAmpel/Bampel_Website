@@ -580,6 +580,9 @@
   function loadBackup() {
     getJSON('backup-status').then(function (b) {
       $('bkstatus').innerHTML = b.lastRunAt ? 'Last backup run ' + esc(fmt(b.lastRunAt)) + (b.complete ? ' (complete)' : ' (catching up: ' + b.pending + ' records left)') + '. Last complete copy: ' + esc(fmt(b.lastCompleteAt) || 'not yet') + '. Records in backup: ' + b.keysInMirror + ' of ' + b.keysInStudy + '.' : 'No backup has run yet. The first hourly run happens within an hour, or click "Run backup now".';
+      // The hourly backup stays on Netlify. Remind the owner to keep a copy elsewhere (alerts.mjs emails the same reminder weekly).
+      var stale = !b.lastDownloadAt || Date.now() - b.lastDownloadAt > 7 * 86400000;
+      $('bkstatus').innerHTML += '<br>' + (stale ? '<strong>' + (b.lastDownloadAt ? 'The last complete backup download was ' + esc(fmt(b.lastDownloadAt)) + ', more than a week ago.' : 'No complete backup has been downloaded yet.') + '</strong> Download one and save it to GSU-approved storage.' : 'Last complete backup download: ' + esc(fmt(b.lastDownloadAt)) + '.');
     }).catch(function (e) { $('bkstatus').textContent = e.message; });
   }
   $('bkrun').addEventListener('click', function () {

@@ -30,6 +30,7 @@ import { buildBundle } from './bundle.mjs';
 import { failureCount, recordFailure, clientIp } from './limits.mjs';
 import { sealInfo, checkPublicKey, setSealKey, setRequireBrowser, publicSeal } from './seal.mjs';
 import { mailerFor } from './mail.mjs';
+import { recordError } from './alerts.mjs';
 
 // Arm names by id, so admin pages can show "Practice with feedback (arm3)" instead of the bare id.
 const armLabels = c => Object.fromEntries((Array.isArray(c?.design?.conditions) ? c.design.conditions : []).filter(x => x && typeof x.id === 'string' && typeof x.label === 'string' && x.label.trim()).map(x => [x.id, x.label.trim()]));
@@ -218,7 +219,7 @@ export async function handle(req, { getStore, env, now, fetch: fetchImpl = globa
         }
         case 'members': return json(await acc.studyTeam(registry, study.id));   // researcher accounts with a role here
         case 'activity': return json(await admin.auditLog(S.store));
-        case 'backup-status': return json(await backup.backupStatus(backupStore()));
+        case 'backup-status': return json({ ...(await backup.backupStatus(backupStore())), lastDownloadAt: ((await S.store.get('meta/last-download')) || {}).at || null });
         case 'backup-part': {
           const part = url.searchParams.get('part');
           if (part === 'people') {
@@ -233,7 +234,8 @@ export async function handle(req, { getStore, env, now, fetch: fetchImpl = globa
             const vals = await E_getMany(S.store, keys.slice(page * 10, page * 10 + 10));
             return json({ total: keys.length, entries: vals.filter(([, v]) => v != null).map(([key, value]) => ({ key, value })) });
           }
-          if (part === 'meta') {
+          if (part === 'meta') {   // the last part of "Download complete backup": note when, for the weekly reminder (alerts.mjs)
+            await S.store.set('meta/last-download', { at: clock(), by: who.name });
             const keys = (await Promise.all(['content/current', 'cond/', 'cond-test/', 'consent/'].map(p => S.store.list(p)))).flat().filter(k => !k.startsWith('content/history/'));
             const vals = await E_getMany(S.store, keys);
             return json({ study: study.id, type: type.id, exportedAt: new Date().toISOString(), entries: vals.filter(([, v]) => v != null).map(([key, value]) => ({ key, value })),
@@ -376,6 +378,7 @@ export async function handle(req, { getStore, env, now, fetch: fetchImpl = globa
     return json({ error: 'not_found' }, 404);
   } catch (err) {
     console.error('lab-api error', studyId, route, err);
+    await recordError(registry, { study: studyId, route, err }, clock());   // counted by the hourly alert check (alerts.mjs)
     return json({ error: 'server_error' }, 500);
   }
 }
