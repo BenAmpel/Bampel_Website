@@ -106,7 +106,7 @@ export async function handle(req, { getStore, env, now, fetch: fetchImpl = globa
     const fm = route.match(/^file\/(f-[0-9a-f]{12}\.[a-z0-9]{2,4})$/);
     if (fm && (req.method === 'GET' || req.method === 'HEAD')) return await serveFile(S.store, fm[1], req);
     if (route === 'login') { const pass = body.passcode != null ? { passcode: String(body.passcode) } : {};
-      return reply(await E.login(S, body.email != null ? { email: body.email, confirm: body.confirm === true, ...pass } : body.panelId != null ? { panelId: body.panelId, panelMeta: { study: body.panelStudy, session: body.panelSession }, ...pass } : body.code != null ? { code: body.code, ...pass } : pass, clock(), { ip: clientIp(req) })); }
+      return reply(await E.login(S, body.email != null ? { email: body.email, confirm: body.confirm === true, emailCode: body.emailCode, ...pass } : body.panelId != null ? { panelId: body.panelId, panelMeta: { study: body.panelStudy, session: body.panelSession }, ...pass } : body.code != null ? { code: body.code, ...pass } : pass, clock(), { ip: clientIp(req), mail })); }
     if (['resume', 'consent', 'session', 'view', 'trial', 'survey', 'handoff', 'withdraw', 'checks', 'dq'].includes(route)) {
       const pid = await E.verifyToken(S, body.token);
       if (!pid) return json({ error: 'expired' }, 401);
