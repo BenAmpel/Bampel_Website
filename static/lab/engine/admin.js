@@ -21,6 +21,13 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function fmt(ms) { return ms ? new Date(ms).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : ''; }
   function err(msg) { $('err').textContent = msg || ''; if (msg) $('err').scrollIntoView({ block: 'nearest' }); }
+  // When the lab can send email (mail.mjs), the server has already emailed the link and says so (r.emailed). The link is
+  // still shown with a Copy button and a mailto link, so the owner can send it themselves if the email did not go out.
+  function mailNote(r, email) {
+    if (r.emailed) return '<p><strong>Emailed to ' + esc(email) + '.</strong> You do not need to send it yourself. The link is below in case it does not arrive.</p>';
+    if (r.emailError) return '<p class="error">The email to ' + esc(email) + ' did not go out (' + esc(r.emailError) + '). Copy the link and send it yourself.</p>';
+    return '';
+  }
   function clone(x) { return JSON.parse(JSON.stringify(x)); }
   var BASE = studyId ? '/api/lab/' + studyId + '/admin/' : '/api/lab/_lab/';
   function call(path, body) {
@@ -1163,7 +1170,7 @@
       var out = $('memout');
       if (r.link) {
         var url = location.origin + r.link.path;
-        out.innerHTML = '<div class="warn"><strong>Invitation for ' + esc(r.member.email) + '.</strong> Copy it now and send it to them yourself; it works once for 7 days.<p><input type="text" readonly class="mono w100" value="' + esc(url) + '" aria-label="Invitation link" id="memlink"></p></div>';
+        out.innerHTML = '<div class="warn">' + mailNote(r, r.member.email) + '<strong>Invitation for ' + esc(r.member.email) + '.</strong> ' + (r.emailed ? 'It works once for 7 days.' : 'Copy it now and send it to them yourself. It works once for 7 days.') + '<p><input type="text" readonly class="mono w100" value="' + esc(url) + '" aria-label="Invitation link" id="memlink"></p></div>';
         $('memlink').select();
       } else out.innerHTML = '<p class="muted">' + esc(r.member.email) + ' now has ' + esc(r.member.role) + ' access.</p>';
       $('memail').value = ''; $('mname').value = ''; loadMembers();
@@ -1381,11 +1388,11 @@
         }).join('') + (rows.length ? '' : '<tr><td colspan="5" class="muted">No researchers yet. Invite one below.</td></tr>');
       }).catch(function (e) { err(e.message); });
     }
-    // The link is shown with a Copy button and a mailto link to the invitee, so the owner sends it from their own mail app.
+    // The link is shown with a Copy button and a mailto link, so the owner can send it themselves (see mailNote).
     function linkPanel(r, what, email, name) {
       var url = location.origin + r.link.path, days = Math.round((r.link.expiresAt - Date.now()) / 3600000);
       var body = 'Hello ' + (name || '') + ',\n\nHere is your link for the CCAIR Behavioral Lab (' + what + '). It works once and expires in ' + (days >= 48 ? Math.round(days / 24) + ' days' : days + ' hours') + ':\n\n' + url + '\n\nBen';
-      return '<div class="warn"><strong>' + esc(what) + ' for ' + esc(email) + '.</strong> Copy it now: it is not shown again, though you can make a new one at any time.' +
+      return '<div class="warn">' + mailNote(r, email) + '<strong>' + esc(what) + ' for ' + esc(email) + '.</strong> ' + (r.emailed ? 'It is not shown again, though you can make a new one at any time.' : 'Copy it now: it is not shown again, though you can make a new one at any time.') +
         '<p><input type="text" readonly class="mono w100" id="linkbox" value="' + esc(url) + '" aria-label="Link"></p>' +
         '<div class="row"><button type="button" id="linkcopy">Copy link</button><a href="mailto:' + encodeURIComponent(email).replace(/%40/g, '@') + '?subject=' + encodeURIComponent('CCAIR Behavioral Lab') + '&amp;body=' + esc(encodeURIComponent(body)) + '">Email this invitation</a></div><p class="muted" id="linkstate" role="status"></p></div>';
     }

@@ -28,6 +28,7 @@ import { saveDq } from './quality.mjs';
 import { buildBundle } from './bundle.mjs';
 import { failureCount, recordFailure, clientIp } from './limits.mjs';
 import { sealInfo, checkPublicKey, setSealKey, setRequireBrowser, publicSeal } from './seal.mjs';
+import { mailerFor } from './mail.mjs';
 
 // Arm names by id, so admin pages can show "Practice with feedback (arm3)" instead of the bare id.
 const armLabels = c => Object.fromEntries((Array.isArray(c?.design?.conditions) ? c.design.conditions : []).filter(x => x && typeof x.id === 'string' && typeof x.label === 'string' && x.label.trim()).map(x => [x.id, x.label.trim()]));
@@ -57,9 +58,10 @@ const NEED = {
   seal: 'viewer', 'seal-set': 'owner', members: 'owner', 'member-set': 'owner'   // the study's public key for sealed fields (seal.mjs); the private key never comes here
 };
 
-export async function handle(req, { getStore, env, now }) {
+export async function handle(req, { getStore, env, now, fetch: fetchImpl = globalThis.fetch }) {
   const clock = typeof now === 'function' ? now : Date.now;   // tests inject a clock
   const url = new URL(req.url);
+  const mail = mailerFor(env, fetchImpl, url.origin);   // outbound email (mail.mjs); does nothing until LAB_MAIL_* are set
   const ownerKey = env.LAB_ADMIN_KEY || env.VC_ADMIN_KEY || '';
   let studyId, route;
   if (url.pathname.startsWith('/api/vc/')) { studyId = 'verification'; route = url.pathname.slice(8); }
@@ -76,7 +78,7 @@ export async function handle(req, { getStore, env, now }) {
   const registry = blobsStore(getStore, 'lab-registry');
 
   try {
-    if (studyId === '_lab') return await labRoute(route, req, body, { registry, getStore, ownerKey, clock });
+    if (studyId === '_lab') return await labRoute(route, req, body, { registry, getStore, ownerKey, clock, mail });
 
     const study = await getStudy(registry, studyId);
     if (!study) return json({ error: 'no_study' }, 404);
@@ -304,6 +306,7 @@ export async function handle(req, { getStore, env, now }) {
         case 'member-set': {   // give, change or remove one researcher account's role on this study (accounts.mjs, setStudyMember)
           const r = await acc.setStudyMember(registry, study.id, { email: body.email, name: body.name, role: body.role }, who, clock());
           if (r.ok) await admin.audit(S.store, who, 'team.account', `${r.member.email}: ${r.member.role || 'removed'}`, clock());
+          if (r.ok && r.link && body.send !== false) Object.assign(r, await mailLink(mail, registry, who, 'invite', r.link, { email: r.member.email, name: r.member.name }, clock()));
           return reply(r);
         }
         case 'seal-set': {   // body.publicKey: base64url X25519 key, or null to stop sealing new values; or body.requireBrowser alone
@@ -379,12 +382,12 @@ async function serveFile(store, name, req) {
 //   any signed-in: me, mystudies, study-summary (a researcher session, or the owner key)
 //   researcher:    account/* (their own settings; a session only)
 //   owner:         types, studies (all), create, clone, update, delete-study, researchers/*, activity (owner key or a lab owner account)
-async function labRoute(route, req, body, { registry, getStore, ownerKey, clock }) {
+async function labRoute(route, req, body, { registry, getStore, ownerKey, clock, mail }) {
   const now = clock(), key = req.headers.get('x-admin-key'), bearer = acc.bearerOf(req);
   if (route === 'studies' && req.method === 'GET' && !key && !bearer) {
     return json((await listStudies(registry)).map(s => ({ id: s.id, name: s.name, description: s.description, type: s.type, paths: { participant: s.paths.participant } })));
   }
-  if (route.startsWith('auth/')) return authRoute(route.slice(5), req, body, { registry, now });
+  if (route.startsWith('auth/')) return authRoute(route.slice(5), req, body, { registry, now, mail });
 
   // Who is asking: a researcher session, or the owner key.
   let who, session = null;
@@ -440,9 +443,20 @@ async function labRoute(route, req, body, { registry, getStore, ownerKey, clock 
     case 'delete-study':   // an archived study, for good; the console repeats the call until done (registry.mjs, deleteStudy)
       return needPost() || reply(await deleteStudy({ registry, registryBackup: blobsStore(getStore, 'lab-registry-backup'), getStoreFor: name => blobsStore(getStore, name) }, body.id, body.confirm, who, { now }));
     case 'researchers': return json(await acc.listResearchers(registry));
-    case 'researchers/invite': return needPost() || reply(await acc.inviteResearcher(registry, body, who, await studyIds(), now));
+    case 'researchers/invite': {
+      if (!post) return needPost();
+      const r = await acc.inviteResearcher(registry, body, who, await studyIds(), now);
+      if (r.ok && body.send !== false) Object.assign(r, await mailLink(mail, registry, who, 'invite', r.link, { email: r.account.email, name: r.account.name }, now));
+      return reply(r);
+    }
     case 'researchers/update': return needPost() || reply(await acc.updateResearcher(registry, String(body.id || ''), body, who, await studyIds(), now));
-    case 'researchers/reset-link': return needPost() || reply(await acc.resetLink(registry, String(body.id || ''), who, now));
+    case 'researchers/reset-link': {
+      if (!post) return needPost();
+      const r = await acc.resetLink(registry, String(body.id || ''), who, now);
+      if (r.ok && body.send !== false) Object.assign(r, await mailLink(mail, registry, who, r.kind, r.link, { email: r.email, name: r.name }, now));
+      return reply(r);
+    }
+    case 'mail-status': return json({ configured: mail.configured });
     case 'researchers/revoke': return needPost() || reply(await acc.revokeAll(registry, String(body.id || ''), who, now));
     case 'researchers/clear-totp': return needPost() || reply(await acc.clearTotp(registry, String(body.id || ''), who, now));
     case 'researchers/remove': return needPost() || reply(await acc.removeResearcher(registry, String(body.id || ''), who, now));
@@ -498,10 +512,49 @@ async function researcherRoute(route, req, body, { registry, getStore, session, 
   return json({ error: 'forbidden' }, 403);
 }
 
+// Emails a link that accounts.mjs just issued, when the lab can send mail, and notes it in the activity log (the address
+// and the kind of message, never the link). The response still carries the link, so the console can show it to copy.
+async function mailLink(mail, registry, who, kind, link, { email, name }, now) {
+  if (!mail || !mail.configured || !link) return { emailed: false };
+  const r = await mail.sendLink(kind, link, { email, name, by: who && who.id === 'account' ? who.name : '' });
+  await admin.audit(registry, who, r.emailed ? 'mail.sent' : 'mail.failed', `${kind === 'invite' ? 'invitation' : 'password reset'} to ${email}${r.emailError ? ` (${r.emailError})` : ''}`, now);
+  return r;
+}
+
+// "Forgot your password?": emails a reset link to an active account. The answer is the same whether or not the address has
+// an account, and the same whether or not a message went out. Limits: FORGOT_IP_LIMIT requests per address an hour, and one
+// message per account every FORGOT_ACCOUNT_MS, so nobody can flood an inbox or keep cancelling someone's newest link.
+const FORGOT_IP_LIMIT = 10, FORGOT_WINDOW_MS = 3600000, FORGOT_ACCOUNT_MS = 10 * 60000;
+async function sendResetEmail(body, req, { registry, now, mail }) {
+  const started = Date.now();
+  const r = await resetEmailInner(body, req, { registry, now, mail });
+  // Every answer takes at least FORGOT_MIN_MS, so the time to send a message does not tell which addresses have accounts.
+  const wait = FORGOT_MIN_MS - (Date.now() - started);
+  if (wait > 0) await new Promise(res => setTimeout(res, wait));
+  return r;
+}
+const FORGOT_MIN_MS = 1500;
+async function resetEmailInner(body, req, { registry, now, mail }) {
+  if (!mail.configured) return json({ error: 'mail_off', hint: 'This lab cannot send email yet. Ask the lab owner for a new link.' }, 503);
+  const ip = clientIp(req);
+  if ((await failureCount(registry, 'forgot-try/', ip, now, FORGOT_WINDOW_MS)) >= FORGOT_IP_LIMIT) return json({ error: 'too_many_tries', hint: 'Too many requests from this address. Wait an hour and try again.' }, 429);
+  await recordFailure(registry, 'forgot-try/', ip, now, FORGOT_WINDOW_MS);
+  const email = acc.normalizeEmail(body.email);
+  const sent = { ok: true, hint: `If an account uses that address, a link is on its way. It works once and expires in ${acc.RESET_HOURS} hours.` };
+  if (!acc.validEmail(email)) return json(sent);
+  // the per-account limit is keyed by the account id (a hash of the email), stored hashed again by failureCount
+  if ((await failureCount(registry, 'forgot-acct/', acc.accountId(email), now, FORGOT_ACCOUNT_MS)) >= 1) return json(sent);
+  await recordFailure(registry, 'forgot-acct/', acc.accountId(email), now, FORGOT_ACCOUNT_MS);
+  const r = await acc.selfResetLink(registry, email, now);
+  if (r) await mailLink(mail, registry, { name: 'self-service', role: 'researcher' }, 'reset', r.link, { email: r.email, name: r.name }, now);
+  return json(sent);
+}
+
 // Sign-in and links. No credentials needed; these never say whether an email has an account.
-async function authRoute(route, req, body, { registry, now }) {
+async function authRoute(route, req, body, { registry, now, mail }) {
   if (req.method !== 'POST') return json({ error: 'post_required' }, 405);
   switch (route) {
+    case 'forgot': return sendResetEmail(body, req, { registry, now, mail });
     case 'signin': return reply(await acc.signIn(registry, body, { now, ip: req.headers.get('x-nf-client-connection-ip') || '' }));
     case 'link-info': return reply(await acc.linkInfo(registry, body.token, now));
     case 'accept': return reply(await acc.acceptLink(registry, body, now));
