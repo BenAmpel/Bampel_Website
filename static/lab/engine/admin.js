@@ -966,7 +966,8 @@
       var en = draft.enrollment;
       h = '<h3 style="margin:0 0 8px">Sign-up</h3>' +
         checkbox('data-path="enrollment.open" data-bool="1"', en.open, 'Anyone with an email address at these domains can sign up (no list needed)') +
-        '<p class="muted">Participants type their email each session; the first time, they confirm it. There is no verification email, so the study relies on people entering their own address. Emails added on the Students tab can always sign in, even with sign-up off.</p>' +
+        checkbox('data-path="enrollment.verifyEmail" data-bool="1"', en.verifyEmail === true, 'Confirm each sign-in with a code emailed to the participant') +
+        '<p class="muted">Participants type their email each session. ' + (en.verifyEmail ? 'Each time, the lab emails them a 6-digit code to type in, so nobody can sign in with someone else\'s address. Turn this on for any study that gives credit or pay. It needs the lab\'s email to be set up: try it with Preview before you list the study.' : 'The first time, they confirm it. Without a code, the study relies on people entering their own address, so anyone who knows a classmate\'s email could sign in as them. Turn on the code for any study that gives credit or pay.') + ' Emails added on the Students tab can always sign in, even with sign-up off.</p>' +
         '<div class="grid3">' + field('Email domains (one per line, no @)', '<textarea data-domains="1" rows="3" class="mono">' + esc(en.domains.join('\n')) + '</textarea>') +
         field('Gap days between sessions (self sign-ups)', num('enrollment.gapDays', en.gapDays, 0, 60)) + field('Label for self sign-ups', inp('enrollment.label', en.label || '')) + '</div>' +
         '<div class="grid3">' + field('Study password (optional)', inp('enrollment.passcode', en.passcode || '', ' autocomplete="off" spellcheck="false"')) + '</div>' +
