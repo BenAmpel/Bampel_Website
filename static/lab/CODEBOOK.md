@@ -77,9 +77,14 @@ Trials CSV: one row per item (alert, scenario) answered. Surveys CSV: one row pe
 | `key_interval_cv` | Variation of between-key times (standard deviation / mean). People type unevenly; near 0 means software typing at a fixed rate |
 | `scripted_events` | Input events made by a script during the trial: pointer, key or typing events the browser marks untrusted, and clicks with no real press or key in the second before. The lab's own pages never create these. Blank before TraceLab 0.3.0 |
 | `key_interval_ms`, `key_hold_ms`, `typing_pauses` | Median time between typing keys (pauses of 2 s or more left out), median time a key was held, and the number of such pauses |
-| `trace_version` | TraceLab version that recorded the measures; `0.1.0` = before the October 2026 revision; `0.3.0` added `scripted_events` and `key_interval_cv`; `0.3.1` added `save_retries` |
+| `trace_version` | TraceLab version that recorded the measures; `0.1.0` = before the October 2026 revision; `0.3.0` added `scripted_events` and `key_interval_cv`; `0.3.1` added `save_retries`; `0.4.0` changed four: a retried save no longer splits or drops hover, field, hidden and no-input time; leaving nested parts ends the hover on both; the page's own jump to the top is not scrolling or a first interaction; a key held when the window or item changes has no hold time |
 | `save_retries` | Times saving the trial failed and was tried again; the trial went on with everything recorded. Blank before TraceLab 0.3.1 |
-| `raw_events`, `raw_events_sent` | Raw events stored and sent. A very long log keeps every event but thins pointer moves; 0 stored means the log was too large to keep |
+| `first_submit_ms` | Time from the item screen starting to the first press of the button that submits the trial. When `save_retries` is above 0, `rt_ms` and `trial_ms` run to the last press and include the failed save and the wait; use this column for the response time (the answer may still have been changed after the error). Blank for trials saved before this was recorded |
+| `raw_events`, `raw_events_sent` | Raw events stored and sent. A very long log keeps every event but thins pointer moves |
+| `raw_status` | `complete`: every numbered event from the start to the end of the item arrived and was stored. `thinned`: the same, with pointer moves thinned to fit. `cut`: the end was cut off to fit. `gaps`: events missing, repeated or out of order. `lost`: the log could not be stored (the answers were). `unverified`: recorded before events were numbered. Blank: no log |
+| `traces_dropped` | 1 = this trial's behavior measures were too large to store (over 50 KB), so they are blank; 0 = stored |
+| `raw_missing` | Numbered raw events that never arrived. Blank when they were not numbered |
+| `item_started_at`, `clock_diff_ms` | When the item began on the participant's own clock (it can be wrong), and the item's duration on that clock minus its duration on the timer used for every measure (far from 0: the computer slept or its clock was changed) |
 | `views` | Times the trial screen was shown (more than 1 means the page was reloaded mid-trial) |
 | `viewport_w`, `viewport_h` | Browser window size at submission |
 | `received_at` | Server time the answer arrived |
@@ -166,6 +171,8 @@ Trials CSV columns after `trial_index` (the generic identifier, behavior, and co
 | `chat_ended` | `user` = the participant ended it; `max` = the turn limit was reached; `error` = the chatbot stopped answering and the participant went on to the questions |
 | `chat_reached_min` | The conversation reached the minimum number of turns (1/0) |
 | `chat_safety_turns` | Turns answered with the fixed crisis message instead of the chatbot |
+| `chat_first_safety_turn`, `chat_turns_after_safety` | Turn number (from 1) that first got the crisis message; turns the participant took after it. Blank if no crisis message came; blank with `chat_safety_turns` above 0 means the row was submitted before these columns existed (as is `chat_median_since_ms` then) |
+| `chat_median_since_ms` | Median of `since_ms` in the transcript: time from the chatbot's message appearing to the participant sending theirs (reading plus writing or speaking) |
 | `chat_model` | The model that wrote the replies |
 | `chat_prompt_hash` | Short hash of the full instruction the chatbot was given (shared, condition, safety, format). Two values within one condition mean an instruction was edited during data collection |
 | `chat_median_llm_ms` | Median time the model took to reply |
@@ -183,7 +190,7 @@ Trials CSV columns after `trial_index` (the generic identifier, behavior, and co
 | `code`, `session`, `trial_index`, `turn` | Participant, session, trial (always 0), and turn number from 1 |
 | `condition` | The participant's condition |
 | `test` | 1 for a test participant or self-test run |
-| `at`, `since_ms` | Server time the turn was stored; time since the conversation started, on the participant's clock |
+| `at`, `since_ms` | Server time the turn was stored; time from the chatbot's previous message (the opening line for turn 1) appearing to the participant sending this one, on the participant's clock. In spoken studies it starts when the reply arrives, so it includes listening to it; after a page reload it starts again from the reload |
 | `input` | `text` (typed) or `voice` (spoken, then transcribed) |
 | `user_text` | What the participant sent, with emails, street addresses, and long numbers masked |
 | `heard_text`, `edited` | For spoken turns: the transcription before the participant touched it, and whether they changed it (1/0) |
@@ -192,6 +199,9 @@ Trials CSV columns after `trial_index` (the generic identifier, behavior, and co
 | `model`, `llm_ms` | The model and its reply time (blank and 0 for a safety turn) |
 | `prompt_hash` | Hash of the full instruction in force for this turn |
 | `user_words`, `bot_words` | Word counts |
+| `speech_ms`, `speech_wpm` | Spoken turns: length of the recording, and words heard per minute of it (blank for typed turns, recordings under half a second, and turns stored before this column existed) |
+| `user_thanks`, `user_please`, `user_greeting`, `user_goodbye`, `user_sorry` | Times the participant's message used thanks, please, a greeting at its start, a goodbye, or an apology (English word lists, counted from `user_text`) |
+| `user_you`, `user_i`, `user_question` | Second-person words (you, your), first-person singular words (I, me, my), and question marks in the participant's message. A spoken turn depends on the transcription's punctuation |
 
 No recording of the participant is kept. Failed replies store no turn, so the transcript has no gaps or placeholder lines; failures are counted in `chat_llm_errors`.
 
@@ -264,9 +274,11 @@ From the admin's **Raw events as CSV**. Every TraceLab event of every trial, in 
 | `x`, `y` | Pointer position in the participant's window (CSS pixels) |
 | `pointer` | `mouse`, `touch` or `pen` |
 | `key` | Key category only (`char`, `space`, `backspace`, `delete`, `enter`, `arrow`, `modifier`, `tab`, `other`); never the key |
-| `field`, `value` | For `answer` events: the answer and its value at that moment |
+| `field`, `value` | For `answer` events: the answer and its value at that moment. Typed answers have no value here, only their length (`len` in `details`) |
 | `ms` | A duration the event carries: hover dwell, key hold, or time in a form field |
 | `details` | Anything else the event carries, as JSON (for example the scroll position, the media position, the device at `start`) |
+| `seq` | The event's number. Numbers run without gaps within a trial, so a missing number is an event that never arrived. Blank for older logs |
+| `log_check` | `match`: the stored log is the one the trial record describes (SHA-256). `mismatch`: it is not (changed since, or two saves arrived at once). `unverified`: stored before digests. `orphan`: no trial record. A trial whose log is gone has one row of type `log_missing` or `log_lost` |
 
 ## Reaction-time studies (Stroop, flanker)
 

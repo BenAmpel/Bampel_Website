@@ -63,13 +63,13 @@ console.log('preloading: media found, plan swapped to memory, progress, failure 
 
 // ---------- the browser sends timing with every trial; preloading off sends none ----------
 const src = readFileSync(here('../../static/lab/engine/participant.js'), 'utf8');
-assert(/timing: \{ onsetMs: onset, onsetDelayMs: onset != null \? onset - t0 : null, frameMs: S\.frameMs, preloaded: env\(\)\.preload \? !!S\.preloaded : null \}/.test(src));
+assert(/timing: \{ onsetMs: onset, onsetDelayMs: onset != null \? onset - t0 : null, firstSubmitMs: firstSubmit, frameMs: S\.frameMs, preloaded: env\(\)\.preload \? !!S\.preloaded : null \}/.test(src));
 assert(/runChecks\(r\.session, function \(\) \{ if \(env\(\)\.preload\) return preloadPlan\(S\.plan, 0\); next\(\); \}\);/.test(src), 'without preloading (or checks) the session starts as before');
 assert(/if \(!any\) return done\(\);/.test(src), 'no checks configured: straight on');
 
 // ---------- server: cleaned, stored, exported ----------
 assert.equal(E.cleanTiming(null), null); assert.equal(E.cleanTiming({ onsetMs: 'x', frameMs: -3 }), null, 'junk is dropped');
-assert.deepEqual(E.cleanTiming({ onsetMs: 1234.5678, onsetDelayMs: 16.7, frameMs: 16.666, preloaded: true, extra: 1 }), { onsetMs: 1234.57, onsetDelayMs: 16.7, frameMs: 16.67, preloaded: true });
+assert.deepEqual(E.cleanTiming({ onsetMs: 1234.5678, onsetDelayMs: 16.7, firstSubmitMs: 850.123, frameMs: 16.666, preloaded: true, extra: 1 }), { onsetMs: 1234.57, onsetDelayMs: 16.7, firstSubmitMs: 850.12, frameMs: 16.67, preloaded: true });
 const type = TYPES.vignettes, store = memStore(), S = { store, type, study: { id: 'tm', name: 'T', type: 'vignettes', codePrefix: 'TM' } };
 const c = C.defaultContent(type); c.environment = { ...c.environment, preload: true };
 assert.equal((await C.saveContent(store, type, c, 'T', 0)).version, 1);
@@ -81,10 +81,10 @@ const [p] = (await E.createParticipants(S, 1, { gapDays: 0 })).created;
 await E.consent(S, p.code, true);
 const pl = await E.startSession(S, p.code);
 const q = Object.fromEntries((pl.questions || []).filter(x => x.type !== 'info').map(x => [x.id, x.type === 'scale' ? '1' : x.options ? x.options[0].value : '5']));
-assert((await E.saveTrial(S, p.code, 1, pl.trials[0].index, { answers: q, rtMs: 900, timing: { onsetMs: 5000.5, onsetDelayMs: 17, frameMs: 16.67, preloaded: true } })).ok);
+assert((await E.saveTrial(S, p.code, 1, pl.trials[0].index, { answers: q, rtMs: 900, timing: { onsetMs: 5000.5, onsetDelayMs: 17, firstSubmitMs: 850, frameMs: 16.67, preloaded: true } })).ok);
 assert((await E.saveTrial(S, p.code, 1, pl.trials[1].index, { answers: q, rtMs: 900 })).ok);
 const rows = await E.exportRows(S, 'trials');
 const r0 = rows.find(r => r.trial_index === pl.trials[0].index), r1 = rows.find(r => r.trial_index === pl.trials[1].index);
-assert.deepEqual([r0.onset_ms, r0.onset_delay_ms, r0.frame_ms, r0.preloaded], [5000.5, 17, 16.67, 1]);
-assert.deepEqual([r1.onset_ms, r1.frame_ms, r1.preloaded], ['', '', ''], 'a trial without timing has empty cells');
+assert.deepEqual([r0.onset_ms, r0.onset_delay_ms, r0.first_submit_ms, r0.frame_ms, r0.preloaded], [5000.5, 17, 850, 16.67, 1]);
+assert.deepEqual([r1.onset_ms, r1.first_submit_ms, r1.frame_ms, r1.preloaded], ['', '', '', ''], 'a trial without timing has empty cells');
 console.log('timing: cleaned on the server, onset_ms, onset_delay_ms, frame_ms, preloaded in the trials CSV');

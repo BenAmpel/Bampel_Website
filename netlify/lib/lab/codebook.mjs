@@ -37,12 +37,18 @@ const SHARED_TRIAL_TAIL = [
   ['typing_pauses', 'integer', 'Gaps of 2 s or more between typing keys.'],
   ['key_interval_cv', 'number', 'Variation of between-key times (standard deviation / mean; 5 or more intervals). Near 0 = machine-even typing.'],
   ['scripted_events', 'integer', 'Input events made by a script during the trial (untrusted pointer, key or typing events, and clicks with no real press before them). Blank before TraceLab 0.3.0.'],
-  ['trace_version', 'text', 'TraceLab version that recorded the measures (0.1.0 = before the October 2026 revision; 0.3.0 added scripted-input and typing-variation measures; 0.3.1 save_retries).'],
+  ['trace_version', 'text', 'TraceLab version that recorded the measures (0.1.0 = before the October 2026 revision; 0.3.0 added scripted-input and typing-variation measures; 0.3.1 save_retries; 0.4.0 changed four: a retried save no longer splits or drops hover, field, hidden and no-input time; leaving nested parts ends the hover on both; the page\'s own jump to the top is not scrolling or a first interaction; a key held when the window or item changes has no hold time).'],
   ['raw_events', 'integer', 'Raw events stored for the trial (pointer moves are thinned when the log is very long; 0 = log too large to store).'],
   ['raw_events_sent', 'integer', 'Raw events the browser sent.'],
+  ['raw_status', 'text', 'How complete the raw event log is: complete = every numbered event from the start to the end of the item arrived and was stored; thinned = the same, with pointer moves thinned to fit; cut = the end was cut off to fit; gaps = events missing, repeated or out of order; lost = the log could not be stored (the answers were); unverified = recorded before events were numbered. Blank = no log.'],
+  ['traces_dropped', 'binary', '1 = the behavior measures of this trial were too large to store and are blank for that reason; 0 = stored.'],
+  ['raw_missing', 'integer', 'Numbered raw events that never arrived. Blank when the events were not numbered.'],
+  ['item_started_at', 'timestamp', 'When the item began, on the participant\'s own clock (ISO 8601, UTC; it can be wrong). Blank for older records.'],
+  ['clock_diff_ms', 'ms', 'Item duration on the computer\'s clock minus its duration on the timer used for every measure. Far from 0 = the computer slept or its clock was changed.'],
   ['save_retries', 'integer', 'Times saving the trial failed and was tried again (the trial went on with everything recorded). Blank before TraceLab 0.3.1.'],
   ['onset_ms', 'ms', 'Stimulus onset: the first animation frame after the item was drawn, on the browser\'s performance.now() clock (or when the type marked a later onset).'],
   ['onset_delay_ms', 'ms', 'Onset minus the moment the item screen started; subtract it from rt_ms for a response time from onset (not for reaction-time tasks, whose rt_ms already starts at the stimulus frame).'],
+  ['first_submit_ms', 'ms', 'Time from the item screen starting to the first press of the button that submits the trial. When save_retries is above 0, rt_ms and trial_ms run to the last press and so include the failed save and the wait; use first_submit_ms for the response time (the answer may still have been changed after the error). Blank for trials saved before this was recorded.'],
   ['frame_ms', 'number', 'The display\'s frame interval for this session (median of 60 frames; 16.67 = 60 Hz).'],
   ['preloaded', 'binary', 'The session\'s media were preloaded before the first item (blank = preloading off).', '0 = no (continued after a failure); 1 = yes'],
   ['fullscreen', 'binary', 'The page was in full screen when the item appeared (blank = the study does not use full screen).', '0 = no; 1 = yes'],
@@ -62,7 +68,7 @@ const SHARED_TRIAL_TAIL = [
 // frame), device, full-screen, session and data-quality columns stay: they are analysis variables, not traces.
 export const TRACE_COLUMNS = new Set(['trial_ms', 'mouse_path_px', 'idle_ms', 'hidden_ms', 'first_interaction_ms', 'no_input_ms', 'longest_no_input_ms', 'clicks',
   'pointer_type', 'scroll_px', 'window_blurs', 'keystrokes', 'deletions', 'paste_count', 'key_interval_ms', 'key_hold_ms', 'typing_pauses', 'key_interval_cv',
-  'scripted_events', 'trace_version', 'raw_events', 'raw_events_sent', 'save_retries']);
+  'scripted_events', 'trace_version', 'raw_events', 'raw_events_sent', 'raw_status', 'raw_missing', 'traces_dropped', 'item_started_at', 'clock_diff_ms', 'save_retries']);
 // Rows without those columns. Wide rows name trial measures s{n}_{item}_{measure}; start- and end-of-session survey
 // columns (s{n}_pre_..., s{n}_post_...) are answers and always stay, whatever the question is called.
 export function dropTraces(rows, kind) {
@@ -238,6 +244,9 @@ const TYPE_COLUMNS = {
     ['chat_ms', 'ms', 'Time from the conversation starting to it ending, on the participant\'s clock.'],
     ['chat_ended', 'category', 'How the conversation ended.', 'user = the participant ended it; max = the turn limit was reached; error = the chatbot stopped answering'],
     ['chat_reached_min', 'binary', 'The conversation reached the minimum number of turns.'], ['chat_safety_turns', 'integer', 'Turns answered with the fixed crisis message instead of the chatbot.'],
+    ['chat_first_safety_turn', 'integer', 'Turn number (from 1) that first got the fixed crisis message; blank if none did. Blank with chat_safety_turns above 0 means the row was submitted before this column existed.'],
+    ['chat_turns_after_safety', 'integer', 'Turns the participant took after the first crisis message; blank if none came.'],
+    ['chat_median_since_ms', 'ms', 'Median time from the chatbot\'s message appearing to the participant sending theirs (reading plus writing or speaking), on the participant\'s clock. Blank for rows submitted before this column existed.'],
     ['chat_model', 'category', 'The model that wrote the replies.'], ['chat_prompt_hash', 'category', 'Short hash of the full instruction the chatbot was given (shared, condition, safety, format). It changes when anyone edits an instruction.'],
     ['chat_median_llm_ms', 'ms', 'Median time the model took to reply.'], ['chat_llm_errors', 'integer', 'Replies that failed and were retried or abandoned.'],
     ['chat_stt_errors', 'integer', 'Recordings that could not be turned into text.'], ['chat_tts_errors', 'integer', 'Replies the voice service could not speak.'],

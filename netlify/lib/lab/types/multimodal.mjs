@@ -957,7 +957,8 @@ export default {
       rtMs: num(d.rtMs, 0, 864e5), answerLog, traces: small(d.traces, 50000), media, call, callServer: small(d.callServer, 4000), checkServer: small(d.checkServer, 2000),
       voice: v ? { recorded: v.recorded === true && !!plan.recording, ...(RECORDING_ERRORS.includes(v.recordingError) ? { recordingError: v.recordingError } : {}), durationMs: num(v.durationMs, 0, 36e5), typed: typeof v.typed === 'string' ? (plan.seal ? plan.seal(v.typed.slice(0, 4000)) : v.typed.slice(0, 4000)) : '' } : null,
       viewport: d.viewport ? { w: num(d.viewport.w, 0, 20000), h: num(d.viewport.h, 0, 20000) } : null, device: small(d.device, 4000), selfTest: d.selfTest === true || undefined,
-      uiEvents: Array.isArray(d.uiEvents) ? d.uiEvents.slice(0, 200).map(x => ({ name: String(x && x.name || '').slice(0, 60), at: num(x && x.at, 0, 864e5) })) : [],
+      uiEvents: Array.isArray(d.uiEvents) ? d.uiEvents.slice(0, 200).map(x => ({ name: String(x && x.name || '').slice(0, 60).replace(/^(directory_search:)(?!\d{1,3}$)(.*)$/s, (_, a, b) => a + b.length),   // the length of a search, never its text
+         at: num(x && x.at, 0, 864e5) })) : [],
       live: t.item.live && dec ? X.cleanLive(d.live, num, dec.options) : null, slider: t.meta && t.meta.slider ? X.cleanSlider(d.slider, num) : null,
       screen: d.screen && typeof d.screen === 'object' ? { dwellMs: num(d.screen.dwellMs, 0, 36e5), clipsPlayed: num(d.screen.clipsPlayed, 0, 50), clipsEnded: num(d.screen.clipsEnded, 0, 50),
         dialed: Array.isArray(d.screen.dialed) ? d.screen.dialed.slice(0, 20).map(x => String(x).replace(/[^\d-]/g, '').slice(0, 20)) : [], reachedTarget: d.screen.reachedTarget === true } : null

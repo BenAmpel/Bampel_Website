@@ -1,4 +1,6 @@
 ---
+# Not listed: the CV (master record) does not count this as a refereed conference paper (2026-12-20).
+draft: true
 title: "Calibrating LLM Tutor Initiation to Learner Expertise: Proactive and Reactive Support for Computational Thinking"
 
 authors:

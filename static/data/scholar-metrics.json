@@ -1,11 +1,11 @@
 {
   "lastUpdated": "December 2026",
   "metrics": {
-    "citations": 673,
+    "citations": 677,
     "hIndex": 11,
-    "i10Index": 12,
+    "i10Index": 13,
     "publications": 45,
-    "citationVelocity": 188,
+    "citationVelocity": 193,
     "interests": [
       "Learning",
       "Threat",
@@ -38,11 +38,11 @@
     },
     {
       "year": "2025",
-      "citations": 160
+      "citations": 159
     },
     {
       "year": "2026",
-      "citations": 188
+      "citations": 193
     }
   ],
   "individualPublications": [
@@ -256,7 +256,7 @@
     },
     {
       "title": "Large Language Models for Conducting Advanced Text Analytics Information Systems Research",
-      "citations": 62,
+      "citations": 63,
       "year": "2025",
       "link": "https://scholar.google.com/citations?view_op=view_citation&hl=en&user=XDdwaZUAAAAJ&pagesize=100&sortby=pubdate&citation_for_view=XDdwaZUAAAAJ:Zph67rFs4hoC",
       "authors": "BM Ampel, CH Yang, J Hu, H Chen",
@@ -272,7 +272,7 @@
     },
     {
       "title": "Creating Proactive Cyber Threat Intelligence with Hacker Exploit Labels: A Deep Transfer Learning Approach",
-      "citations": 52,
+      "citations": 53,
       "year": "2024",
       "link": "https://scholar.google.com/citations?view_op=view_citation&hl=en&user=XDdwaZUAAAAJ&pagesize=100&sortby=pubdate&citation_for_view=XDdwaZUAAAAJ:YOwf2qJgpHMC",
       "authors": "BM Ampel, S Samtani, H Zhu, H Chen",
@@ -328,7 +328,7 @@
     },
     {
       "title": "Benchmarking the Robustness of Phishing Email Detection Systems",
-      "citations": 9,
+      "citations": 10,
       "year": "2023",
       "link": "https://scholar.google.com/citations?view_op=view_citation&hl=en&user=XDdwaZUAAAAJ&pagesize=100&sortby=pubdate&citation_for_view=XDdwaZUAAAAJ:Se3iqnhoufwC",
       "authors": "BM Ampel, Y Gao, J Hu, S Samtani, H Chen",
@@ -368,7 +368,7 @@
     },
     {
       "title": "Linking Common Vulnerabilities and Exposures to the MITRE ATT&CK Framework: A Self-Distillation Approach",
-      "citations": 102,
+      "citations": 103,
       "year": "2021",
       "link": "https://scholar.google.com/citations?view_op=view_citation&hl=en&user=XDdwaZUAAAAJ&pagesize=100&sortby=pubdate&citation_for_view=XDdwaZUAAAAJ:IjCSPb-OGe4C",
       "authors": "B Ampel, S Samtani, S Ullman, H Chen",
