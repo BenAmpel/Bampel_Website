@@ -78,6 +78,7 @@
   function show(html) {
     stage.innerHTML = html;
     window.scrollTo(0, 0);
+    updateStop();
     updateContact();
     var h = stage.querySelector('h1, h2');
     if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
@@ -90,6 +91,38 @@
     if (!el) { if (!stage.parentNode || !document.createElement) return; el = document.createElement('p'); el.id = 'contact-note'; el.className = 'muted contact-note'; stage.parentNode.appendChild(el); }
     var id = S.token && /^[A-Za-z0-9-]+\./.test(S.token) ? S.token.split('.')[0] : '';
     el.innerHTML = 'Questions about this study? <a href="' + esc(LC.participant(S.content && S.content.name, id)) + '">Contact the lab</a>';
+  }
+  // Studies that set design.stopAnywhere: "I want to stop taking part" stays under the card for the whole session, on
+  // calls and questions too. It asks in a dialog on top of the page, so "Keep going" leaves the step untouched.
+  function stopEverywhere() { return !!(S.content && S.content.stopAnywhere && S.token && S.plan && !S.ended); }
+  var stopNote = null;
+  function updateStop() {
+    if (!stopEverywhere()) { if (stopNote) stopNote.remove(); stopNote = null; return; }
+    if (stopNote || !stage.parentNode) return;
+    var el = stopNote = document.createElement('div'); el.id = 'stop-anywhere'; el.className = 'muted stop-note';
+    el.innerHTML = '<button type="button" class="linklike" id="stop-any">' + Th('stop_link') + '</button>' +
+      '<dialog class="mm-dialog" id="stop-dialog" aria-labelledby="stop-dialog-h"><h2 id="stop-dialog-h">' + Th('stop_title') + '</h2>' + Tp('stop_body') + '<div id="stop-msg"></div>' +
+      '<div class="actions split"><button type="button" class="secondary" id="stop-keep">' + Th('stop_keep') + '</button><button type="button" id="stop-yes">' + Th('stop_confirm') + '</button></div></dialog>';
+    stage.parentNode.appendChild(el);
+    var d = document.getElementById('stop-dialog');
+    // The browser gives focus back to the link when the dialog closes. After a mouse click it is let go again, or the
+    // next press of the space bar ("I have decided" on a clip) would open the dialog instead.
+    var byPointer = false;
+    function letGo() { if (byPointer) document.getElementById('stop-any').blur(); }
+    d.addEventListener('close', letGo);   // Escape
+    document.getElementById('stop-any').addEventListener('click', function (e) { byPointer = !!(e && e.detail); document.getElementById('stop-msg').innerHTML = ''; if (d.showModal) d.showModal(); else d.setAttribute('open', ''); });
+    document.getElementById('stop-keep').addEventListener('click', function () { if (d.close) d.close(); else d.removeAttribute('open'); letGo(); });
+    document.getElementById('stop-yes').addEventListener('click', function () { withdraw(this, document.getElementById('stop-msg')); });
+  }
+  // Records the choice to stop. The page is then loaded again: that ends whatever was running (a ringing phone, a
+  // caller's voice, the microphone, timers) in one step, and the sign-in kept in this tab opens the "stopped" page.
+  function withdraw(button, msg) {
+    button.disabled = true;
+    api('withdraw', { token: S.token }).then(function (r) {
+      if (r.error) { button.disabled = false; if (msg) msg.innerHTML = errorBox(ERR[r.error] || ERR.server_error); return; }
+      if (store(tokenKey) === S.token) return location.reload();
+      showReturned();   // the browser keeps nothing for this tab, so a reload would ask for a sign-in
+    });
   }
   function errorBox(msg, id) { return '<p class="error" role="alert"' + (id ? ' id="' + id + '"' : '') + '>' + esc(msg) + '</p>'; }
   var ERR = {
@@ -574,7 +607,7 @@
   // Panel participants are told to use the button back to the panel (above it, with the code kept on the page),
   // not that they can close the page; the text follows what the panel needs once the hand-off arrives.
   function showFinished(st) {
-    progress.textContent = '';
+    progress.textContent = ''; S.ended = true;
     if (st && st.returned) return showReturned();
     var out = signOutButton(), panel = viaPanel();
     var db = S.content.debrief;   // a study's debrief text, and (for types that have one) the participant's own record
@@ -617,19 +650,20 @@
   }
   // "Stop taking part": panel participants can leave at any time and get the panel's "returned" code.
   function stopLink() {
+    if (stopEverywhere()) return;   // already under the card
     var a = document.createElement('p'); a.className = 'muted stop-note';
     a.innerHTML = '<button type="button" class="linklike" id="stop">' + Th('stop_link') + '</button>';
     stage.appendChild(a);
     document.getElementById('stop').addEventListener('click', function () {
-      show('<h1>' + Th('stop_title') + '</h1>' + Tp('stop_body') + '<div class="actions split"><button class="secondary" id="keep">' + Th('stop_keep') + '</button><button id="yes">' + Th('stop_confirm') + '</button></div>');
+      show('<h1>' + Th('stop_title') + '</h1>' + Tp('stop_body') + '<div id="stopmsg"></div><div class="actions split"><button class="secondary" id="keep">' + Th('stop_keep') + '</button><button id="yes">' + Th('stop_confirm') + '</button></div>');
       document.getElementById('keep').addEventListener('click', refresh);
-      document.getElementById('yes').addEventListener('click', function () { this.disabled = true; api('withdraw', { token: S.token }).then(function () { showReturned(); }); });
+      document.getElementById('yes').addEventListener('click', function () { withdraw(this, document.getElementById('stopmsg')); });
     });
   }
   // Screened out (a screening rule or failed check, or the study was full when they arrived): no further sessions,
   // and the panel's screened-out code. The page says "study full" when that is the reason.
   function showScreenedOut() {
-    progress.textContent = ''; stopTrace();
+    progress.textContent = ''; stopTrace(); S.ended = true;
     api('handoff', { token: S.token, panelId: store(panelKey) || undefined }).then(function (r) {
       var full = r && r.reason === 'quota_full';
       show('<h1>' + Th(full ? 'full_title' : 'screenout_title') + '</h1>' + Tp(full ? 'full_body' : 'screenout_body') + '<div id="handoff" aria-live="polite"></div>');
@@ -637,11 +671,11 @@
     });
   }
   function showReturned() {
-    progress.textContent = ''; stopTrace();
+    progress.textContent = ''; stopTrace(); S.ended = true;
     show('<h1>' + Th('returned_title') + '</h1>' + Tp('returned_body') + '<div id="handoff" aria-live="polite"></div>');
     handoff();
   }
-  function signOut() { store(tokenKey, null); store(panelKey, null); S.token = null; showLogin(); }
+  function signOut() { store(tokenKey, null); store(panelKey, null); S.token = null; S.plan = null; showLogin(); }
   // Add-to-calendar file for the next session (Dillman et al. 2014: lower the cost of coming back).
   function calendar(session, at) {
     var d = function (ms) { return new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, ''); };

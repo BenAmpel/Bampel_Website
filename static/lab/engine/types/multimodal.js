@@ -399,7 +399,8 @@
     // In agent mode the clip is not played: its words are on screen, and it "ends" a moment after Start.
     function play() { if (agentOn) { setTimeout(function () { el.dispatchEvent(new Event('ended')); }, 1500); return Promise.resolve(); } return el.play(); }
     function move(e) { var t = Math.round(now() - t0); if (tracking && path.length < 1400 && t - path[path.length - 1][2] >= 8) path.push([Math.round(e.clientX), Math.round(e.clientY), t]); }
-    function key(e) { if ((e.code === 'Space' || e.key === ' ') && live.startMs != null && live.decidedMs == null && !ended) { e.preventDefault(); live.decidedMs = Math.round(now() - state.t0); live.decidedClipMs = clipMs(); ctx.record('decided', live.decidedClipMs); ls.textContent = 'Marked as decided.'; } }
+    // Space on the stop link or in its dialog presses that button; it is not "I have decided".
+    function key(e) { if (e.target && e.target.closest && e.target.closest('#stop-anywhere')) return; if ((e.code === 'Space' || e.key === ' ') && live.startMs != null && live.decidedMs == null && !ended) { e.preventDefault(); live.decidedMs = Math.round(now() - state.t0); live.decidedClipMs = clipMs(); ctx.record('decided', live.decidedClipMs); ls.textContent = 'Marked as decided.'; } }
     document.addEventListener('keydown', key);
     start.addEventListener('click', function (e) {
       // A locked trial: Start only plays the call; when it ends, the same button ("Answer") opens the tracked choice.
@@ -574,7 +575,7 @@
     if (call.gate && call.gate.retryOf) {
       ui.call('gate/status', { session: plan.session, index: ctx.index }).then(function (r) {
         if (r && r.passed) return ctx.submit({ answers: {}, call: { answered: false }, rtMs: 0 }, function (err) { ui.show(ui.errorBox(err)); });
-        ui.show('<h2>' + esc(it.title) + '</h2><p>We could not hear you on that call. Please check that your microphone is on, then try the practice call once more. Speak your reply out loud.</p><div class="actions"><button id="ph-again">Try again</button></div>');
+        ui.show('<h2>' + esc(it.title) + '</h2><p>' + (r && r.outage ? 'Our speech service had a problem on that call. That was not your fault.' : 'We could not hear you on that call. Please check that your microphone is on.') + ' Please try the practice call once more, and speak your reply out loud.</p><div class="actions"><button id="ph-again">Try again</button></div>');
         document.getElementById('ph-again').addEventListener('click', ringNow);
       });
     } else ringNow();
@@ -666,6 +667,7 @@
       busy = false;
       if (st.ended) return;   // a reply that arrives after hanging up is never spoken over the after-call screen
       if (r.heard != null && st.pendingCaption) { st.pendingCaption.textContent = 'You: ' + (r.heard || '(nothing heard)'); st.pendingCaption = null; }
+      var note = document.getElementById('ph-interim'); if (note) note.textContent = '';   // the caller has answered: an earlier "could not hear that" is over
       if (r.code) addCode(r.code);
       if (r.say) caption('caller', r.say);
       var me = voice = speak(r.say, { voice: call.voice, audio: r.audio },

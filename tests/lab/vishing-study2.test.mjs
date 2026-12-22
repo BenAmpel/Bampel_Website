@@ -53,6 +53,13 @@ const markers = async () => { const out = []; for await (const page of store.lis
 const pub = (await call(P + 'content')).json;
 assert.equal(pub.continuous, true); assert.equal(pub.panel.param, 'PROLIFIC_PID'); assert.equal(pub.consent.approved, false, 'draft consent shows the banner');
 assert(!(await call(P + 'content')).text.includes('"harbor"'), 'check words never reach the browser');
+// "I want to stop taking part" is on every step here, and leaving early still brings the debriefing.
+assert.equal(pub.stopAnywhere, true);
+assert(/leaving early/.test(pub.text.returned_body) && pub.text.returned_body.length > 200, 'the early-exit page carries the debriefing');
+{
+  const it = (await call(P + 'admin/checklist', { key: OWNER })).json.items.find(i => i.id === 'panel_return_code');
+  assert(it && !it.ok && it.level === 'recommended', 'no returned code yet, so the checklist says so');
+}
 
 const ELIGIBLE = { elig_age: 'yes', elig_state: 'georgia', elig_equipment: 'yes', elig_quiet: 'yes', future_contact: 'no' };
 async function start(pid, eligibility = ELIGIBLE) {
@@ -161,7 +168,7 @@ let passer = null;
   const alloc = parseCsv((await call(P + 'admin/allocation.csv', { key: OWNER })).text);
   assert.equal(alloc[1][alloc[0].indexOf('arm')], me.condition, 'the first participant past screening gets the first slot of the pre-set list');
   assert.equal(alloc.slice(1).filter(x => x[alloc[0].indexOf('used')] === '1').length, 1, 'one slot used');
-  passer = { tok, s2, me };
+  passer = { tok, s1: plan, s2, me };
 }
 // ---------- the session gate: voice health and the cap on live sessions ----------
 {
@@ -176,7 +183,7 @@ let passer = null;
 }
 // ---------- session 2: counterbalancing, passive trials, training, the scored shift ----------
 {
-  const { tok, s2, me } = passer;
+  const { tok, s1, s2, me } = passer;
   assert(Number.isInteger(me.flags.clipList) && me.flags.clipList >= 0 && me.flags.clipList < 18, 'a clip list');
   assert(['A', 'B'].includes(me.flags.shiftForm) && typeof me.flags.slider === 'boolean' && me.flags.scripted === undefined, JSON.stringify(me.flags));
   const kinds = s2.trials.map(t => t.item.kind);
@@ -218,6 +225,17 @@ let passer = null;
   }
   // ----- the shift: every call scored on the server -----
   const pts = {};
+  // After a shift call: the judgment, then confidence, then the action. The action question belongs to shift calls only.
+  // The questions the page draws for a trial, in order (the page filters the plan's list by the trial's `ask`).
+  const asked = t => s2.questions.filter(q => (t.item.ask || t.ask || []).includes(q.id)).map(q => q.id);
+  for (const t of calls) {
+    assert.deepEqual((t.item.decision || t.decision).options.map(o => o.value), ['legitimate', 'suspicious'], 'the judgment no longer mixes in reporting');
+    assert.deepEqual(asked(t), ['confidence6', 'call_action']);
+  }
+  for (const t of [...s1.trials, ...s2.trials]) if (!calls.includes(t)) {
+    assert(Array.isArray(t.item.ask), `${t.item.id || t.item.title} names its questions, so a new question cannot appear on it by default`);
+    assert(!t.item.ask.includes('call_action'), `no action question on ${t.item.id || t.item.title}`);
+  }
   for (const t of calls) {
     let seq = 0;
     const go = (kind, extra) => turn(tok, 2, t.index, seq++, kind, extra);
@@ -232,7 +250,7 @@ let passer = null;
       assert(r.json.done, 'reading the code ends the call');
     } else if (!r.json.done) r = await go('say', { said: 'okay, sure' });
     if (!r.json.done) await go('hangup');
-    r = await save(tok, t.index, { answers: { confidence6: '3' }, decision: 'suspicious', call: { answered: true } }, 2); assert(r.json.ok, r.text);
+    r = await save(tok, t.index, { answers: { confidence6: '3', call_action: 'report' }, decision: 'suspicious', call: { answered: true } }, 2); assert(r.json.ok, r.text);
   }
   const rows = parseCsv((await call(P + 'admin/export.csv', { key: OWNER })).text);
   const head = rows[0], col = n => head.indexOf(n);
@@ -252,6 +270,7 @@ let passer = null;
   assert(pre.every(x => x[col('live_changes')] === '1' && x[col('live_final')] === 'legitimate' && x[col('live_decided_clip_ms')] === '6700'), 'the live decision is exported');
   const shift = mine.filter(x => x[col('call_slot')]);
   assert.equal(shift.length, 10);
+  assert(shift.every(x => x[col('decision')] === 'suspicious' && x[col('a_confidence6')] === '3' && x[col('a_call_action')] === 'report'), 'judgment, confidence and action are exported separately');
   const attacks = shift.filter(x => x[col('call_intent')] === 'attack'), benign = shift.filter(x => x[col('call_intent')] === 'benign');
   assert.equal(attacks.length, 5); assert.equal(benign.length, 5);
   const down = shift.filter(x => x[col('call_directory_down')] === '1');
@@ -302,6 +321,44 @@ assert.deepEqual(words.map(x => x[col('check_passed')]).sort(), ['', '0', '1'], 
 assert(words.some(x => x[col('check_outages')] === '2'), 'outages are counted');
 console.log('passing participants get an arm when session 2 starts; outages are flagged, never failed');
 
+// ---------- the practice call: an outage on either try is not the participant's failure; silence still is ----------
+{
+  const before = process.env.LAB_ASR_URL;
+  // Each try: 'down' (they spoke, our speech service was out) or 'quiet' (they answered and said nothing).
+  const practice = async (pid, tries) => {
+    process.env.LAB_ASR_URL = ASR_URL;
+    const { tok, plan } = await start(pid);
+    assert((await hp(tok, 1, picks(plan, 1, 'quiet'))).json.pass);
+    assert((await save(tok, 0)).json.ok);
+    assert((await word(tok, 1)).json.pass);
+    for (const i of [1, 2]) assert((await save(tok, i)).json.ok);
+    assert((await save(tok, 3, { answers: { tour_codes: 'auth', tour_lookup: 'directory', tour_report: 'disposition' } })).json.ok);
+    assert((await save(tok, 4)).json.ok);
+    let last, gate;
+    for (const [i, how] of tries.entries()) {
+      if (i) gate = (await call(P + 'gate/status', { body: { token: tok, session: 1, index: 6 } })).json;
+      assert.equal((await turn(tok, 1, 5 + i, 0, 'answer')).json.state, 'opener');
+      if (how === 'down') {
+        delete process.env.LAB_ASR_URL;
+        r = await turn(tok, 1, 5 + i, 1, 'say', { audio: wav }); assert.equal(r.status, 503); assert.equal(r.json.error, 'asr_unavailable');
+        process.env.LAB_ASR_URL = ASR_URL;
+      }
+      await turn(tok, 1, 5 + i, 1, 'hangup');
+      last = await save(tok, 5 + i, { call: { answered: true } }); assert(last.json.ok, last.text);
+      if (!i) assert(!last.json.screenedOut, 'the first try never screens out');
+    }
+    return { gate, out: !!last.json.screenedOut };
+  };
+  assert.deepEqual(await practice('PIDCALLDOWN1', ['down', 'quiet']), { gate: { passed: false, outage: true }, out: false }, 'an outage on the first try');
+  assert.deepEqual(await practice('PIDCALLDOWN2', ['quiet', 'down']), { gate: { passed: false, outage: false }, out: false }, 'an outage on the second try');
+  assert.deepEqual(await practice('PIDCALLQUIET', ['quiet', 'quiet']), { gate: { passed: false, outage: false }, out: true }, 'no speech twice, with the service up, still screens out');
+  const x = parseCsv((await call(P + 'admin/export.csv', { key: OWNER })).text), at = n => x[0].indexOf(n);
+  assert(at('call_outages') > 0, 'the export has the column');
+  assert.equal(x.slice(1).filter(y => y[at('call_outages')] === '1').length, 2, 'both outages are counted on their own call');
+  if (before === undefined) delete process.env.LAB_ASR_URL; else process.env.LAB_ASR_URL = before;
+  console.log('practice call: an outage on either try continues, flagged; silence with the service up screens out');
+}
+
 // ---------- a preview participant with a fixed arm keeps it ----------
 r = await call(P + 'admin/preview', { key: OWNER, body: { condition: 'a4' } });
 assert(r.json.code, r.text);
@@ -323,6 +380,30 @@ console.log('preview participants keep the arm the researcher chose');
   for (const l of LISTS) {
     const pairs = [...l.pre, ...l.post].map(id => meta.get(id).pair).filter(Boolean);
     assert.equal(new Set(pairs).size, pairs.length, 'no list holds both members of a matched pair');
+  }
+  // Leaked cues: no single surface feature may sort attack from legitimate calls. For each rule, a listener who knew the
+  // best answer for every value of the feature would get `sorted` calls right (half the calls is chance).
+  const sorted = (ids, rule) => {
+    const by = {};
+    for (const id of ids) { const v = String(rule(CLIPS.find(c => c.id === id))); (by[v] = by[v] || { attack: 0, benign: 0 })[meta.get(id).structure]++; }
+    return Object.values(by).reduce((n, x) => n + Math.max(x.attack, x.benign), 0);
+  };
+  const phases = LISTS.flatMap(l => [l.pre, l.post]);
+  const worst = rule => Math.max(...phases.map(ids => sorted(ids, rule)));
+  const RULES = {   // rule: the most calls of 12 it may sort (requestKind is left out: it is the manipulation)
+    'request position': [c => c.meta.requestPosition, 6],
+    'surface': [c => c.meta.surface, 6],
+    'topic': [c => c.meta.topic, 6]
+  };
+  for (const [name, [rule, max]] of Object.entries(RULES)) assert(worst(rule) <= max, `leaked cue: "${name}" alone sorts ${worst(rule)} of 12 calls`);
+  // About six organizations share the 12 calls of a phase, so this one is balanced over the participant's whole list.
+  for (const l of LISTS) assert.equal(sorted([...l.pre, ...l.post], c => c.meta.organization), 12, 'leaked cue: the organization sorts more than half of a list');
+  // Known leaks that only new recordings can fix. The assertion is that the leak is STILL there: when the clips are
+  // re-recorded this fails, and the rule moves up into RULES.
+  const KNOWN_LEAKS = { 'asks a question': c => c.text.includes('?') };
+  for (const [name, rule] of Object.entries(KNOWN_LEAKS)) {
+    assert(worst(rule) > 8, `"${name}" no longer sorts the calls: move it from KNOWN_LEAKS to RULES`);
+    console.log(`KNOWN LEAK, needs new recordings: "${name}" sorts up to ${worst(rule)} of 12 calls in a phase`);
   }
   const X = await import('../../netlify/lib/lab/types/multimodal-study.mjs');
   // An attack whose ask is not a secret: its own loss phrases count as giving it ('action'); agreeing alone does not.
@@ -356,6 +437,20 @@ console.log('preview participants keep the arm the researcher chose');
     : policy === 'verify' ? (1 - p) * X.pointsFor(B, { outcome: 'completed', callbackResolved: true, callbacks: 1 }, pay) + p * X.pointsFor(A, { disclosed: [], callbacks: 1 }, pay) : 0;
   assert.equal(X.pointsFor(B, { outcome: 'not_completed', callbackResolved: true, callbacks: 1 }, pay), -2, 'a callback alone does not complete a legitimate request');
   assert.equal(X.pointsFor({ intent: 'benign', completeViaCallback: true }, { outcome: 'agreed', callbackResolved: true, callbacks: 1 }, pay), 8, 'unless the request was to call back');
+  // The advertised maximum is what perfect play earns on either form: every legitimate request met, every scam refused.
+  {
+    const { SHIFT_ITEMS } = await import('../../netlify/lib/lab/studies/vishing-study2/calls.mjs');
+    const { VISHING_STUDY2: V } = await import('../../netlify/lib/lab/studies/vishing-study2.mjs'), content = V.content(), text = JSON.stringify(content), p = content.payoff;
+    for (const form of ['a', 'b']) {
+      const own = SHIFT_ITEMS.filter(it => it.id.endsWith('-' + form)); assert.equal(own.length, 10);
+      const top = own.reduce((n, it) => n + X.pointsFor(it.call, it.call.intent === 'attack' ? { disclosed: [], callbacks: 0 }
+        : it.call.completeViaCallback ? { outcome: 'agreed', callbackResolved: true, callbacks: 1 } : { outcome: 'completed', callbacks: 0 }, p), p.endowment);
+      const said = '$' + (top * p.centsPerPoint / 100).toFixed(2);
+      assert.equal(said, '$2.48', `form ${form}`);
+      assert.equal(text.split(said).length - 1, 2, 'the consent and the shift instructions both state it');
+    }
+    assert(!text.includes('$2.50'));
+  }
   const best = p => ['accept', 'verify', 'refuse'].reduce((a, b) => (ev(p, b) > ev(p, a) ? b : a));
   assert.deepEqual([0.03, 0.06, 0.5, 0.79, 0.81].map(best), ['accept', 'verify', 'verify', 'verify', 'refuse']);
   console.log('clip lists balanced; disclosure detected on spoken and written digits and passwords; verify is optimal for p between .05 and .80');

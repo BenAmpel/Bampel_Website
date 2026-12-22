@@ -8,7 +8,7 @@
 import { CATALOG, enabledMeasures } from './measures.mjs';
 
 // A bracket that marks text to be replaced: [PHONE], [DATA FREEZE DATE], [Insert name]. Not a link ([text](url)).
-const PLACEHOLDER_RE = /\[(?:[A-Z][A-Z0-9 /&.'-]{1,60}|(?:insert|replace|todo|tbd|fill in|your)[^\]\n]{0,80})\](?!\()/g;
+const PLACEHOLDER_RE = /\[(?:\$?[A-Z][A-Z0-9 _/&.'-]{1,60}|(?:insert|replace|todo|tbd|fill in|your)[^\]\n]{0,80})\](?!\()/g;
 // A marker the lab's own templates put where the IRB-approved consent text goes: [Draft. ...], [DRAFT placeholder: ...], [Paste ...].
 const DRAFT_MARK_RE = /\[\s*(?:draft|paste)\b[^\]]*\]/i;
 
@@ -103,6 +103,11 @@ export function launchChecklist(S, c, facts = {}) {
     add('panel_codes', doneOk && outOk, 'required', 'Panel completion and screened-out codes set',
       missing.length ? `Online panel is on, but there is no ${missing.join(' and no ')} yet. Participants who finish or are screened out would have nothing to enter.`
         : 'Participants get a code or a link back to the panel when they finish or are screened out.',
+      { tab: 'content', sub: 'consent', focus: 'panel' });
+    // Studies with the stop link on every step send people back to the panel part-way; without this code they get no button.
+    if (c.design?.stopAnywhere) add('panel_return_code', !!pn.returnCode, 'recommended', 'Panel returned code set',
+      pn.returnCode ? 'Participants who stop early get a code or a link back to the panel.'
+        : 'There is no returned code yet. Participants who stop early would have no button back to the panel.',
       { tab: 'content', sub: 'consent', focus: 'panel' });
   }
 
