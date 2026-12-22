@@ -31,7 +31,7 @@ featured: false
 
 
 url_pdf: 'https://hdl.handle.net/10125/111453'
-plain_summary: "This research tackles the theft and resale of stolen health records discussed in hacker channels on encrypted platforms like Telegram and Discord. The authors build NERF-PHI, a named-entity-recognition system that, after machine-translating over three million multilingual hacker posts into English, automatically pulls out mentions of victims and medical data. They find that encoder-based language models are highly effective at surfacing this protected health information for investigators."
+plain_summary: "This research tackles the theft and resale of stolen health records discussed in hacker channels on encrypted platforms like Telegram and Discord. The authors build NERF-PHI, a named-entity-recognition system that, after machine-translating over three million multilingual hacker posts into English, automatically pulls out mentions of victims and medical data. They find that encoder-based language models show significant promise for surfacing this protected health information for investigators."
 ---
 {{< altmetric doi="10.24251/HICSS.2026.063" >}}
 

@@ -16,6 +16,7 @@
 //   gh/s1/<bucket>/<cond>~<ver>~<test>/<entry>~<pid>   heartbeats while waiting (not backed up)
 //   data/<pid>/s1/t<r>   the round record the engine's exports read (written by the server, once)
 import { setNew } from '../store.mjs';
+import { getPepper } from '../atrest.mjs';
 import { defaultContent, normalize } from '../content.mjs';
 import { randomBytes } from 'node:crypto';
 import { SLOT_MS, drawPaidRound } from './rules.mjs';
@@ -128,7 +129,8 @@ export async function writeUnplayed(S, ctx, reason, now) {
 export async function ensurePay(S, ctx, pid, now) {
   const have = await getOnce(S.store, K.pay(pid));
   if (have) return have;
-  const pep = await getOnce(S.store, 'meta/pepper');
-  const secret = (pep && pep.value) || randomBytes(16).toString('hex');
+  let pep = await getPepper(S.store);
+  if (!pep) { await new Promise(r => setTimeout(r, 40)); pep = await getPepper(S.store); }
+  const secret = pep || randomBytes(16).toString('hex');
   return (await writeOnce(S.store, K.pay(pid), { round: drawPaidRound(secret, pid, ctx.studyId, ctx.spec.rounds), at: now })).value;
 }

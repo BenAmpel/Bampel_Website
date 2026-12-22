@@ -1,22 +1,22 @@
 {
-  "density": 0.138,
-  "clustering_coeff": 0.824,
+  "density": 0.14,
+  "clustering_coeff": 0.822,
   "lcc_percentage": 97.8,
-  "total_nodes": 46,
-  "total_edges": 143,
+  "total_nodes": 45,
+  "total_edges": 139,
   "clusters": [
     {
       "id": 1,
-      "size": 11,
+      "size": 12,
       "top_members": [
         "Hsinchun Chen",
         "Steven Ullman",
-        "Cade Dacosta"
+        "Mark Patton"
       ]
     },
     {
       "id": 2,
-      "size": 11,
+      "size": 9,
       "top_members": [
         "Sagar Samtani",
         "Hongyi Zhu",
@@ -27,8 +27,8 @@
       "id": 3,
       "size": 9,
       "top_members": [
-        "Anjila Budathoki",
         "Joseph Buckman",
+        "Anjila Budathoki",
         "Yi Ding"
       ]
     }

@@ -27,6 +27,6 @@ tags:
 featured: false
 
 url_pdf: 'https://aisel.aisnet.org/amcis2023/conf_theme/conf_theme/7/'
-plain_summary: "This study asks whether Ethereum's September 2022 switch from energy-intensive proof-of-work to proof-of-stake affected its price and trading volume. Using a statistical \"synthetic control\" method to build a comparison baseline, the authors find the switch raised Ethereum's price but had no meaningful effect on transaction volume. They suggest this is encouraging evidence that other blockchains could switch to proof-of-stake to attract investment while reducing environmental impact."
+plain_summary: "This study asks whether Ethereum's September 2022 switch from energy-intensive proof-of-work to proof-of-stake affected its price and trading volume. Using a statistical \"synthetic control\" method to build a comparison baseline, the authors find results that suggest the switch raised Ethereum's price, with a small, statistically non-significant decline in transaction volume. They suggest this is encouraging evidence that other blockchains could switch to proof-of-stake to attract investment while reducing environmental impact."
 ---
 {{< publication_extras >}}

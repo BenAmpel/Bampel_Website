@@ -60,7 +60,7 @@ function top(current) {
 // The hub carries a photo, so its footer lists the photo credits; role pages have no photos.
 // pathways.js (the role filters and the quiz) runs on the hub alone: a role page has no chips, no #pf-data and no #quiz, so
 // it would download and parse it for nothing. Role pages load the shared motion layer only (as the student guides do).
-const foot = (photoCredits = false) => baseFoot({ note: `Reviewed ${REVIEWED}`, scripts: [`/ccair/assets/pathways/pathways-motion.js?v=${ASSET_V}-m1`, ...(photoCredits ? [`/ccair/assets/pathways/pathways.js?v=${ASSET_V}-anon3-css1-m1`] : [])], photoCredits });
+const foot = (photoCredits = false) => baseFoot({ note: `Reviewed ${REVIEWED}`, scripts: [`/ccair/assets/pathways/pathways-motion.js?v=${ASSET_V}-m1`, ...(photoCredits ? [`/ccair/assets/pathways/pathways.js?v=${ASSET_V}-anon3-css2-m1`] : [])], photoCredits });
 
 function faqHtml(faq) {
   return `<div class="faq">${faq.map((f, i) => `<details class="reveal ${dly(i * 0.05)}"><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join('')}</div>`;
@@ -150,7 +150,7 @@ ${top('hub')}
     <p class="kicker reveal">All roles</p>
     <h2 class="reveal">${word(NR).replace(/^./, (c) => c.toUpperCase())} ways into cybersecurity</h2>
     <p class="sub reveal">Each guide covers what the job is like, the honest first-job route, certifications and free practice. Labels show how often graduates are hired straight in.</p>
-    <div class="filters reveal" role="group" aria-label="Filter roles">
+    <div class="filters reveal" role="group" aria-label="Filter roles" hidden>
       <button class="chip" data-filter="all" aria-pressed="true">All ${NR}</button>
       <button class="chip" data-filter="entry" aria-pressed="false">Entry-level</button>
       <button class="chip" data-filter="step" aria-pressed="false">Usually a second job</button>
@@ -311,7 +311,7 @@ ${top('role')}
 
   <div class="cta-band reveal"><div><h3>Not sure this is the one?</h3><p>Take the 5-minute Pathway Finder and see how ${esc(r.name)} ranks against ${NR - 1} other roles.</p></div>
     <a class="btn btn-primary" href="/ccair/pathways/#finder">Take the finder <span class="arrow" aria-hidden="true">&rarr;</span></a></div>
-  <p class="reviewed">NICE work role${r.nice.length > 1 ? 's' : ''}: ${esc(r.nice.join('; '))}. ${pay ? `Pay: <a href="${pay.url}" rel="noopener">BLS Occupational Outlook Handbook</a>, ${esc(D.sources.blsDate)}. ` : ''}Reviewed ${REVIEWED} by Dr. Benjamin M. Ampel, Director of CCAIR.</p>
+  <p class="reviewed">NICE work role${r.nice.length > 1 ? 's' : ''}: ${esc(r.nice.join('; '))}. ${pay ? `Pay: <a href="${pay.url}" rel="noopener">BLS Occupational Outlook Handbook</a>, ${esc(D.sources.blsDate)}. ` : ''}Sources last checked <time datetime="${D.updated}">${REVIEWED}</time>. Reviewed by Dr. Benjamin M. Ampel, Director of CCAIR.</p>
 </div></main>
 ${foot()}`;
 }

@@ -89,14 +89,41 @@ jobs:
       - name: Pathway Finder has no inline style attributes
         run: node --test tests/pathways-no-inline-style.test.mjs
 
+      - name: CCAIR publications shell lists every publication (static count equals publications.json)
+        run: node --test tests/ccair-publications-static.test.mjs
+
+      - name: CCAIR people shell lists every person (static count equals people.json)
+        run: node --test tests/ccair-people-static.test.mjs
+
+      - name: CCAIR not-found page (noindex shell, section links, netlify.toml 404 rule last, route matcher)
+        run: node --test tests/ccair-not-found.test.mjs
+
+      - name: CCAIR research and resources shells list every area and resource (static count equals the sources)
+        run: node --test tests/ccair-research-resources-static.test.mjs
+
       - name: CCAIR mobile menu scroll lock
         run: node --test tests/ccair-menu-lock.test.mjs
 
       - name: BreadcrumbList JSON-LD (valid, last item equals the h1)
         run: node --test tests/breadcrumb-jsonld.test.mjs
 
+      - name: CV ProfilePage JSON-LD (mainEntity is the homepage Person @id)
+        run: node --test tests/cv-profilepage-jsonld.test.mjs
+
+      - name: CV print shows every talks and awards year
+        run: node --test tests/cv-print-all-years.test.mjs
+
+      - name: Keyboard pass (skip link target, aria-current, filter ARIA state, impact cards, search focus return)
+        run: node --test tests/keyboard-a11y.test.mjs
+
       - name: Publications ItemList JSON-LD (matches the visible list)
         run: node --test tests/publications-itemlist.test.mjs
+
+      - name: Paper JSON-LD author linked to the Person node; plain-summary meta descriptions; home Selected Publications in the HTML
+        run: node --test tests/academic-seo.test.mjs
+
+      - name: Analytics click events (CV, PDF, DOI, Scholar, email) and no tracking off-site or under GPC
+        run: node --test tests/ga-events.test.mjs
 
       - name: Student dataset catalog ItemList JSON-LD (matches the cards)
         run: node --test tests/students-data-itemlist.test.mjs
@@ -110,11 +137,27 @@ jobs:
       - name: Lab public pages titles, descriptions and sitemap lastmod (distinct, 120-160 characters, dated)
         run: node --test tests/lab-meta.test.mjs
 
+      - name: Lab public pages links (in-page anchors, internal links and path#fragment targets all resolve)
+        run: node --test tests/lab-links.test.mjs
+
+      - name: Lab private paths (signin, account, admin, s) noindex and absent from every built sitemap; public lab pages indexable
+        run: node --test tests/lab-noindex-built.test.mjs
+
       - name: Lab researcher guide deep links (unique heading ids, working in-page links, no skipped levels)
         run: node --test tests/lab-guide-headings.test.mjs
 
-      - name: Pathway Finder and student guide pages (one h1, main, skip link, canonical, description 110-160, JSON-LD parses)
+      - name: Pathway Finder and student guide pages (one h1, main, skip link, canonical, description 110-160, JSON-LD parses, unique titles, og:image file exists)
         run: node --test tests/pathway-pages.test.mjs
+
+      - name: Pathway Finder and student guide anchors (every #fragment link has a matching id)
+        run: |
+          node --test tests/anchor-check.test.mjs
+          node scripts/check-anchors.mjs public
+
+      - name: Pathway Finder and student guide sitemap (every indexable page listed with a lastmod, every listed URL built)
+        run: |
+          node --test tests/sitemap-completeness.test.mjs
+          node scripts/check-sitemap.mjs public
 
       - name: Internal links
         run: node scripts/check-links.mjs public

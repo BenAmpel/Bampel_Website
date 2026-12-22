@@ -1,4 +1,4 @@
-/* CCAIR Behavioral Lab researcher guide: print / save as PDF (2026-11-20). Linked with media="print" from guide/index.html only.
+/* CCAIR Behavioral Lab researcher guide: print / save as PDF (2026-11-20). Linked with media="print" from guide/index.html and analysis/index.html (analysis added 2026-12-06).
    Black on white, no site chrome or controls, URLs after external links, and blocks kept whole across pages. Screen styles are untouched. */
 @page { size: auto; margin: 0.6in; }
 
@@ -28,6 +28,8 @@ h1, h2, h3, summary { break-after: avoid; page-break-after: avoid; }
 .note { border-left: 3px solid #000 !important; }
 .toc ol { columns: 2; }
 .table-scroll { overflow: visible !important; max-width: none !important; }
+/* Code blocks wrap instead of running off the page edge. */
+pre, .page pre { white-space: pre-wrap !important; overflow: visible !important; overflow-wrap: anywhere; max-width: none !important; background: none !important; border: 1px solid #777 !important; color: #000 !important; padding: 4pt 6pt; font-size: 9.5pt; }
 table { width: 100%; border-collapse: collapse; }
 th, td { border: 1px solid #777 !important; background: none !important; color: #000 !important; padding: 3pt 5pt; vertical-align: top; }
 thead { display: table-header-group; }

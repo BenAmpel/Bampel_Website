@@ -3,7 +3,7 @@
   Built from static/data/publications.json, the same file, filter and order that layouts/shortcodes/publications_filter.html
   renders visibly (year descending, then title), so the item count equals the number of visible entries.
   Fields come straight from the record (runs of whitespace collapsed to one space, as a browser shows them) and are skipped when the record lacks them: name (title), datePublished (full date,
-  else year), isPartOf (the venue; a Periodical for journals), author, url (made absolute). Nothing is invented; the data
+  else year), isPartOf (the venue; a Periodical for journals), author (Ben's own entry carries the homepage Person @id, so the page has one Person entity), url (made absolute). Nothing is invented; the data
   holds no DOI. Emitted like the other JSON-LD blocks here (jsonify + safeJS). tests/publications-itemlist.test.mjs checks it.
 */}}
 {{ if eq .RelPermalink "/publications/" }}
@@ -18,7 +18,11 @@
     {{ $kind := cond (eq .type "journal") "Periodical" "CreativeWork" }}
     {{ with .venue }}{{ $art = merge $art (dict "isPartOf" (dict "@type" $kind "name" (trim (replaceRE `\s+` " " .) " "))) }}{{ end }}
     {{ with .authors }}
-      {{ $people := slice }}{{ range . }}{{ $people = $people | append (dict "@type" "Person" "name" (trim (replaceRE `\s+` " " .) " ")) }}{{ end }}
+      {{ $people := slice }}{{ range . }}
+        {{ $person := dict "@type" "Person" "name" (trim (replaceRE `\s+` " " .) " ") }}
+        {{ if eq $person.name "Benjamin M. Ampel" }}{{ $person = merge $person (dict "@id" (printf "%s#person" site.BaseURL)) }}{{ end }}
+        {{ $people = $people | append $person }}
+      {{ end }}
       {{ $art = merge $art (dict "author" $people) }}
     {{ end }}
     {{ with .url }}{{ $art = merge $art (dict "url" (cond (findRE `^https?://` .) . (absURL .))) }}{{ end }}

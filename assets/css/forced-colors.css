@@ -1,0 +1,53 @@
+/* Forced-colors (Windows High Contrast) rules, 2026-12-17.
+   Forced colors replaces every author background and box-shadow with system colours, so a selected state that
+   differs from its neighbours only by a faint background tint (or by a border colour, which is also forced to
+   one value) looks identical to the unselected state. Selected controls get Highlight / HighlightText instead,
+   and the current nav link gets an underline on top of its bold weight. Focus rings are handled in
+   assets/scss/custom.scss. Kept in its own file so it does not touch the shared stylesheets. */
+@media (forced-colors: active) {
+  /* The repeated :root raises specificity above widget rules such as `.rdm .rdm-btn[aria-pressed="true"]` (!important). */
+  :root:root:root :is(
+    .bio-explorer-tab.is-active,
+    .bio-story-btn.is-active,
+    .research-explorer-tab.is-active,
+    .rdm-btn[aria-pressed="true"],
+    .im-legend-btn[aria-pressed="true"],
+    .talks-year.active,
+    .talks-tag.active,
+    .awards-node.active,
+    .service-category.active,
+    .service-pill.active,
+    button[aria-pressed="true"]:not(.pll-dot),
+    [role="tab"][aria-selected="true"]
+  ) {
+    forced-color-adjust: none;
+    background-color: Highlight !important;
+    color: HighlightText !important;
+    border-color: Highlight !important;
+    box-shadow: none !important;
+  }
+
+  :root:root:root :is(
+    .bio-explorer-tab.is-active,
+    .bio-story-btn.is-active,
+    .research-explorer-tab.is-active,
+    .rdm-btn[aria-pressed="true"],
+    .im-legend-btn[aria-pressed="true"],
+    .talks-year.active,
+    .talks-tag.active,
+    .awards-node.active,
+    .service-category.active,
+    .service-pill.active,
+    button[aria-pressed="true"]:not(.pll-dot),
+    [role="tab"][aria-selected="true"]
+  ) * {
+    color: HighlightText !important;
+    background-color: transparent !important;
+  }
+
+  .navbar a.nav-link.active {
+    text-decoration: underline !important;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 6px;
+  }
+}

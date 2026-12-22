@@ -1,171 +1,169 @@
 {
-  "refreshed": "2026-11-16",
+  "refreshed": "2026-12-21",
   "citations": [],
   "recommendations": [
     {
-      "title": "Mitigating Demographic Disparities in Explanation-Human Alignment via Rationale Regularization",
+      "title": "Cyber Threats in Textual Data: Current Approaches, Limitations and Future Directions",
       "authors": [
-        "S. Talukdar",
-        "Taha Sarwat",
-        "Jonathan Rusert"
+        "Vusal Shahbazov",
+        "Vusal",
+        "Shahbazov"
       ],
       "year": 2026,
-      "venue": "",
-      "url": "https://arxiv.org/abs/2610.22586"
+      "venue": "Journal of Modern Technology and Engineering",
+      "url": "https://doi.org/10.62476/jmte11.304"
     },
     {
-      "title": "Attention-Enabled Discriminative Analysis for Explainable Fake News Detection",
+      "title": "Enhancing Phishing Detection on Twitter through Deep Learning and the MITRE ATT&CK Framework",
       "authors": [
-        "Abdulrahman Ibrahim",
-        "Wassila Lalouani"
+        "Rajesh Karpurapu",
+        "S. Sagar Imambi"
       ],
-      "year": 2026,
-      "venue": "Ubiquitous Computing, Electronics & Mobile Communication Conference",
-      "url": "https://doi.org/10.1109/UEMCON70256.2026.11775590"
+      "year": 2025,
+      "venue": "Research Square",
+      "url": "https://doi.org/10.21203/rs.3.rs-6573597/v1"
     },
     {
-      "title": "Explaining BERT: A Case Study of Sentiment Classification Using Attention and Attribution Methods",
+      "title": "Forensic Analysis of WhatsApp Conversations Using NER-Based Information Extraction Techniques",
       "authors": [
-        "Bogl\u00e1rka Nagy",
-        "A. Szenkovits"
+        "Febrianto Febrianto",
+        "T. Mauritsius"
       ],
       "year": 2026,
-      "venue": "Symposium on Intelligent Systems and Informatics",
-      "url": "https://doi.org/10.1109/SISY71351.2026.11738552"
+      "venue": "Equivalent: Jurnal Ilmiah Sosial Teknik",
+      "url": "https://doi.org/10.59261/jequi.v8i5.463"
     },
     {
-      "title": "A Systematic Benchmark of Explainable Methods for Temporal Attribution in Sequential Recommendation Systems",
+      "title": "Dark Web Monitoring as an Emerging Cybersecurity Strategy for Businesses",
       "authors": [
-        "Akash Pandey",
-        "Kanisha Shah",
-        "Addrish Roy",
-        "Dwipam Katariya"
+        "Ashwini Dalvi",
+        "S. Bhirud"
       ],
-      "year": 2026,
-      "venue": "arXiv.org",
-      "url": "https://doi.org/10.48550/arXiv.2609.27201"
+      "year": 2024,
+      "venue": "International Journal of Information Engineering and Electronic Business",
+      "url": "https://doi.org/10.5815/ijieeb.2024.02.05"
     },
     {
-      "title": "AID2: a robust and interpretable neural framework for AI-generated text detection under domain shift",
+      "title": "Hook, Line, and Sinker: AI-Powered Phishing Defense of Digital Communications",
       "authors": [
-        "Ahmed H. Alkenani",
-        "Abdulwahid Al Abdulwahid",
-        "Ali H. Al-Hoorie",
-        "M. El Amrani"
+        "Harsh Rathod",
+        "Pooja Purohit",
+        "R. Singh",
+        "Niki Modi"
       ],
-      "year": 2026,
-      "venue": "Neural computing & applications (Print)",
-      "url": "https://doi.org/10.1007/s00521-026-12621-y"
+      "year": 2025,
+      "venue": "Preprints.org",
+      "url": "https://doi.org/10.20944/preprints202506.1525.v1"
     },
     {
-      "title": "Right for the Wrong Reasons? Evaluating Plausibility and Behavioral Change in Explanation-Guided Learning",
+      "title": "FT-Transformer-Based Employee Activity Record Classification for Explainable Insider Threat Identification",
       "authors": [
-        "David Dembinsky",
-        "Adriano Lucieri",
-        "Andreas Dengel"
+        "M. Anusha",
+        "N. Mounika",
+        "F. Mahammad",
+        "M. Subramanyam"
       ],
       "year": 2026,
-      "venue": "",
-      "url": "https://arxiv.org/abs/2611.14134"
+      "venue": "2026 10th International Conference on Electronics, Communication and Aerospace Technology (ICECA)",
+      "url": "https://doi.org/10.1109/ICECA70594.2026.11789928"
     },
     {
-      "title": "A Comparative Explainability Framework for DeBERTa-v3 in Zero-Shot Medical Abstract Classification",
+      "title": "An Enhanced Machine Learning with NLP Modelling Technique for Smishing Attacks Detection in Low-Resourced Languages",
       "authors": [
-        "Javier D\u00edaz Esteban-Herreros",
-        "D. Mu\u00f1oz-Valero",
-        "Raquel Mart\u00ednez-Espa\u00f1a",
-        "Jose M. Juarez"
+        "A. Zimba",
+        "K. Phiri"
       ],
-      "year": 2026,
-      "venue": "",
-      "url": "https://arxiv.org/abs/2610.02116"
+      "year": 2025,
+      "venue": "Research Square",
+      "url": "https://doi.org/10.21203/rs.3.rs-7521286/v1"
     },
     {
-      "title": "Evaluating the Causal Faithfulness of SHAP as a Candidate Attribution Method for SAE Features",
+      "title": "Integrating Artificial Intelligence and Cyber Law For Phishing and Fake Content Detection: A Legal Intelligence Framework",
       "authors": [
-        "Samuel Xie",
-        "N. Al Moubayed"
+        "Nisarg Mehta",
+        "Dinesh Swami",
+        "Pratik Patel"
       ],
       "year": 2026,
-      "venue": "",
-      "url": "https://arxiv.org/abs/2610.17898"
+      "venue": "Adolesc\u00eancia e Sa\u00fade",
+      "url": "https://doi.org/10.67440/ahj.vi.3088"
     },
     {
-      "title": "Building Auditable AI Text Detectors with Sparse Autoencoders",
+      "title": "AI-Enhanced Dark Web Crawler for Cybersecurity Monitoring",
       "authors": [
-        "Liam Dugan",
-        "Callum McDougall",
-        "M. Denton",
-        "Philip Pham"
+        "R. Jegan"
       ],
-      "year": 2026,
-      "venue": "Proceedings of the 2026 Conference on Empirical Methods in Natural Language Processing",
-      "url": "https://doi.org/10.18653/2026.emnlp-main.762"
+      "year": 2024,
+      "venue": "Journal of Propulsion Technology",
+      "url": ""
     },
     {
-      "title": "Why Are LLMs Confidently Wrong? Correcting Overconfident Errors via Causal Head Intervention",
+      "title": "Ensemble Guard: A Focused Machine Learning Approach for Detecting Malicious URLs in Cybersecurity",
       "authors": [
-        "Jing Ren",
-        "Bo-Wen Li",
-        "Zi-Qi Xu",
-        "Xue-Chao Yang"
+        "R. Patnaik",
+        "Flavia Gonsalves"
       ],
       "year": 2026,
-      "venue": "",
-      "url": "https://arxiv.org/abs/2610.34994"
+      "venue": "Journal of Research in Science Computing and Engineering",
+      "url": "https://doi.org/10.66069/ojspub.16560905"
     },
     {
-      "title": "Scale is not a substitute for supervision: benchmarking open-source LLMs and embedding models for fake news detection",
+      "title": "A multilayered machine learning and user-centric security framework for android phishing prevention",
       "authors": [
-        "A. T. Kabaku\u015f"
+        "Chitrashree Kurtkoti",
+        "Karuna Gull",
+        "Sudhindra B. Deshpande",
+        "Goh Kah Ong Michael"
       ],
       "year": 2026,
-      "venue": "Neural computing & applications (Print)",
-      "url": "https://doi.org/10.1007/s00521-026-12557-3"
+      "venue": "Frontiers of Computer Science",
+      "url": "https://doi.org/10.3389/fcomp.2026.1966180"
     },
     {
-      "title": "Disentangling Spurious Correlations: How IRM Handles Diverse Shortcuts in Text Classification",
+      "title": "A Hybrid Deep Learning Framework for Multi-Class Malicious URL In QR-Code Detection",
       "authors": [
-        "Paul Grunenwald",
-        "Beno\u00eet Crabb\u00e9",
-        "Guillaume Wisniewski",
-        "Pirmin Lemberger"
+        "Julius Adepoju",
+        "L. Ogundele",
+        "F. Ayo",
+        "I. A. Akano"
       ],
       "year": 2026,
-      "venue": "Proceedings of the 2026 Conference on Empirical Methods in Natural Language Processing",
-      "url": "https://doi.org/10.18653/2026.emnlp-main.2671"
+      "venue": "INFOCOMP Journal of Computer Science",
+      "url": ""
     },
     {
-      "title": "What Improves Multimodal Misinformation Detection? Answers from a Large-Scale Empirical Study",
+      "title": "FRAMEWORK FOR ROBUST DETECTION OF PHISHING URLs USING SEMANTIC AND STRUCTURAL ANALYSIS",
       "authors": [
-        "Akshit Sharma",
-        "Prashant W. Patil"
+        "Clenie Tuyisenge",
+        "Jonathan Ngugi",
+        "Ir\u00e9n\u00e9e Mungwarakarama"
       ],
       "year": 2026,
-      "venue": "Proceedings of the 10th Widening NLP Workshop",
-      "url": "https://doi.org/10.18653/2026.winlp-main.4"
+      "venue": "Scholar Africa Journal of Innovation",
+      "url": ""
     },
     {
-      "title": "An Explainable DistilBERT-BiLSTM-Attention Framework for Binary and Multi-Class Hate Speech Detection",
+      "title": "Securing the edge (CFL-Phish): a privacy-preserving continual federated learning framework with zero-trust for multimodal phishing detection",
       "authors": [
-        "Rameesha Zia",
-        "Muhammad Shahid Iqbal Malik"
+        "Eman M. Mohamed",
+        "M. Hafez",
+        "Diana T. Mosa"
       ],
       "year": 2026,
-      "venue": "arXiv.org",
-      "url": "https://doi.org/10.48550/arXiv.2609.28703"
+      "venue": "Journal of King Saud University: Computer and Information Sciences",
+      "url": "https://doi.org/10.1007/s44443-026-01354-6"
     },
     {
-      "title": "Sparse Autoencoders for Mechanistic Interpretability in NLP: A Critical Survey of Recoverability, Interpretability, and Utility",
+      "title": "Mitigating Cyber Threats: Machine Learning and Explainable AI for Phishing Detection",
       "authors": [
-        "Salima Lamsiyah",
-        "Adelaide Danilov",
-        "Oleksandr Marchenko Breneur",
-        "A. Nourbakhsh"
+        "Hafiz Muhammad Usman Akhtar",
+        "M. Nauman",
+        "Nadeem Akhtar",
+        "M. Hameed"
       ],
-      "year": 2026,
-      "venue": "",
-      "url": "https://arxiv.org/abs/2610.20139"
+      "year": 2025,
+      "venue": "VFAST Transactions on Software Engineering",
+      "url": "https://doi.org/10.21015/vtse.v13i2.2129"
     }
   ]
 }

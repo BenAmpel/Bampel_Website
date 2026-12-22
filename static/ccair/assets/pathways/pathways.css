@@ -135,6 +135,7 @@ h3 { font-size: 20px; line-height: 1.3; font-weight: 700; }
 .card p { color: var(--text2); margin-top: 8px; font-size: 15.5px; }
 
 /* Role grid */
+.filters[hidden] { display: none; }
 .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 26px; }
 .chip { font: 600 13px var(--sans); color: var(--text2); background: transparent; border: 1px solid var(--border-soft); border-radius: 999px; padding: 7px 14px; cursor: pointer; }
 .chip[aria-pressed="true"] { color: #03141a; background: var(--accent); border-color: var(--accent); }
@@ -422,7 +423,7 @@ footer .photo-credits p { margin-top: 6px; }
 @media print {
   @page { margin: 16mm; }
   body { background: #fff; color: #111; font-size: 11pt; }
-  .backdrop, .top, .no-print, footer, .crumbs, .res-actions, .quiz-head, .all, #how, #roles, #faq, .hero, .shape .radar { display: none !important; }
+  .backdrop, .top, .no-print, footer, .crumbs, .res-actions, .quiz-head, .all, #how, #roles, #faq, .hero, .shape { display: none !important; }
   .print-only { display: block !important; }
   .quiz { border: 0; box-shadow: none; background: none; padding: 0; min-height: 0; }
   section.block { padding: 0; }
@@ -433,6 +434,13 @@ footer .photo-credits p { margin-top: 6px; }
   a { color: #111; text-decoration: underline; }
   .match .go::after { content: ' (' attr(href) ')'; font-weight: 400; font-size: 9pt; }
   .badge { border: 1px solid #999 !important; color: #111 !important; background: none !important; }
+  /* Without JavaScript there is no quiz result to print, so the hub prints the role list instead. */
+  html:not(.js) #roles { display: block !important; }
+  html:not(.js) #roles .roles { display: block; margin-top: 8pt; }
+  html:not(.js) .role-card { display: block; background: none !important; border: 1px solid #bbb !important; border-radius: 0; padding: 8pt 10pt; margin: 0 0 8pt; break-inside: avoid; }
+  html:not(.js) .role-card::after { content: 'https://bampel.com' attr(href); position: static; display: block; inset: auto; z-index: auto; opacity: 1; background: none; border: 0; font-size: 9pt; overflow-wrap: anywhere; }
+  html:not(.js) .role-card h3, html:not(.js) .role-card p { color: #111 !important; margin: 0 0 3pt; font-size: 11pt; }
+  html:not(.js) .role-card .go { color: #111 !important; font-weight: 400; font-size: 9pt; }
 }
 
 /* ---------- GSU restyle: overrides for colours that were written for the old dark-only theme ---------- */
@@ -480,7 +488,7 @@ footer .photo-credits p { margin-top: 6px; }
 
   /* Site chrome, controls, the quiz and filters, and the closing call to action */
   .skip, .backdrop, header.top, footer, .crumbs, .toc, .guide-nav, .pager, .cta-band, .ask, .download-links,
-  .ds-controls, .filters, .chip, .res-actions, .quiz, #quiz, button, form, .photo-band, .theme-toggle { display: none !important; }
+  .ds-controls, .filters, .chip, .res-actions, main.guide .quiz, main.guide #quiz, button, form, .photo-band, .theme-toggle { display: none !important; }
 
   /* Scroll reveal: everything visible */
   .js .reveal, .reveal { opacity: 1 !important; transform: none !important; transition: none !important; animation: none !important; }
@@ -509,6 +517,7 @@ footer .photo-credits p { margin-top: 6px; }
   /* Web addresses after external links; in-page anchors, site paths and mailto links print as they are */
   main.guide a[href^="http"]::after { content: " (" attr(href) ")"; position: static; inset: auto; z-index: auto; opacity: 1; display: inline; background: none; border: 0; font-size: 9pt; font-weight: 400; overflow-wrap: anywhere; word-break: break-all; }
   main.guide .res a { display: block; }
+  main.guide .res a :is(b, span) { display: block; }
 
   /* Keep headings with what follows, and blocks whole */
   main.guide :is(h1, h2, h3, h4, summary, .sub-h) { break-after: avoid; page-break-after: avoid; }
@@ -522,4 +531,14 @@ footer .photo-credits p { margin-top: 6px; }
   main.guide details::details-content { content-visibility: visible; display: block; height: auto; }
   main.guide summary { list-style: none; }
   main.guide summary::-webkit-details-marker, main.guide summary::after { display: none !important; }
+}
+
+/* Windows high contrast: selection, bar fills and progress cannot rely on background or box-shadow alone. */
+@media (forced-colors: active) {
+  .chip[aria-pressed="true"], .ans.picked { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; box-shadow: none; }
+  .ans.picked kbd { color: HighlightText; border-color: HighlightText; }
+  .bars .b, .interlude-bar { border: 1px solid CanvasText; background: Canvas; }
+  .bars .b i, .interlude-bar i, .scroll-progress { forced-color-adjust: none; background: Highlight; }
+  .ring .track { stroke: GrayText; }
+  .ring .bar { stroke: Highlight; filter: none; }
 }

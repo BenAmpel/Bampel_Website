@@ -10,6 +10,9 @@
   /* ---------- Role filters (hub) ---------- */
   // The new count goes to a visually hidden status line, so screen reader users hear what the filter did.
   var chips = document.querySelectorAll('.chip[data-filter]'), filterStatus = document.getElementById('pf-filter-status');
+  // The chips are server-rendered hidden: without JavaScript they would do nothing, and every role card is already listed.
+  var filterBar = document.querySelector('.filters[hidden]');
+  if (filterBar) filterBar.hidden = false;
   chips.forEach(function (c) {
     c.addEventListener('click', function () {
       var f = c.getAttribute('data-filter'), cards = document.querySelectorAll('.role-card[data-hiring]'), shown = 0;
@@ -415,7 +418,15 @@
   /* Entry: shared results link, a "start" button elsewhere on the page, or the intro card. */
   var code0 = linkCode();
   if (code0 === null) intro();
-  else if (decode(code0)) results(score(), false);
+  else if (decode(code0)) {
+    results(score(), false);
+    // Back from a role page and a reload both rebuild the results from their #r= link. The browser restores the scroll
+    // position but not focus, so without this the next Tab jumps to the skip link at the top of the page. A link opened
+    // fresh keeps focus where the browser puts it, and no status line is spoken: this is not a new result.
+    var nav = window.performance && performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+    var again = mount.querySelector('.results h2');
+    if (again && nav && (nav.type === 'back_forward' || nav.type === 'reload')) again.focus({ preventScroll: true });
+  }
   else badLink();
   document.querySelectorAll('[data-start-quiz]').forEach(function (a) {
     a.addEventListener('click', function (e) {
