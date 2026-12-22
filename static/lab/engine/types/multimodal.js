@@ -667,6 +667,7 @@
       busy = false;
       if (st.ended) return;   // a reply that arrives after hanging up is never spoken over the after-call screen
       if (r.heard != null && st.pendingCaption) { st.pendingCaption.textContent = 'You: ' + (r.heard || '(nothing heard)'); st.pendingCaption = null; }
+      var note = document.getElementById('ph-interim'); if (note) note.textContent = '';   // the caller has answered: an earlier "could not hear that" is over
       if (r.code) addCode(r.code);
       if (r.say) caption('caller', r.say);
       var me = voice = speak(r.say, { voice: call.voice, audio: r.audio },
