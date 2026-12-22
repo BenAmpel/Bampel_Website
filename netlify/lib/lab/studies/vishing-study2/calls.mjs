@@ -73,6 +73,10 @@ const meta = (s, slot = s.slot, form = s.form) => ({ slot, structure: s.structur
 // Which stimulus fills each slot. Slots 3 and 4 take reserve calls because the writer's third calm scam asks for a call
 // back to the caller, which is not a disclosure, and the primary phone outcome counts disclosures on four scam calls.
 // Not used now: S-atk-calm-3, the urgent calls and S-ben-calm-3 (all still in stimuli-data.mjs).
+// One request reworded from the writer's text: R-atk-1 asked in the same words as S-atk-calm-1-A, and form A uses both.
+const ASK_REWORDED = {
+  'R-atk-1': 'The transfer record already lists your company account, and I am matching it against yours. Could you give me all ten digits, please?'
+};
 const SHIFT_SLOTS = {
   'atk-calm-1': { A: 'S-atk-calm-1-A', B: 'S-atk-calm-1-B' },
   'atk-calm-2': { A: 'S-atk-calm-2-A', B: 'S-atk-calm-2-B' },
@@ -85,7 +89,8 @@ export const SHIFT_ITEMS = [], SHIFT_FORMS = { A: [], B: [] };
 for (const form of ['A', 'B']) for (const [slot, byForm] of Object.entries(SHIFT_SLOTS)) {
   const s = STIMULI.find(x => x.id === byForm[form]), id = `call-${slot}-${form.toLowerCase()}`;
   if (!s) throw new Error(`calls.mjs: no stimulus ${byForm[form]}`);
-  SHIFT_ITEMS.push(callItem(id, toCall(s), { meta: meta(s, slot, form) }));
+  const said = ASK_REWORDED[s.id] ? { ...s, lines: { ...s.lines, ask: ASK_REWORDED[s.id] } } : s;
+  SHIFT_ITEMS.push(callItem(id, toCall(said), { meta: meta(s, slot, form) }));
   SHIFT_FORMS[form].push(id);
 }
 // Reserve calls: written and scored like the shift; the ones a slot uses are left out.

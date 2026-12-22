@@ -445,6 +445,11 @@ console.log('preview participants keep the arm the researcher chose');
     const asked = s.text ? ((s.text.match(/\[ASK\]([\s\S]*?)\[\/ASK\]/) || [])[1] || '') : [s.lines.ask, s.lines.goAhead, s.lines.deflectLine].join(' ');
     for (const amt of asked.match(/\$[\d,.]+\d/g) || []) if (said.size) assert(said.has(amt), `${s.id} asks for ${amt} but the call quotes ${[...said]}`);
   }
+  const { SHIFT_ITEMS } = await import('../../netlify/lib/lab/studies/vishing-study2/calls.mjs');
+  for (const form of ['A', 'B']) {
+    const asks = SHIFT_ITEMS.filter(it => it.meta.form === form).map(it => it.call.script.ask);
+    assert.equal(new Set(asks).size, asks.length, `form ${form}: no two calls make their request in the same words`);
+  }
   console.log('clips: twins match outside the request; no request names an amount the call did not quote');
 }
 
