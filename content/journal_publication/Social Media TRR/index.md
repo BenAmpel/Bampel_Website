@@ -8,7 +8,7 @@ date: "2023-12-01T00:00:00Z"
 doi: "10.17705/1atrr.00078"
 
 # Schedule page publish date (NOT publication's date).
-publishDate: "2017-01-01T00:00:00Z"
+publishDate: '2023-12-01T00:00:00Z'
 url: "/journal_publication/social-media-trr/"
 
 # Publication type.

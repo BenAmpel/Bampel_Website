@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { handle } from '../../netlify/lib/lab/router.mjs';
 import * as Q from '../../netlify/lib/lab/quality.mjs';
 import { blobsFactory } from './import-helpers.mjs';
+import { allowUnsealedHttp } from './seal-helpers.mjs';
 const here = p => fileURLToPath(new URL(p, import.meta.url));
 
 // ---------- the browser side ----------
@@ -62,6 +63,7 @@ const call = async (path, { body, key: k } = {}) => {
 };
 assert((await call('/api/lab/_lab/create', { key: OWNER, body: { id: 'dq-study', name: 'DQ', template: 'survey' } })).json.ok);
 const P = '/api/lab/dq-study/', A = P + 'admin/';
+await allowUnsealedHttp(call, A, OWNER);   // sign-ups need a key or the owner's choice to go without
 const c = (await call(A + 'content', { key: OWNER })).json; for (const k of Object.keys(c)) if (k[0] === '_') delete c[k];
 c.enrollment.panel = { ...c.enrollment.panel, enabled: true, preset: 'prolific', studyParam: 'STUDY_ID', sessionParam: 'SESSION_ID' };
 assert.equal((await call(A + 'content-save', { key: OWNER, body: { content: c, baseVersion: c.version } })).status, 200);

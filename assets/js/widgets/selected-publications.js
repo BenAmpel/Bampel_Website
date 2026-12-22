@@ -35,6 +35,8 @@
     var list = document.getElementById('selected-pubs-list');
     var wrap = document.getElementById('selected-pubs');
     if (!list || !wrap) return;
+    // The shortcode renders the list at build time; draw it here only if that list arrived empty.
+    if (list.querySelector('.pub-item')) { wrap.hidden = false; return; }
 
     list.innerHTML = featured.slice(0, 6).map(function (pub) {
       var authors = Array.isArray(pub.authors) ? pub.authors.join(', ') : '';

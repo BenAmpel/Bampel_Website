@@ -28,6 +28,7 @@ await call('/api/lab/_lab/create', { id: 'speed', name: 'Speed', template: 'ab-t
 const c = await call(A + 'content', null, true); for (const k of Object.keys(c)) if (k[0] === '_') delete c[k];
 c.enrollment.open = true; c.enrollment.domains = ['gsu.edu'];
 await call(A + 'content-save', { content: c, baseVersion: c.version }, true);
+await call(A + 'seal-set', { allowUnsealed: true, confirm: 'NO KEY' }, true);   // sign-ups need a key or the owner's choice to go without
 for (let i = 0; i < 23; i++) {
   const t = (await call(P + 'login', { email: `p${i}@gsu.edu`, confirm: true })).token;
   await call(P + 'consent', { token: t, agree: true });

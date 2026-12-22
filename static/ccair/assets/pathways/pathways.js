@@ -1,104 +1,18 @@
-/* CCAIR Cyber Career Pathway Finder.
-   Scroll reveals and role filters on every page; the quiz only on the hub (needs #pf-data).
+/* CCAIR Cyber Career Pathway Finder: role filters (hub) and the quiz (only on the hub, needs #pf-data).
+   Loaded after pathways-motion.js, which adds the scroll reveals and the other page motion.
    Nothing is stored or sent: answers live in memory and, if the student copies a link, in the URL hash
    (never sent to the server). Analytics records only anonymous quiz_started and quiz_finished counts, with no answers
    or results attached. */
 (function () {
   'use strict';
-  var doc = document.documentElement;
-  doc.classList.add('js');
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  /* ---------- Scroll reveal ---------- */
-  function initReveal(root) {
-    var els = (root || document).querySelectorAll('.reveal:not(.in)');
-    if (reduce || !('IntersectionObserver' in window)) { els.forEach(function (e) { e.classList.add('in'); }); return; }
-    var heard = false;
-    var io = new IntersectionObserver(function (entries) {
-      heard = true;
-      entries.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } });
-      // The root reaches far above the viewport, so anything scrolled past in one jump (End key, a #fragment link,
-      // a scrollbar drag) also counts; an observer reports only changes, so a viewport root would never report those.
-    }, { rootMargin: '100000px 0px -6% 0px', threshold: 0 });
-    els.forEach(function (e) { io.observe(e); });
-    // Same failsafe as the CCAIR site: the observer reports every target as soon as it is observed, so if nothing has
-    // arrived after 1.5 s it never will; show everything rather than leave content hidden.
-    setTimeout(function () { if (!heard) els.forEach(function (e) { e.classList.add('in'); }); }, 1500);
-  }
-  initReveal();
-
-  /* ---------- Motion layer (all skipped under reduced motion) ---------- */
-  // Headlines rise word by word.
-  function splitWords(el) {
-    var i = 0;
-    (function walk(node) {
-      Array.prototype.slice.call(node.childNodes).forEach(function (ch) {
-        if (ch.nodeType === 3) {
-          var frag = document.createDocumentFragment();
-          ch.textContent.split(/(\s+)/).forEach(function (part) {
-            if (!part) return;
-            if (/^\s+$/.test(part)) { frag.appendChild(document.createTextNode(part)); return; }
-            var o = document.createElement('span'); o.className = 'w';
-            var inner = document.createElement('span'); inner.textContent = part; inner.style.setProperty('--i', i++);
-            o.appendChild(inner); frag.appendChild(o);
-          });
-          ch.parentNode.replaceChild(frag, ch);
-        } else if (ch.nodeType === 1) walk(ch);
-      });
-    })(el);
-    el.classList.add('split');
-  }
-  if (!reduce) document.querySelectorAll('[data-split]').forEach(splitWords);
-
-  // Stats count up when they come into view.
-  function countUp(el) {
-    var target = parseFloat(el.getAttribute('data-count')), pre = el.getAttribute('data-pre') || '', suf = el.getAttribute('data-suf') || '';
-    if (reduce) { el.textContent = pre + target + suf; return; }
-    var t0 = null, dur = 1200;
-    (function tick(ts) {
-      if (!t0) t0 = ts;
-      var p = Math.min(1, (ts - t0) / dur), e = 1 - Math.pow(1 - p, 3);
-      el.textContent = pre + Math.round(target * e) + suf;
-      if (p < 1) requestAnimationFrame(tick);
-    })(performance.now());
-  }
-  var counters = document.querySelectorAll('[data-count]');
-  if (counters.length && 'IntersectionObserver' in window) {
-    var cio = new IntersectionObserver(function (es) { es.forEach(function (en) { if (en.isIntersecting) { countUp(en.target); cio.unobserve(en.target); } }); }, { threshold: 0.6 });
-    counters.forEach(function (c) { cio.observe(c); });
-  } else counters.forEach(countUp);
-
-  // Scroll progress bar, background glow parallax and step-timeline drawing, on one rAF.
-  var bar = document.createElement('div'); bar.className = 'scroll-progress'; bar.setAttribute('aria-hidden', 'true'); document.body.appendChild(bar);
-  var glows = document.querySelectorAll('.glow'), timelines = document.querySelectorAll('.guide ol.list');
-  var ticking = false;
-  function onScroll() {
-    ticking = false;
-    var y = window.scrollY, h = document.documentElement.scrollHeight - innerHeight;
-    bar.style.transform = 'scaleX(' + (h > 0 ? y / h : 0).toFixed(4) + ')';
-    if (reduce) return;
-    glows.forEach(function (g, i) { g.style.translate = '0 ' + (y * (i ? -0.12 : 0.18)).toFixed(1) + 'px'; });
-    timelines.forEach(function (ol) {
-      var r = ol.getBoundingClientRect(), p = (innerHeight * 0.75 - r.top) / (r.height || 1);
-      ol.style.setProperty('--p', Math.max(0, Math.min(1, p)).toFixed(3));
-    });
-  }
-  window.addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
-  onScroll();
-
-  // Cards follow the pointer with a soft spotlight.
-  if (!reduce && window.matchMedia('(hover: hover)').matches) {
-    document.addEventListener('pointermove', function (e) {
-      var c = e.target.closest && e.target.closest('.role-card, .card, .res a, .match');
-      if (!c) return;
-      var r = c.getBoundingClientRect();
-      c.style.setProperty('--mx', (e.clientX - r.left) + 'px'); c.style.setProperty('--my', (e.clientY - r.top) + 'px');
-    }, { passive: true });
-  }
 
   /* ---------- Role filters (hub) ---------- */
   // The new count goes to a visually hidden status line, so screen reader users hear what the filter did.
   var chips = document.querySelectorAll('.chip[data-filter]'), filterStatus = document.getElementById('pf-filter-status');
+  // The chips are server-rendered hidden: without JavaScript they would do nothing, and every role card is already listed.
+  var filterBar = document.querySelector('.filters[hidden]');
+  if (filterBar) filterBar.hidden = false;
   chips.forEach(function (c) {
     c.addEventListener('click', function () {
       var f = c.getAttribute('data-filter'), cards = document.querySelectorAll('.role-card[data-hiring]'), shown = 0;
@@ -348,8 +262,9 @@
     if (!mount.querySelector('.qcard [data-v]') || e.metaKey || e.ctrlKey || e.altKey) return;
     // Shortcuts belong to the quiz: act only while focus is inside it (each question moves focus to its heading), so
     // digits, Backspace and the arrow keys keep their normal job everywhere else on the page (WCAG 2.1.4).
-    if (!mount.contains(document.activeElement)) return;
-    var t = e.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
+    var t = e.target;
+    if (!mount.contains(document.activeElement) || !(t instanceof Node) || !mount.contains(t)) return;
+    if (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable || (t.closest && t.closest('[contenteditable]:not([contenteditable="false"])'))) return;
     var n = parseInt(e.key, 10);
     if (n >= 1 && n <= 9) {
       var b = mount.querySelector('.answers [data-v="' + (n - 1) + '"]');
@@ -371,8 +286,9 @@
     mount.innerHTML = '<div class="matching"><div class="scan" aria-hidden="true"></div><p class="part">Matching you to ' + ROLES.length + ' roles</p>' +
       '<p class="qtext flick" aria-hidden="true">&nbsp;</p><div class="interlude-bar" aria-hidden="true"><i></i></div></div>';
     var f = mount.querySelector('.flick'), names = ROLES.map(function (x) { return x.name; }), n = 0;
-    var iv = setInterval(function () { f.textContent = names[n++ % names.length]; }, 110);
-    setTimeout(function () { clearInterval(iv); if (g === gen) results(r, true); }, 1500);
+    // Reduced motion: no rapidly changing role names (a flicker) and a much shorter pause; the status line above still announces it.
+    var iv = reduce ? 0 : setInterval(function () { f.textContent = names[n++ % names.length]; }, 110);
+    setTimeout(function () { clearInterval(iv); if (g === gen) results(r, true); }, reduce ? 250 : 1500);
   }
 
   /* ---------- Results ---------- */
@@ -502,7 +418,15 @@
   /* Entry: shared results link, a "start" button elsewhere on the page, or the intro card. */
   var code0 = linkCode();
   if (code0 === null) intro();
-  else if (decode(code0)) results(score(), false);
+  else if (decode(code0)) {
+    results(score(), false);
+    // Back from a role page and a reload both rebuild the results from their #r= link. The browser restores the scroll
+    // position but not focus, so without this the next Tab jumps to the skip link at the top of the page. A link opened
+    // fresh keeps focus where the browser puts it, and no status line is spoken: this is not a new result.
+    var nav = window.performance && performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+    var again = mount.querySelector('.results h2');
+    if (again && nav && (nav.type === 'back_forward' || nav.type === 'reload')) again.focus({ preventScroll: true });
+  }
   else badLink();
   document.querySelectorAll('[data-start-quiz]').forEach(function (a) {
     a.addEventListener('click', function (e) {

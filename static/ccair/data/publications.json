@@ -33,13 +33,24 @@
     "tier": "strategic"
   },
   {
-    "title": "Identifying Protected Health Information in Hacker Communities: A Multi-Task Relation Learning Approach",
+    "title": "The Cybercriminal Security Paradox: A Field Note on the Gap Between Architecture and Hygiene in BreachForums",
+    "authors": "Ampel, B.M.",
+    "venue": "Digital Threats: Research and Practice",
+    "year": 2026,
+    "type": "journal",
+    "doi": null,
+    "pdf": "/uploads/papers/Ampel_2026_DTRAP_BreachForums-Security-Paradox_accepted-manuscript.pdf",
+    "abstract": "An analysis of the leaked BreachForums user table showing that strong platform security did not carry over to member security, and that protective settings concentrated among active market participants.",
+    "tier": "core"
+  },
+  {
+    "title": "Identifying Protected Health Information in Online Hacker Communities: A Multi-Task Relation Learning Approach",
     "authors": "Dacosta, C., Ampel, B.M., Hashim, M., Chen, H.",
     "venue": "Journal of Management Information Systems",
     "year": 2026,
     "type": "journal",
-    "doi": null,
-    "pdf": null,
+    "doi": "10.1080/07421222.2026.2736931",
+    "pdf": "/uploads/papers/Dacosta_Ampel_Hashim_Chen_2026_JMIS_PHI-Hacker-Communities.pdf",
     "abstract": "A multi-task relation learning framework (PHI-NEXT) that finds sales of stolen protected health information in hacker discussions on Telegram and Discord.",
     "tier": "core"
   },
@@ -121,7 +132,7 @@
     "tier": "exploratory"
   },
   {
-    "title": "HackerSignal: A Large-Scale Multi-Source Dataset Linking Hacker Community Discourse to the CVE Vulnerability Lifecycle",
+    "title": "HackerSignal: A Multi-Source, CVE-Linked Corpus and Prospective Benchmark for Cyber Threat Intelligence",
     "authors": "Ampel, B.M., Samtani, S.",
     "venue": "NeurIPS ED Track",
     "year": 2026,
@@ -349,6 +360,28 @@
     "doi": null,
     "pdf": null,
     "abstract": "Performance benchmarking and modeling of the Hyperledger Sawtooth blockchain platform.",
+    "tier": "exploratory"
+  },
+  {
+    "title": "Multimodal Phishing Detection on Social Media: Evaluating Text-Image Fusion",
+    "authors": "Redwing, K., Ampel, B.M., Chen, H.",
+    "venue": "WISP",
+    "year": 2026,
+    "type": "workshop",
+    "doi": null,
+    "pdf": null,
+    "abstract": "A multimodal framework (PhishFusion) that tests whether combining post text and images improves social media phishing detection, finding a text-only model outperforms every fusion design.",
+    "tier": "strategic"
+  },
+  {
+    "title": "Semantic Conformance Scoring for Electric Vehicle Charging Station Cybersecurity Review Prioritization Using NIST IR 8473",
+    "authors": "Quijada, J., Ampel, B.M., Ullman, S., Chen, H.",
+    "venue": "WISP",
+    "year": 2026,
+    "type": "workshop",
+    "doi": null,
+    "pdf": null,
+    "abstract": "A semantic scoring method that ranks 17,325 electric vehicle charging station records against NIST IR 8473 Identify tasks to prioritize cybersecurity reviews.",
     "tier": "exploratory"
   },
   {

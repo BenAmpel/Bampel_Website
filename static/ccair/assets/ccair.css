@@ -75,7 +75,7 @@
 html { -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--nav-h) + 16px); }
 body {
   font: 400 17px/1.6 var(--sans); background: var(--bg); color: var(--text);
-  -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; overflow-x: hidden;
+  -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
   font-feature-settings: "kern"; text-rendering: optimizeLegibility;
 }
 #root { min-height: 100vh; display: flex; flex-direction: column; }
@@ -133,8 +133,12 @@ h1[tabindex="-1"]:focus { outline: none; }
 .sheet-scrim { position: fixed; inset: var(--nav-h) 0 0 0; background: var(--scrim); z-index: 90; animation: fade 0.2s var(--ease); }
 .sheet { position: fixed; top: var(--nav-h); left: 0; right: 0; z-index: 95; background: var(--surface);
   border-bottom: 1px solid var(--line); box-shadow: var(--shadow-lg); padding: 8px var(--gutter) 20px;
-  transform-origin: top right; animation: sheetIn 0.32s var(--ease); max-height: calc(100vh - var(--nav-h)); overflow-y: auto; }
+  transform-origin: top right; animation: sheetIn 0.32s var(--ease); max-height: calc(100vh - var(--nav-h)); overflow-y: auto; overscroll-behavior: contain; }
 .sheet ul { list-style: none; }
+/* Menu open: the page behind does not scroll. Set on <html> by NavBar (ccair-components.jsx); both elements, since iOS
+   Safari before 16 ignores body alone. The gutter stays reserved so a classic scrollbar leaves no layout shift. */
+html.menu-open, html.menu-open body { overflow: hidden; }
+html.menu-open { scrollbar-gutter: stable; }
 .sheet a { display: flex; align-items: center; justify-content: space-between; padding: 14px 4px; font-size: 19px; font-weight: 600; color: var(--text); border-bottom: 1px solid var(--line); }
 .sheet a:hover { text-decoration: none; color: var(--accent); }
 .sheet a[aria-current="page"] { color: var(--accent); }
@@ -400,6 +404,15 @@ a.chip:active { transform: scale(0.97); }
   .pub-year { position: static; }
 }
 .pub-list { list-style: none; }
+/* Static people list in the no-JavaScript summary (scripts/build-ccair.js, peopleList); React replaces it on mount. */
+.people-list { list-style: none; margin-bottom: 16px; }
+.people-list li { margin-bottom: 12px; }
+.people-list strong, .people-list li > span { display: block; }
+/* Static research and resources lists in the no-JavaScript summary (scripts/build-ccair.js, researchList, resourcesList); React replaces them on mount. */
+.static-list { list-style: none; margin-bottom: 16px; }
+.static-list li.static-item { margin-bottom: 12px; }
+.static-item strong, .static-item > span { display: block; }
+.static-points { margin: 4px 0 0 20px; }
 .pub-list.card .pub:last-child { border-bottom: 0; }
 .pub { padding: 18px 0; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 1fr auto; gap: 6px 16px; }
 .pub h3 { font: 600 17px/1.4 var(--sans); letter-spacing: -0.005em; }
@@ -533,16 +546,17 @@ a.chip:active { transform: scale(0.97); }
 
 /* ---------- Accessibility preferences ---------- */
 @media (prefers-reduced-motion: reduce) {
-  /* Nothing moves: reveals and route changes are brief opacity fades, entrances and parallax are off, stats show
-     their final numbers (CountUp), and hover and press keep only their color and shadow changes. */
-  .motion-ok .reveal { transition: opacity 0.15s linear; }
-  .motion-ok .reveal:not(.is-in) { transform: none; }
-  .page { animation: fade 0.15s linear; }
+  /* Nothing moves and nothing fades in: reveals, route changes and the menu show their final state at once, entrances
+     and parallax are off, stats show their final numbers (CountUp), and hover and press keep only their color and
+     shadow changes. */
+  .motion-ok .reveal, .motion-ok .reveal:not(.is-in) { opacity: 1; transform: none; transition: none; }
+  .page { animation: none; }
+  .nav, .nav::before, .nav::after { transition: none; }
   .page-head > *, .hero-inner > *, .hero .stats, .hero-glow { animation: none; }
   .btn, .btn:hover, .btn:active, .card-link, .card-link:hover, .card-link:active, a.chip:hover, a.chip:active,
   .segmented button:active { transform: none !important; }
   .card-link .more span, .card-link:hover .more span { transform: none; }
-  .sheet { animation: fade 0.15s linear; }
+  .sheet, .sheet-scrim { animation: none; }
   .btn .arrow, .btn:hover .arrow { transition: none; transform: none; }
 }
 @media (prefers-reduced-transparency: reduce) {
@@ -580,48 +594,8 @@ a.chip:active { transform: scale(0.97); }
 /* Skip-link target: focused programmatically, no ring around the whole page */
 #main-content:focus { outline: none; }
 
-/* Research primitives flow (ResearchPage PillarFlow). */
-.pflow { margin: 0 0 clamp(28px, 4vw, 44px); padding: clamp(20px, 3vw, 32px); border: 1px solid var(--line); border-radius: var(--radius);
-  background: radial-gradient(120% 90% at 50% 0%, var(--accent-soft), transparent 70%), var(--surface); box-shadow: var(--shadow-sm); }
-.pflow-steps { display: grid; grid-template-columns: minmax(0, 1fr) 56px minmax(0, 1fr) 56px minmax(0, 1fr); align-items: start; gap: 8px; }
-.pflow-step { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; }
-.pflow-art { width: 112px; height: 98px; overflow: visible; }
-.pflow-num { font-size: 12px; font-weight: 800; letter-spacing: 0.08em; color: var(--accent); }
-.pflow-step b { color: var(--heading); font-size: 17px; line-height: 1.25; }
-.pflow-text { color: var(--text-2); font-size: 14.5px; line-height: 1.5; max-width: 28ch; }
-.pflow-link { align-self: start; margin-top: 42px; }
-.pflow-link svg { display: block; width: 100%; height: 16px; overflow: visible; }
-.pflow-link path { fill: none; stroke: var(--accent-line); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.pflow-link .pflow-head { stroke: var(--accent); }
-.pflow-dot { fill: var(--accent-2); }
-.pflow-edge { fill: none; stroke: var(--accent-line); stroke-width: 1.5; }
-.pflow-node { fill: var(--surface); stroke: var(--accent); stroke-width: 2; }
-.pflow-box { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
-.pflow-track { fill: var(--line-strong); }
-.pflow-band { fill: var(--accent-2); }
-.pflow-core { fill: var(--accent); }
-.pflow-person { fill: none; stroke: var(--steel); stroke-width: 2.5; stroke-linecap: round; }
-.pflow-chip { fill: var(--accent); }
-.pflow-check { fill: none; stroke: var(--accent-2); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
-.pflow figcaption { margin: 18px auto 0; max-width: 70ch; text-align: center; color: var(--muted); font-size: 14px; line-height: 1.5; }
-@media (max-width: 760px) {
-  .pflow-steps { grid-template-columns: minmax(0, 1fr); gap: 2px; }
-  .pflow-step { display: grid; grid-template-columns: 76px minmax(0, 1fr); column-gap: 14px; row-gap: 2px; align-items: center; text-align: left; }
-  .pflow-art { grid-row: 1 / span 3; width: 76px; height: 66px; }
-  .pflow-link { margin: 0 0 0 30px; width: 16px; height: 28px; }
-  .pflow-link svg { width: 28px; height: 16px; transform: translate(-6px, 6px) rotate(90deg); }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .pflow-dot { animation: pflowBlink 2.4s ease-in-out infinite; }
-  @keyframes pflowBlink { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
-  .pflow-link path:first-child { stroke-dasharray: 4 6; animation: pflowFlow 0.9s linear infinite; }
-  @keyframes pflowFlow { to { stroke-dashoffset: -20; } }
-  .pflow-edge { stroke-dasharray: 3 4; animation: pflowFlow 1.1s linear infinite; }
-  .pflow-node { animation: pflowBlink 2.4s ease-in-out infinite; }
-  .pflow-band { transform-box: fill-box; transform-origin: center; animation: pflowBand 3.2s var(--ease) infinite; }
-  @keyframes pflowBand { 0%, 100% { transform: scaleX(1); } 50% { transform: scaleX(0.4); } }
-  .pflow-core { transform-box: fill-box; transform-origin: center; animation: pflowPulse 3.2s var(--ease) infinite; }
-  @keyframes pflowPulse { 50% { transform: scale(1.35); } }
-  .pflow-check { stroke-dasharray: 34; stroke-dashoffset: 34; animation: pflowCheck 3.2s var(--ease) infinite; }
-  @keyframes pflowCheck { 0%, 40% { stroke-dashoffset: 34; } 70%, 100% { stroke-dashoffset: 0; } }
-}
+/* Not-found page (scripts/build-ccair.js, writeNotFoundShell): the no-JavaScript summary in /ccair/404.html; React replaces it on mount. */
+.nf-static { padding: 64px 0; }
+.nf-static h1 { font-size: 40px; line-height: 1.1; font-weight: 300; margin-bottom: 20px; }
+.nf-static .lede { margin-bottom: 16px; }
+.nf-noscript { padding-top: 24px; }

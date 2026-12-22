@@ -1,35 +1,35 @@
 {
-  "density": 0.146,
-  "clustering_coeff": 0.818,
-  "lcc_percentage": 97.7,
-  "total_nodes": 44,
-  "total_edges": 138,
+  "density": 0.14,
+  "clustering_coeff": 0.822,
+  "lcc_percentage": 97.8,
+  "total_nodes": 45,
+  "total_edges": 139,
   "clusters": [
     {
       "id": 1,
-      "size": 20,
+      "size": 12,
       "top_members": [
         "Hsinchun Chen",
-        "Sagar Samtani",
-        "Steven Ullman"
+        "Steven Ullman",
+        "Mark Patton"
       ]
     },
     {
       "id": 2,
       "size": 9,
       "top_members": [
-        "Yi Ding",
-        "Anjila Budathoki",
-        "Joseph Buckman"
+        "Sagar Samtani",
+        "Hongyi Zhu",
+        "Yang Gao"
       ]
     },
     {
       "id": 3,
-      "size": 8,
+      "size": 9,
       "top_members": [
-        "Balasubramaniam Ramesh",
-        "Cynthia Breazeal",
-        "Eric Klopfer"
+        "Joseph Buckman",
+        "Anjila Budathoki",
+        "Yi Ding"
       ]
     }
   ]

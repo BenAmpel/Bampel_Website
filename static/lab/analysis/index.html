@@ -11,9 +11,26 @@
 <meta name="theme-color" content="#0b1630" media="(prefers-color-scheme: dark)">
 <meta name="description" content="R and Python scripts that read the CCAIR Behavioral Lab's trial and participant downloads, apply exclusions, and fit a mixed model by participant and item.">
 <link rel="canonical" href="https://bampel.com/lab/analysis/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="CCAIR, Center for CyberAI Research">
+<meta property="og:title" content="Analysis starters | CCAIR Behavioral Lab">
+<meta property="og:description" content="R and Python scripts that read the CCAIR Behavioral Lab's trial and participant downloads, apply exclusions, and fit a mixed model by participant and item.">
+<meta property="og:url" content="https://bampel.com/lab/analysis/">
+<meta property="og:image" content="https://bampel.com/media/sharing-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Benjamin M. Ampel, Assistant Professor of Computer Information Systems, Georgia State University. bampel.com">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image:alt" content="Benjamin M. Ampel, Assistant Professor of Computer Information Systems, Georgia State University. bampel.com">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://bampel.com/"},{"@type":"ListItem","position":2,"name":"CCAIR Behavioral Lab","item":"https://bampel.com/lab/"},{"@type":"ListItem","position":3,"name":"Analysis starters","item":"https://bampel.com/lab/analysis/"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","@id":"https://bampel.com/lab/analysis/#webpage","url":"https://bampel.com/lab/analysis/","name":"Analysis starters | CCAIR Behavioral Lab","description":"R and Python scripts that read the CCAIR Behavioral Lab's trial and participant downloads, apply exclusions, and fit a mixed model by participant and item.","isPartOf":{"@id":"https://bampel.com/lab/#webpage"}}</script>
+<link rel="preload" href="/ccair/assets/fonts/lato-300.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/ccair/assets/fonts/lato-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/ccair/assets/fonts/lato-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/lab/assets/study.css">
 <link rel="stylesheet" href="/lab/engine/admin.css">
 <link rel="stylesheet" href="/lab/assets/pages.css">
+<link rel="stylesheet" href="/lab/assets/print.css" media="print">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -26,7 +43,7 @@
 
 <h2>What they need</h2>
 <p>From the study's admin page, Participants tab: <strong>Download trials CSV</strong> (one row per trial) and <strong>Download wide CSV</strong> (one row per participant). Then run</p>
-<pre class="mono">Rscript starter.R my-study_trials_2026-10-24.csv my-study_wide_2026-10-24.csv
+<pre class="mono" tabindex="0" role="region" aria-label="Command to run the starter script">Rscript starter.R my-study_trials_2026-10-24.csv my-study_wide_2026-10-24.csv
 python starter.py my-study_trials_2026-10-24.csv my-study_wide_2026-10-24.csv</pre>
 <p>R needs the <code>lme4</code> package. Python needs <code>pandas</code>, <code>statsmodels</code> and <code>scipy</code>.</p>
 

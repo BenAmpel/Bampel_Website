@@ -72,7 +72,7 @@
         {{- if eq $m.trend "rising" }}
         <span class="trend-dir trend-dir-up">↑ Accelerating{{ if ne $m.previous nil }} · +{{ $m.previous }} the {{ $weeks }} weeks before{{ end }}</span>
         {{- else if eq $m.trend "cooling" }}
-        <span class="trend-dir">↓ Slowing{{ if ne $m.previous nil }} · +{{ $m.previous }} the {{ $weeks }} weeks before{{ end }}</span>
+        {{- /* No "Slowing" label on Ben's own page (2026-12-20): a cooling trend shows no direction line. */}}
         {{- else }}
         <span class="trend-dir">→ Steady</span>
         {{- end }}

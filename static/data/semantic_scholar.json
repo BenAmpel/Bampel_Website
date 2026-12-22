@@ -1,5 +1,169 @@
 {
-  "refreshed": "2026-10-26",
+  "refreshed": "2026-12-21",
   "citations": [],
-  "recommendations": []
+  "recommendations": [
+    {
+      "title": "Cyber Threats in Textual Data: Current Approaches, Limitations and Future Directions",
+      "authors": [
+        "Vusal Shahbazov",
+        "Vusal",
+        "Shahbazov"
+      ],
+      "year": 2026,
+      "venue": "Journal of Modern Technology and Engineering",
+      "url": "https://doi.org/10.62476/jmte11.304"
+    },
+    {
+      "title": "Enhancing Phishing Detection on Twitter through Deep Learning and the MITRE ATT&CK Framework",
+      "authors": [
+        "Rajesh Karpurapu",
+        "S. Sagar Imambi"
+      ],
+      "year": 2025,
+      "venue": "Research Square",
+      "url": "https://doi.org/10.21203/rs.3.rs-6573597/v1"
+    },
+    {
+      "title": "Forensic Analysis of WhatsApp Conversations Using NER-Based Information Extraction Techniques",
+      "authors": [
+        "Febrianto Febrianto",
+        "T. Mauritsius"
+      ],
+      "year": 2026,
+      "venue": "Equivalent: Jurnal Ilmiah Sosial Teknik",
+      "url": "https://doi.org/10.59261/jequi.v8i5.463"
+    },
+    {
+      "title": "Dark Web Monitoring as an Emerging Cybersecurity Strategy for Businesses",
+      "authors": [
+        "Ashwini Dalvi",
+        "S. Bhirud"
+      ],
+      "year": 2024,
+      "venue": "International Journal of Information Engineering and Electronic Business",
+      "url": "https://doi.org/10.5815/ijieeb.2024.02.05"
+    },
+    {
+      "title": "Hook, Line, and Sinker: AI-Powered Phishing Defense of Digital Communications",
+      "authors": [
+        "Harsh Rathod",
+        "Pooja Purohit",
+        "R. Singh",
+        "Niki Modi"
+      ],
+      "year": 2025,
+      "venue": "Preprints.org",
+      "url": "https://doi.org/10.20944/preprints202506.1525.v1"
+    },
+    {
+      "title": "FT-Transformer-Based Employee Activity Record Classification for Explainable Insider Threat Identification",
+      "authors": [
+        "M. Anusha",
+        "N. Mounika",
+        "F. Mahammad",
+        "M. Subramanyam"
+      ],
+      "year": 2026,
+      "venue": "2026 10th International Conference on Electronics, Communication and Aerospace Technology (ICECA)",
+      "url": "https://doi.org/10.1109/ICECA70594.2026.11789928"
+    },
+    {
+      "title": "An Enhanced Machine Learning with NLP Modelling Technique for Smishing Attacks Detection in Low-Resourced Languages",
+      "authors": [
+        "A. Zimba",
+        "K. Phiri"
+      ],
+      "year": 2025,
+      "venue": "Research Square",
+      "url": "https://doi.org/10.21203/rs.3.rs-7521286/v1"
+    },
+    {
+      "title": "Integrating Artificial Intelligence and Cyber Law For Phishing and Fake Content Detection: A Legal Intelligence Framework",
+      "authors": [
+        "Nisarg Mehta",
+        "Dinesh Swami",
+        "Pratik Patel"
+      ],
+      "year": 2026,
+      "venue": "Adolesc\u00eancia e Sa\u00fade",
+      "url": "https://doi.org/10.67440/ahj.vi.3088"
+    },
+    {
+      "title": "AI-Enhanced Dark Web Crawler for Cybersecurity Monitoring",
+      "authors": [
+        "R. Jegan"
+      ],
+      "year": 2024,
+      "venue": "Journal of Propulsion Technology",
+      "url": ""
+    },
+    {
+      "title": "Ensemble Guard: A Focused Machine Learning Approach for Detecting Malicious URLs in Cybersecurity",
+      "authors": [
+        "R. Patnaik",
+        "Flavia Gonsalves"
+      ],
+      "year": 2026,
+      "venue": "Journal of Research in Science Computing and Engineering",
+      "url": "https://doi.org/10.66069/ojspub.16560905"
+    },
+    {
+      "title": "A multilayered machine learning and user-centric security framework for android phishing prevention",
+      "authors": [
+        "Chitrashree Kurtkoti",
+        "Karuna Gull",
+        "Sudhindra B. Deshpande",
+        "Goh Kah Ong Michael"
+      ],
+      "year": 2026,
+      "venue": "Frontiers of Computer Science",
+      "url": "https://doi.org/10.3389/fcomp.2026.1966180"
+    },
+    {
+      "title": "A Hybrid Deep Learning Framework for Multi-Class Malicious URL In QR-Code Detection",
+      "authors": [
+        "Julius Adepoju",
+        "L. Ogundele",
+        "F. Ayo",
+        "I. A. Akano"
+      ],
+      "year": 2026,
+      "venue": "INFOCOMP Journal of Computer Science",
+      "url": ""
+    },
+    {
+      "title": "FRAMEWORK FOR ROBUST DETECTION OF PHISHING URLs USING SEMANTIC AND STRUCTURAL ANALYSIS",
+      "authors": [
+        "Clenie Tuyisenge",
+        "Jonathan Ngugi",
+        "Ir\u00e9n\u00e9e Mungwarakarama"
+      ],
+      "year": 2026,
+      "venue": "Scholar Africa Journal of Innovation",
+      "url": ""
+    },
+    {
+      "title": "Securing the edge (CFL-Phish): a privacy-preserving continual federated learning framework with zero-trust for multimodal phishing detection",
+      "authors": [
+        "Eman M. Mohamed",
+        "M. Hafez",
+        "Diana T. Mosa"
+      ],
+      "year": 2026,
+      "venue": "Journal of King Saud University: Computer and Information Sciences",
+      "url": "https://doi.org/10.1007/s44443-026-01354-6"
+    },
+    {
+      "title": "Mitigating Cyber Threats: Machine Learning and Explainable AI for Phishing Detection",
+      "authors": [
+        "Hafiz Muhammad Usman Akhtar",
+        "M. Nauman",
+        "Nadeem Akhtar",
+        "M. Hameed"
+      ],
+      "year": 2025,
+      "venue": "VFAST Transactions on Software Engineering",
+      "url": "https://doi.org/10.21015/vtse.v13i2.2129"
+    }
+  ]
 }

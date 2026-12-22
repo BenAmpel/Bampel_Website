@@ -2,7 +2,9 @@ import { core } from './compat.mjs';
 import { content } from './compat.mjs';
 import assert from 'node:assert/strict';
 import { memStore } from './memstore.mjs';
+import { allowUnsealed, allowUnsealedHttp } from './seal-helpers.mjs';
 const store = memStore({ latency: 2 });
+await allowUnsealed(store);
 const now = Date.UTC(2026, 9, 5, 15);
 const mk = async (cond) => { const p = await core.createTestParticipant(store, cond, now); await core.consent(store, p.code, true, now); return p.code; };
 
@@ -62,7 +64,7 @@ for (let i = 0; i < 9; i++) await core.login(store, { email: `d${i}@gsu.edu`, co
 by = await count(); const v = Object.values(by);
 assert(Math.max(...v) - Math.min(...v) <= 1 || Math.max(...v) - Math.min(...v) <= Math.max(0, 12 - 9), JSON.stringify(by));
 for (let i = 0; i < 3; i++) await core.login(store, { email: `e${i}@gsu.edu`, confirm: true }, now);
-const seq = memStore(); for (let i = 0; i < 12; i++) await core.login(seq, { email: `s${i}@gsu.edu`, confirm: true }, now);
+const seq = memStore(); await allowUnsealed(seq); for (let i = 0; i < 12; i++) await core.login(seq, { email: `s${i}@gsu.edu`, confirm: true }, now);
 const bs = { ai_first: 0, evidence_first: 0, control: 0 }; (await core.listParticipants(seq, now)).forEach(p => bs[p.condition]++);
 assert.deepEqual(Object.values(bs), [4, 4, 4], 'one-at-a-time sign-ups are exactly balanced');
 console.log('H3 ok: simultaneous answers all kept (even when conditional writes are not atomic); sign-ups balanced by minimization', JSON.stringify(await count()));

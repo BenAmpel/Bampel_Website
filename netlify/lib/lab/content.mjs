@@ -10,6 +10,7 @@ import { quotaDefaults, validateQuota } from './quota.mjs';
 import { environmentDefaults, validateEnvironment } from './envcheck.mjs';
 import { validateLatin } from './latin.mjs';
 import { EXTRA_TYPES, validateExtra } from './questiontypes.mjs';
+import { getMany, deleteKeys } from './store.mjs';
 
 // Screen text used by the shared participant app (types add or override fields).
 export const ENGINE_TEXT = [
@@ -116,6 +117,7 @@ export function engineDefaults() {
     version: 0,
     embedded: [],
     minutesPerSession: 15,
+    // approved is the IRB acknowledgment (the Sign-up & consent box); consent.irbProtocol (optional, up to 60 characters, no default so saved designs keep their shape) is the protocol number shown in the launch checklist.
     consent: { approved: false, paragraphs: ['[Paste the IRB-approved consent text here. Leave a blank line between paragraphs.]'], agreeLabel: 'I am 18 or older and I agree to participate.' },
     enrollment: { open: true, domains: ['gsu.edu', 'student.gsu.edu'], gapDays: 0, label: 'self-signup',
       // Online panel sign-in (Prolific and similar): the participant ID comes from the study link; the completion link is shown at the end.
@@ -182,7 +184,7 @@ export function clearContentCache(store) { if (store) caches.delete(store.name);
 // What participants' browsers receive: no answer keys or type-private parts.
 export function publicContent(c, type, study) {
   return { study: study.id, type: type.id, name: study.name, version: c.version, minutesPerSession: c.minutesPerSession, consent: c.consent,
-    text: c.text, sessions: type.sessionCount(c), signup: c.enrollment.open ? c.enrollment.domains : [],
+    text: c.text, sessions: type.sessionCount(c), signup: c.enrollment.open ? c.enrollment.domains : [], passcode: !!c.enrollment.passcode, verifyEmail: c.enrollment.verifyEmail === true,
     // Never the completion codes: the browser asks for its code (route "handoff") once the participant has one.
     panel: c.enrollment.panel && c.enrollment.panel.enabled ? { param: c.enrollment.panel.param, completionUrl: c.enrollment.panel.redirectUrl ? '' : c.enrollment.panel.completionUrl || '',
       studyParam: c.enrollment.panel.studyParam || '', sessionParam: c.enrollment.panel.sessionParam || '',
@@ -328,6 +330,7 @@ export function validateContent(c, type) {
   if (!intIn(c.minutesPerSession, 1, 180)) e.push('Minutes per session must be a whole number from 1 to 180.');
   if (!c.consent || !Array.isArray(c.consent.paragraphs) || !c.consent.paragraphs.length || !c.consent.paragraphs.every(p => str(p))) e.push('Consent needs at least one paragraph.');
   if (c.consent && !str(c.consent.agreeLabel, 300)) e.push('Consent needs an agreement checkbox label.');
+  if (c.consent && c.consent.irbProtocol != null && !(typeof c.consent.irbProtocol === 'string' && c.consent.irbProtocol.length <= 60)) e.push('The IRB protocol number must be 60 characters or fewer.');
   const rec = c.consent && c.consent.recording;
   if (rec != null) {
     if (typeof rec !== 'object' || typeof rec.enabled !== 'boolean') e.push('Recording consent: choose whether participants are asked to be recorded.');
@@ -339,7 +342,9 @@ export function validateContent(c, type) {
     if (!Array.isArray(en.domains) || !en.domains.every(x => /^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(x))) e.push('Sign-up domains must look like gsu.edu (one per line, no @).');
     else if (en.open && !en.domains.length) e.push('Add at least one email domain, or turn off self sign-up.');
     if (!intIn(en.gapDays, 0, 60)) e.push('Gap days for self sign-ups must be a whole number from 0 to 60.');
+    if (en.passcode != null && en.passcode !== '' && !(typeof en.passcode === 'string' && /^[A-Za-z0-9-]{3,64}$/.test(en.passcode.trim()))) e.push('The study access code must be 3 to 64 letters, numbers or hyphens.');
     if (en.label != null && typeof en.label === 'string' && en.label.length > 40) e.push('The self sign-up label must be 40 characters or fewer.');
+    if (en.verifyEmail != null && typeof en.verifyEmail !== 'boolean') e.push('Choose whether participants confirm their email with a code.');
     const pn = en.panel;
     if (pn && pn.enabled) {
       if (!/^[A-Za-z][A-Za-z0-9_]{0,39}$/.test(pn.param || '')) e.push('Online panel: the link parameter must be a name like PROLIFIC_PID (letters, numbers, underscores).');
@@ -375,8 +380,19 @@ export async function saveContent(store, type, next, who, baseVersion, now = Dat
   normalize(clean, type);
   const errors = validateContent(clean, type);
   if (errors.length) return { error: 'invalid', status: 400, errors };
+  // Adding builder switches how a study assigns arms (at session 1, from the block list), so it is refused once a
+  // real participant exists. Only a hand-edited save can reach this; it is the one save that lists participants.
+  if (clean.builder && !cur.builder && await hasRealParticipant(store)) return { error: 'structure_locked', status: 409, hint: 'This study already has real participants, so it cannot be switched to the builder.' };
+  // The structure lock: once real participants have signed up, the parts of a builder study that assignment depends on
+  // are frozen. Checked when either version has builder, so removing the key is caught too.
+  let afterLock = false;
+  if (type.structureOf && (cur.builder || clean.builder) && await store.get('lock/structure')) {
+    const a = type.structureOf(cur), b = type.structureOf(clean);
+    if (JSON.stringify(a) !== JSON.stringify(b)) return { error: 'structure_locked', status: 409, fields: changedParts(a, b), hint: STRUCTURE_LOCKED_HINT };
+    afterLock = true;
+  }
   const version = (cur.version || 0) + 1;
-  const saved = { version, savedAt: now, savedBy: who, ...clean };
+  const saved = { version, savedAt: now, savedBy: who, ...(afterLock ? { afterLock: true } : {}), ...clean };
   const hk = `content/history/v${String(version).padStart(5, '0')}`;
   if (store.setIf) { if (!(await store.setIf(hk, saved, { onlyIfNew: true }))) return { error: 'conflict', status: 409, version }; }
   else await store.set(hk, saved);
@@ -385,10 +401,28 @@ export async function saveContent(store, type, next, who, baseVersion, now = Dat
   return { ok: true, version };
 }
 
+export const STRUCTURE_LOCKED_HINT = 'Arms, sessions, task blocks, the assignment session, the block size and arm-only questions are locked because real participants have signed up. Wording, media and shared questions can still change.';
+const changedParts = (a, b) => { a = a || {}; b = b || {}; return [...new Set(Object.keys(a).concat(Object.keys(b)))].filter(k => JSON.stringify(a[k]) !== JSON.stringify(b[k])); };
+
+// The owner's way out of a lock set by mistake: only once every real participant record has been deleted.
+export async function resetStructure(store) {
+  if (await hasRealParticipant(store)) return { error: 'real_participants', status: 409, hint: 'Real participants are still signed up. The structure can only be unlocked once every real participant has been deleted.' };
+  const slots = (await Promise.all(['alloc-arm/', 'alloc-arm-test/'].map(p => store.list(p)))).flat();
+  const had = !!(await store.get('lock/structure'));
+  await deleteKeys(store, slots.concat(['lock/structure']));
+  return { ok: true, wasLocked: had, slots: slots.length };
+}
+
+export async function hasRealParticipant(store) {
+  const keys = await store.list('participants/');
+  for (let i = 0; i < keys.length; i += 40) if ((await getMany(store, keys.slice(i, i + 40))).some(([, p]) => p && !p.test)) return true;
+  return false;
+}
+
 export async function contentHistory(store) {
   const keys = (await store.list('content/history/')).sort().reverse();
   const vals = await Promise.all(keys.slice(0, 100).map(k => store.get(k)));
-  return vals.filter(Boolean).map(c => ({ version: c.version, savedAt: c.savedAt, savedBy: c.savedBy, restoredFrom: c.restoredFrom ?? null }));
+  return vals.filter(Boolean).map(c => ({ version: c.version, savedAt: c.savedAt, savedBy: c.savedBy, restoredFrom: c.restoredFrom ?? null, ...(c.afterLock ? { afterLock: true } : {}) }));
 }
 
 export async function restoreContent(store, type, version, who, now = Date.now()) {
