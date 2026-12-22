@@ -261,10 +261,26 @@ const rolesText = r => { const e = Object.entries(r || {}); return e.length ? ';
 export async function resetLink(registry, id, who, now) {
   const a = await getAccount(registry, id); if (!a) return { error: 'not_found', status: 404 };
   if (a.disabled) return { error: 'disabled', status: 400, hint: 'Enable the account first.' };
-  const link = await issueLink(registry, a.pwHash ? 'reset' : 'invite', a, who, now);
+  const kind = a.pwHash ? 'reset' : 'invite';
+  const link = await issueLink(registry, kind, a, who, now);
   if (link.error) return link;
   await audit(registry, who, 'researcher.reset_link', `${a.email}`, now);
-  return { ok: true, link, email: a.email, name: a.name };
+  return { ok: true, kind, link, email: a.email, name: a.name };
+}
+
+// "Forgot your password?" on the sign-in page (router.mjs, auth/forgot; only when the lab can send email). A reset link is
+// made only for an active account (a password set, not disabled), so a stranger cannot cancel an invitation that is still
+// waiting. Returns null for every other address; the route answers the same way either way, so it never says whether an
+// email has an account. The caller limits how often this runs per address and per account.
+export async function selfResetLink(registry, email, now) {
+  email = normalizeEmail(email);
+  if (!validEmail(email)) return null;
+  const a = await getAccount(registry, accountId(email));
+  if (!a || !a.pwHash || a.disabled) return null;
+  const link = await issueLink(registry, 'reset', a, { name: 'self-service' }, now);
+  if (link.error) return null;
+  await audit(registry, { name: a.name, role: 'researcher' }, 'researcher.reset_self', a.email, now);
+  return { link, email: a.email, name: a.name };
 }
 
 export async function updateResearcher(registry, id, ch, who, studyIds, now) {
@@ -535,9 +551,14 @@ export async function totpEnable(registry, acct, code, now) {
   if (!cur || !cur.totpPending) return { error: 'no_setup', status: 400, hint: 'Start the setup first.' };
   const step = totpMatch(openTotp(acct.id, cur.totpPending), code, now);
   if (step == null) return { error: 'bad_code', status: 400, hint: 'That code was not accepted. Check the code in your app and your device clock, then try again.' };
-  await claim(registry, `totp-used/${acct.id}/${step}`, { at: now });
+  if (!(await claim(registry, `totp-used/${acct.id}/${step}`, { at: now }))) return { error: 'bad_code', status: 400, hint: 'That code was already used. Wait for the next code in your app and try again.' };
   const codes = newRecoveryCodes(), hashes = await Promise.all(codes.map(c => recoveryHash(registry, acct.id, c, true)));
-  const r = await update(registry, `accounts/${acct.id}`, d => { d.totp = { ...sealTotp(acct.id, openTotp(acct.id, d.totpPending)), enabledAt: now }; d.totpPending = null; d.recovery = hashes; d.recoveryAt = now; });
+  // Only the secret the code was checked against is turned on: a setup restarted or cleared in the meantime is refused.
+  const changed = { error: 'setup_changed', status: 409, hint: 'The authenticator setup changed while this code was checked. Start the setup again.' };
+  const r = await update(registry, `accounts/${acct.id}`, d => {
+    if (!d.totpPending || JSON.stringify(d.totpPending) !== JSON.stringify(cur.totpPending)) return changed;
+    d.totp = { ...sealTotp(acct.id, openTotp(acct.id, d.totpPending)), enabledAt: now }; d.totpPending = null; d.recovery = hashes; d.recoveryAt = now;
+  });
   if (r.error) return r;
   await audit(registry, { name: acct.name, role: 'researcher' }, 'totp.enabled', acct.email, now);
   return { ok: true, recoveryCodes: codes };

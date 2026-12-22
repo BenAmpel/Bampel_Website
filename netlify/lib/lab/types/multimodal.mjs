@@ -25,7 +25,7 @@ import { cleanAnswers, loadParticipant, toCsv } from '../engine.mjs';
 import { sealLog, logValue, sealBytes, binAad, audioMime, acceptsKid, goodPoint, AUDIO_KEY_RE, SEAL_OVERHEAD, sealFields, isSealed } from '../seal.mjs';
 import { validateQuestions, getContent } from '../content.mjs';
 import { publicQuestions, evalDisplay, orderItems } from '../logic.mjs';
-import { getMany, setNew, deleteKeys } from '../store.mjs';
+import { getMany, setNew, deleteKeys, rewriteIfPresent } from '../store.mjs';
 import { trajectoryMetrics, cleanPoints } from '../trajectory.mjs';
 import * as bot from '../voicebot.mjs';
 import { transcribe, saidWord, asrConfigured } from '../asr.mjs';
@@ -66,6 +66,17 @@ const textFields = [
   F('Phone call', 'directory_title', 'Directory title', 'Phone directory'),
   F('Phone call', 'directory_call', 'Directory call button', 'Call'),
   F('Phone call', 'directory_open', 'Directory button', 'Look up a number'),
+  F('Phone call', 'directory_button', 'Directory button during a call', 'Directory'),
+  F('Phone call', 'directory_back', 'Close the directory during a call', 'Back to call'),
+  F('Phone call', 'directory_hold_note', 'Note while the directory covers the call', 'The caller is on hold while you look.'),
+  F('Phone call', 'directory_dial_link', 'Opens the dial pad under the directory', 'Dial a number instead'),
+  F('Phone call', 'call_talk_hint', 'Line under the talk button', 'Click, say your reply, click again to send'),
+  F('Phone call', 'call_recording_short', 'Recording label at the top of a call', 'Recording'),
+  F('Phone tour', 'tour_caption', 'Label above the labelled phone picture', 'Your phone during a call'),
+  F('Phone tour', 'tour_talk_title', 'Arrow to the talk button', 'Click here to speak'),
+  F('Phone tour', 'tour_talk_steps', 'Talk steps (one per line)', 'Click the button.\nSay your reply out loud.\nClick it again to send it.'),
+  F('Phone tour', 'tour_codes_title', 'Authenticator label', 'One-time codes appear here'),
+  F('Phone tour', 'tour_codes_body', 'What a one-time code is', 'A one-time code is a short number a service sends to sign you in. It is new each time and stops working after a few minutes.'),
   F('Voice answer', 'voice_record', 'Record button', 'Record your answer'),
   F('Voice answer', 'voice_stop', 'Stop button', 'Stop recording'),
   F('Voice answer', 'voice_redo', 'Record again button', 'Record again'),
@@ -314,8 +325,7 @@ async function callTurn(S, pid, body, now) {
 // debrief stays readable, because the debrief shows the participant their own transcript. Everything else in a turn stays readable.
 async function sealCall(S, tag, seal) {
   for (const k of await S.store.list(`calls/${tag}/`)) {
-    const v = await S.store.get(k), out = sealFields(seal, v, ['heard', 'say']);
-    if (out) await S.store.set(k, out);
+    await rewriteIfPresent(S.store, k, v => sealFields(seal, v, ['heard', 'say']));   // a turn deleted meanwhile stays deleted
   }
 }
 
@@ -662,16 +672,19 @@ const adminRoutes = {
     return { ok: true, name, url: `/api/lab/${S.study.id}/file/${name}`, filename: label };
   } },
   // Prolific bulk bonus: one "participant_id,amount" line per panel participant, from the points they scored in the
-  // shift (never below zero). Real participants only; managers and up, since it holds panel IDs.
+  // shift plus any starting balance (payoff.endowment, default 0), never below zero. Real participants only; managers and
+  // up, since it holds panel IDs.
   'bonus.csv': { need: 'manager', handler: async (S, { audit }) => {
     const c = await getContent(S.store, S.type);
-    const rate = Number(c.payoff && c.payoff.centsPerPoint) || 0, lines = [];
+    const rate = Number(c.payoff && c.payoff.centsPerPoint) || 0, endowment = Number(c.payoff && c.payoff.endowment) || 0, lines = [];
     for (const [k, contact] of await getMany(S.store, await S.store.list('contact/'))) {
       if (!contact || !contact.panelId) continue;
       const code = k.slice(8), p = await S.store.get(`participants/${code}`);
       if (!p || p.test) continue;
-      let pts = 0;
-      for (const [, r] of await getMany(S.store, await S.store.list(`data/${code}/`))) if (r && r.data && r.data.callServer && Number.isFinite(r.data.callServer.points)) pts += r.data.callServer.points;
+      let pts = 0, shift = false;
+      for (const [, r] of await getMany(S.store, await S.store.list(`data/${code}/`))) if (r && r.data && r.data.callServer && Number.isFinite(r.data.callServer.points)) { pts += r.data.callServer.points; shift = true; }
+      if (!shift) continue;   // the starting balance is paid only to people who reached the scored shift
+      pts += endowment;
       const amount = Math.max(0, pts) * rate / 100;
       if (amount > 0) lines.push(`${contact.panelId},${amount.toFixed(2)}`);
     }

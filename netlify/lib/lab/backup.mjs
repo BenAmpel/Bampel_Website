@@ -1,13 +1,13 @@
 // CCAIR Behavioral Lab: backups, for every study.
 // An hourly scheduled function mirrors each study's store into its backup store (keys "m/{original key}").
 // Answers are write-once, so each run copies only keys the mirror doesn't have yet; records that can
-// change (participants, content, team, meta) are re-copied every run. Each run stops after a time
+// change (participants, content, team, meta) are re-copied after them. Each run stops after a time
 // budget and the next run continues. Deleting a participant also removes them from the mirror.
 // The admin page's "Download complete backup" gives an off-Netlify copy for GSU-approved storage.
 import { deleteKeys } from './store.mjs';
 
 const MUTABLE = [/^participants\//, /^content\/current$/, /^meta\//, /^admins\//];
-const PREFIXES = ['participants/', 'consent/', 'plans/', 'started/', 'done/', 'views/', 'data/', 'raw/', 'contact/', 'cond/', 'cond-test/', 'content/', 'admins/', 'audit/', 'meta/', 'g/', 'calls/', 'callbacks/', 'files/', 'chats/', 'chatstt/', 'chattts/', 'chaterr/', 'chatopen/'];   // participant audio (audio/) is never copied: it is deleted on the IRB's schedule
+export const PREFIXES = ['participants/', 'consent/', 'plans/', 'started/', 'done/', 'views/', 'data/', 'raw/', 'contact/', 'cond/', 'cond-test/', 'content/', 'admins/', 'audit/', 'meta/', 'g/', 'calls/', 'callbacks/', 'files/', 'chats/', 'chatstt/', 'chattts/', 'chaterr/', 'chatopen/'];   // participant audio (audio/) is never copied: it is deleted on the IRB's schedule
 const STATE = 'state/backup';
 
 // The lab registry (researcher accounts with their password hashes and authenticator secrets, the studies list, the account activity log) is
@@ -16,23 +16,52 @@ const STATE = 'state/backup';
 export const REGISTRY_PREFIXES = ['accounts/', 'studies/', 'audit/', 'meta/recovery-key'];
 export const REGISTRY_MUTABLE = [/^accounts\//, /^studies\//, /^meta\//];
 
+// One run: list both stores, copy what the mirror lacks, then refresh the records that can change.
+// Listing a large study can take longer than its whole budget, so copying always gets at least MIN_COPY_MS (or the
+// budget, if smaller): every run makes progress. Keys the mirror has never had go first, so refreshing thousands of
+// participant records cannot crowd out new answers. The mirror is listed prefix by prefix, in parallel (pages within one prefix load
+// one after another), and only once. A record that fails to copy stays pending and does not stop the others.
+const MIN_COPY_MS = 1500;
+const COPY_AT_ONCE = 60;
 export async function runBackup(main, backup, { budgetMs = 20000, now = Date.now(), prefixes = PREFIXES, mutable = MUTABLE } = {}) {
   const t0 = Date.now();
-  const mainKeys = (await Promise.all(prefixes.map(p => main.list(p)))).flat();
-  const have = new Set((await backup.list('m/')).map(k => k.slice(2)));
-  const todo = mainKeys.filter(k => !have.has(k) || mutable.some(re => re.test(k)));
-  let copied = 0, done = true;
-  for (let i = 0; i < todo.length; i += 25) {
-    if (Date.now() - t0 > budgetMs) { done = false; break; }
-    const batch = todo.slice(i, i + 25);
-    const vals = await Promise.all(batch.map(k => main.get(k)));
-    await Promise.all(batch.map((k, j) => vals[j] != null ? backup.set('m/' + k, vals[j]) : null));
-    copied += batch.length;
-  }
-  const state = { lastRunAt: now, complete: done, copied, pending: todo.length - copied, keysInStudy: mainKeys.length, keysInMirror: (await backup.list('m/')).length, ms: Date.now() - t0 };
+  const [mainKeys, mirrorKeys] = await Promise.all([main, backup].map(async (store, i) =>
+    (await Promise.all(prefixes.map(p => store.list((i ? 'm/' : '') + p)))).flat()));
+  const have = new Set(mirrorKeys.map(k => k.slice(2)));
+  const todo = mainKeys.filter(k => !have.has(k)).concat(mainKeys.filter(k => have.has(k) && mutable.some(re => re.test(k))));
+  const stopAt = Math.max(t0 + budgetMs, Date.now() + Math.min(budgetMs, MIN_COPY_MS));
+  let next = 0, copied = 0, failed = 0;
+  const worker = async () => {
+    while (next < todo.length && Date.now() < stopAt) {
+      const k = todo[next++];
+      try {
+        const v = await main.get(k);
+        if (v != null) { await backup.set('m/' + k, v); have.add(k); }   // null: deleted since it was listed
+        copied++;
+      } catch { failed++; }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(COPY_AT_ONCE, todo.length) }, worker));
+  const done = copied === todo.length;
+  const state = { lastRunAt: now, complete: done, copied, pending: todo.length - copied, failed, keysInStudy: mainKeys.length, keysInMirror: have.size, ms: Date.now() - t0 };
   const prev = (await backup.get(STATE)) || {};
   await backup.set(STATE, { ...prev, ...state, lastCompleteAt: done ? now : prev.lastCompleteAt || null });
   return state;
+}
+
+// Backs up every study before the deadline (ms since the epoch). Smallest first (by the last run's count), each with an
+// equal share of the time that is left, so what the small studies do not use goes to the large ones. A study that fails is
+// reported and the rest still run.
+export async function backupStudies(studies, { studyStore, backupFor, deadline, now = Date.now(), report = () => {} }) {
+  const sized = await Promise.all(studies.filter(s => !s.deletingAt).map(async s =>   // being deleted permanently (registry.mjs, deleteStudy): copying it again would undo that
+    ({ s, size: (await backupStatus(backupFor(s)).catch(() => ({}))).keysInStudy || 0 })));
+  sized.sort((a, b) => a.size - b.size);
+  for (let i = 0; i < sized.length; i++) {
+    const { s } = sized[i];
+    const budgetMs = Math.max(MIN_COPY_MS, Math.floor((deadline - Date.now()) / (sized.length - i)));
+    try { report(s, await runBackup(studyStore(s), backupFor(s), { budgetMs, now })); }
+    catch (e) { report(s, { error: (e && e.name) || 'error' }); }
+  }
 }
 
 export async function backupStatus(backup) {
@@ -45,4 +74,50 @@ export async function purgeParticipant(backup, code, condition, extraKeys = []) 
     .concat([`m/participants/${code}`, `m/contact/${code}`, `m/consent/${code}`, `m/cond/${condition}/${code}`, `m/cond-test/${condition}/${code}`]).concat(extraKeys.map(k => 'm/' + k));
   await deleteKeys(backup, keys);
   return keys.length;
+}
+
+// ---------- restore ----------
+// Copies a mirror back into a store, key for key (m/{key} becomes {key}). Used by scripts/lab/restore.mjs, which restores
+// into an empty store, or into the study's own store when it lost records. Keys already in the target are left alone
+// unless overwrite is set; a differing value is listed as a conflict, so a restore never silently replaces newer data.
+// dryRun (the default) reads and compares only. Not restorable: participant audio (never mirrored, see PREFIXES), and the
+// registry's sign-in counters, links and session secret (disposable: people sign in again).
+export async function restoreFromMirror(backup, target, { dryRun = true, overwrite = false, budgetMs = Infinity, after = '' } = {}) {
+  const t0 = Date.now();
+  const keys = (await backup.list('m/')).sort().filter(k => k > after);
+  let copied = 0, same = 0, skipped = 0, last = after, done = true;
+  const conflicts = [];
+  for (let i = 0; i < keys.length; i += 25) {
+    if (Date.now() - t0 > budgetMs) { done = false; break; }
+    const batch = keys.slice(i, i + 25);
+    const [src, dst] = await Promise.all([Promise.all(batch.map(k => backup.get(k))), Promise.all(batch.map(k => target.get(k.slice(2))))]);
+    for (let j = 0; j < batch.length; j++) {
+      const key = batch[j].slice(2);
+      if (src[j] == null) continue;
+      if (dst[j] != null) {
+        if (JSON.stringify(dst[j]) === JSON.stringify(src[j])) { same++; continue; }
+        if (!overwrite) { skipped++; if (conflicts.length < 20) conflicts.push(key); continue; }
+      }
+      if (!dryRun) await target.set(key, src[j]);
+      copied++;
+    }
+    last = batch[batch.length - 1];
+  }
+  return { dryRun, total: keys.length, copied, same, skipped, conflicts, done, next: done ? null : last };
+}
+
+// Checks a store against its mirror: keys the mirror lacks, keys whose values differ, and keys only in the mirror (for
+// example records deleted since the last backup). The restore drill runs it after restoring into an empty store.
+export async function compareWithMirror(main, backup, { prefixes = PREFIXES } = {}) {
+  const mainKeys = (await Promise.all(prefixes.map(p => main.list(p)))).flat().sort();
+  const mirror = new Set((await backup.list('m/')).map(k => k.slice(2)));
+  const missing = [], differing = [];
+  for (let i = 0; i < mainKeys.length; i += 25) {
+    const batch = mainKeys.slice(i, i + 25);
+    const [a, b] = await Promise.all([Promise.all(batch.map(k => main.get(k))), Promise.all(batch.map(k => (mirror.has(k) ? backup.get('m/' + k) : null)))]);
+    batch.forEach((k, j) => { if (!mirror.has(k)) missing.push(k); else if (JSON.stringify(a[j]) !== JSON.stringify(b[j])) differing.push(k); });
+  }
+  const inMain = new Set(mainKeys);
+  const onlyInMirror = [...mirror].filter(k => !inMain.has(k) && prefixes.some(p => k.startsWith(p)));
+  return { checked: mainKeys.length, missing, differing, onlyInMirror, ok: !missing.length && !differing.length };
 }

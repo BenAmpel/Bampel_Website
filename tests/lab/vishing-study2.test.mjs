@@ -280,7 +280,9 @@ let passer = null;
   assert(db.calls.every(c => c.transcript.length > 0) && !JSON.stringify(db).match(/\b\d{6}\b/), 'own transcript, with the code redacted');
   const bonus = await call(P + 'admin/bonus.csv', { key: OWNER });
   assert.equal(bonus.status, 200, bonus.text);
-  assert(!bonus.text.includes('PIDPASSES001'), 'a negative total earns no bonus');
+  // The 200-point starting balance (payoff.endowment) keeps a negative shift total above the zero floor.
+  const want = (Math.max(0, 200 + db.points) / 100).toFixed(2);
+  assert(bonus.text.includes('PIDPASSES001,' + want), 'the bonus is the starting 200 points plus the shift, at 1 cent: ' + want + ' in ' + bonus.text);
   console.log(`session 2: lists ${me.flags.clipList}/form ${me.flags.shiftForm}; live decisions, briefing, shift scored (${db.points} points), debrief and export`);
 }
 // ---------- only outages: the participant continues, flagged ----------

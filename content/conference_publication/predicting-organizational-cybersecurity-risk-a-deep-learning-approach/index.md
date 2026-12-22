@@ -1,4 +1,6 @@
 ---
+# Not listed: the CV (master record) does not count this as a refereed conference paper (2026-12-20).
+draft: true
 title: "Predicting organizational cybersecurity risk: a deep learning approach"
 
 authors:

@@ -54,20 +54,6 @@
     "featured": true
   },
   {
-    "title": "Predicting organizational cybersecurity risk: a deep learning approach",
-    "authors": [
-      "Benjamin M. Ampel"
-    ],
-    "year": 2020,
-    "type": "conference",
-    "venue": "arXiv preprint arXiv:2012.14425",
-    "url": "/conference_publication/predicting-organizational-cybersecurity-risk-a-deep-learning-approach/",
-    "date": "2020-01-01",
-    "abstract": "Cyberattacks conducted by malicious hackers cause irreparable damage to organizations, governments, and individuals every year. Hackers use exploits found on hacker forums to carry out complex cyberattacks, making exploration of these forums vital. We propose a hacker forum entity recognition framework (HackER) to identify exploits and the entities that the exploits target. HackER then uses a bidirectional long short-term memory model (BiLSTM) to create a predictive model for what companies will be targeted by exploits. The results of the algorithm will be evaluated using a manually labeled gold-standard test dataset, using accuracy, precision, recall, and F1-score as metrics. We choose to compare our model against state of the art classical machine learning and deep learning benchmark models. Results show that our proposed HackER BiLSTM model outperforms all classical machine learning and deep learning models in F1-score (79.71%). These results are statistically significant at 0.05 or lower for all benchmarks except LSTM. The results of preliminary work suggest our model can help key cybersecurity stakeholders (e.g., analysts, researchers, educators) identify what type of business an exploit is targeting.",
-    "award": null,
-    "featured": false
-  },
-  {
     "title": "Smart Vulnerability Assessment for Scientific Cyberinfrastructure: An Unsupervised Graph Embedding Approach",
     "authors": [
       "Steven Ullman",
@@ -322,24 +308,6 @@
     "featured": true
   },
   {
-    "title": "The 4th Workshop on Artificial Intelligence-enabled Cybersecurity Analytics",
-    "authors": [
-      "Steven Ullman",
-      "Benjamin M. Ampel",
-      "Sagar Samtani",
-      "Shanchieh Yang",
-      "Hsinchun Chen"
-    ],
-    "year": 2024,
-    "type": "conference",
-    "venue": "ACM KDD",
-    "url": "/conference_publication/ai4cyber-kdd-2024/",
-    "date": "2024-08-26",
-    "abstract": "Cybersecurity remains a grand societal challenge. Large and constantly changing attack surfaces are non-trivial to protect against malicious actors. Entities like the United States and the European Union have recently emphasized the value of Artificial Intelligence (AI) for advancing cybersecurity. For example, the National Science Foundation has called for AI systems that can enhance cyber threat intelligence, detect new and evolving threats, and analyze massive troves of cybersecurity data. The 4th Workshop on Artificial Intelligence-enabled Cybersecurity Analytics (co-located with ACM KDD) sought to make significant and novel contributions within these relevant topics. Submissions were reviewed by highly qualified AI for cybersecurity researchers and practitioners spanning academia and private industry firms.",
-    "award": null,
-    "featured": false
-  },
-  {
     "title": "A Computational Design Framework for Targeted Disruption of Hacker Communities",
     "authors": [
       "Benjamin M. Ampel"
@@ -585,26 +553,6 @@
     "abstract": "Phishing attacks remain one of the most prevalent and pervasive cybersecurity concerns. Voice phishing (i.e., vishing) is an emerging type of phishing attack where malicious actors use audio channels to steal sensitive information from victims. However, vishing detection is a challenging task due to its real-time nature and the limited availability of datasets. To help address the concern of vishing detection, this study proposes the vishing generative pretrained transformer (VishGPT). VishGPT adopts the computational design paradigm and incorporates novel reinforcement learning-based large language model fine-tuning and synthetic data model pretraining to automatically detect vishing attempts in real time. We evaluated VishGPT using a series of benchmark experiments, where we empirically demonstrated its improvement over state-of-the-art vishing detection and audio classification models. The results suggest that our proposed VishGPT achieved state-of-the-art performance in terms of accuracy (86.18%), precision (90.63%), recall (85.02%), and F1-score (87.74%). VishGPT offers practical value to cybersecurity professionals, end users, and academia. Additionally, VishGPT provides important design principles in the form of a custom proximal policy optimization (PPO) reward function and synthetic pretraining to the information systems knowledge base.",
     "award": null,
     "featured": true
-  },
-  {
-    "title": "Calibrating LLM Tutor Initiation to Learner Expertise: Proactive and Reactive Support for Computational Thinking",
-    "authors": [
-      "Arun Rai",
-      "L Chen",
-      "Balasubramaniam Ramesh",
-      "Cynthia Breazeal",
-      "Y Long",
-      "Benjamin M. Ampel",
-      "A Aria"
-    ],
-    "year": 2026,
-    "type": "conference",
-    "venue": "Available at SSRN",
-    "url": "/conference_publication/calibrating-llm-tutor-initiation-to-learner-expertise-proactive-and-re/",
-    "date": "2026-01-01",
-    "abstract": null,
-    "award": null,
-    "featured": false
   },
   {
     "title": "Cyber Threat Classification Under Non-Stationary Environments: An Adapt In-Context Learning (Adapt-ICL) Approach",

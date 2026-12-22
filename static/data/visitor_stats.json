@@ -46,7 +46,7 @@
     },
     {
       "month": "202612",
-      "visitors": 162
+      "visitors": 474
     }
   ],
   "top_locations": [
@@ -54,61 +54,49 @@
       "city": "Singapore",
       "region": "(not set)",
       "country": "Singapore",
-      "visitors": 82
-    },
-    {
-      "city": "(not set)",
-      "region": "(not set)",
-      "country": "Singapore",
-      "visitors": 56
-    },
-    {
-      "city": "(not set)",
-      "region": "(not set)",
-      "country": "(not set)",
-      "visitors": 28
-    },
-    {
-      "city": "Ashburn",
-      "region": "Virginia",
-      "country": "United States",
-      "visitors": 20
-    },
-    {
-      "city": "Shanghai",
-      "region": "Shanghai",
-      "country": "China",
-      "visitors": 20
+      "visitors": 116
     },
     {
       "city": "Atlanta",
       "region": "Georgia",
       "country": "United States",
-      "visitors": 17
+      "visitors": 50
     },
     {
       "city": "(not set)",
-      "region": "California",
-      "country": "United States",
-      "visitors": 11
+      "region": "(not set)",
+      "country": "(not set)",
+      "visitors": 30
+    },
+    {
+      "city": "Shanghai",
+      "region": "Shanghai",
+      "country": "China",
+      "visitors": 26
     },
     {
       "city": "(not set)",
       "region": "(not set)",
       "country": "China",
-      "visitors": 10
+      "visitors": 18
     },
     {
       "city": "The Dalles",
       "region": "Oregon",
       "country": "United States",
-      "visitors": 9
+      "visitors": 12
     },
     {
       "city": "(not set)",
-      "region": "(not set)",
+      "region": "California",
       "country": "United States",
-      "visitors": 8
+      "visitors": 10
+    },
+    {
+      "city": "Ashburn",
+      "region": "Virginia",
+      "country": "United States",
+      "visitors": 9
     },
     {
       "city": "(not set)",
@@ -117,16 +105,28 @@
       "visitors": 8
     },
     {
-      "city": "Council Bluffs",
-      "region": "Iowa",
+      "city": "New York",
+      "region": "New York",
+      "country": "United States",
+      "visitors": 8
+    },
+    {
+      "city": "(not set)",
+      "region": "(not set)",
       "country": "United States",
       "visitors": 7
     },
     {
-      "city": "New York",
-      "region": "New York",
+      "city": "Chicago",
+      "region": "Illinois",
       "country": "United States",
       "visitors": 7
+    },
+    {
+      "city": "(not set)",
+      "region": "(not set)",
+      "country": "Singapore",
+      "visitors": 6
     },
     {
       "city": "Los Angeles",
@@ -135,15 +135,21 @@
       "visitors": 6
     },
     {
-      "city": "Boardman",
-      "region": "Oregon",
-      "country": "United States",
+      "city": "Puteaux",
+      "region": "Ile-de-France",
+      "country": "France",
+      "visitors": 6
+    },
+    {
+      "city": "Beijing",
+      "region": "Beijing",
+      "country": "China",
       "visitors": 5
     },
     {
-      "city": "Glenview",
-      "region": "Illinois",
-      "country": "United States",
+      "city": "Hong Kong",
+      "region": "(not set)",
+      "country": "Hong Kong",
       "visitors": 5
     },
     {
@@ -153,22 +159,16 @@
       "visitors": 5
     },
     {
-      "city": "Denver",
-      "region": "Colorado",
+      "city": "(not set)",
+      "region": "Virginia",
       "country": "United States",
       "visitors": 4
     },
     {
-      "city": "Hong Kong",
-      "region": "(not set)",
-      "country": "Hong Kong",
+      "city": "Frankfurt am Main",
+      "region": "Hessen",
+      "country": "Germany",
       "visitors": 4
-    },
-    {
-      "city": "(not set)",
-      "region": "(not set)",
-      "country": "India",
-      "visitors": 3
     }
   ],
   "top_locations_30": [
@@ -176,61 +176,49 @@
       "city": "Singapore",
       "region": "(not set)",
       "country": "Singapore",
-      "visitors": 82
-    },
-    {
-      "city": "(not set)",
-      "region": "(not set)",
-      "country": "Singapore",
-      "visitors": 56
-    },
-    {
-      "city": "(not set)",
-      "region": "(not set)",
-      "country": "(not set)",
-      "visitors": 28
-    },
-    {
-      "city": "Ashburn",
-      "region": "Virginia",
-      "country": "United States",
-      "visitors": 20
-    },
-    {
-      "city": "Shanghai",
-      "region": "Shanghai",
-      "country": "China",
-      "visitors": 20
+      "visitors": 116
     },
     {
       "city": "Atlanta",
       "region": "Georgia",
       "country": "United States",
-      "visitors": 17
+      "visitors": 50
     },
     {
       "city": "(not set)",
-      "region": "California",
-      "country": "United States",
-      "visitors": 11
+      "region": "(not set)",
+      "country": "(not set)",
+      "visitors": 30
+    },
+    {
+      "city": "Shanghai",
+      "region": "Shanghai",
+      "country": "China",
+      "visitors": 26
     },
     {
       "city": "(not set)",
       "region": "(not set)",
       "country": "China",
-      "visitors": 10
+      "visitors": 18
     },
     {
       "city": "The Dalles",
       "region": "Oregon",
       "country": "United States",
-      "visitors": 9
+      "visitors": 12
     },
     {
       "city": "(not set)",
-      "region": "(not set)",
+      "region": "California",
       "country": "United States",
-      "visitors": 8
+      "visitors": 10
+    },
+    {
+      "city": "Ashburn",
+      "region": "Virginia",
+      "country": "United States",
+      "visitors": 9
     },
     {
       "city": "(not set)",
@@ -239,16 +227,28 @@
       "visitors": 8
     },
     {
-      "city": "Council Bluffs",
-      "region": "Iowa",
+      "city": "New York",
+      "region": "New York",
+      "country": "United States",
+      "visitors": 8
+    },
+    {
+      "city": "(not set)",
+      "region": "(not set)",
       "country": "United States",
       "visitors": 7
     },
     {
-      "city": "New York",
-      "region": "New York",
+      "city": "Chicago",
+      "region": "Illinois",
       "country": "United States",
       "visitors": 7
+    },
+    {
+      "city": "(not set)",
+      "region": "(not set)",
+      "country": "Singapore",
+      "visitors": 6
     },
     {
       "city": "Los Angeles",
@@ -257,15 +257,21 @@
       "visitors": 6
     },
     {
-      "city": "Boardman",
-      "region": "Oregon",
-      "country": "United States",
+      "city": "Puteaux",
+      "region": "Ile-de-France",
+      "country": "France",
+      "visitors": 6
+    },
+    {
+      "city": "Beijing",
+      "region": "Beijing",
+      "country": "China",
       "visitors": 5
     },
     {
-      "city": "Glenview",
-      "region": "Illinois",
-      "country": "United States",
+      "city": "Hong Kong",
+      "region": "(not set)",
+      "country": "Hong Kong",
       "visitors": 5
     },
     {
@@ -275,22 +281,16 @@
       "visitors": 5
     },
     {
-      "city": "Denver",
-      "region": "Colorado",
+      "city": "(not set)",
+      "region": "Virginia",
       "country": "United States",
       "visitors": 4
     },
     {
-      "city": "Hong Kong",
-      "region": "(not set)",
-      "country": "Hong Kong",
+      "city": "Frankfurt am Main",
+      "region": "Hessen",
+      "country": "Germany",
       "visitors": 4
-    },
-    {
-      "city": "(not set)",
-      "region": "(not set)",
-      "country": "India",
-      "visitors": 3
     }
   ],
   "top_locations_90": [
@@ -298,7 +298,13 @@
       "city": "Singapore",
       "region": "(not set)",
       "country": "Singapore",
-      "visitors": 330
+      "visitors": 336
+    },
+    {
+      "city": "Atlanta",
+      "region": "Georgia",
+      "country": "United States",
+      "visitors": 75
     },
     {
       "city": "(not set)",
@@ -307,70 +313,70 @@
       "visitors": 65
     },
     {
-      "city": "Atlanta",
-      "region": "Georgia",
-      "country": "United States",
-      "visitors": 45
-    },
-    {
       "city": "(not set)",
       "region": "(not set)",
       "country": "(not set)",
-      "visitors": 37
-    },
-    {
-      "city": "Ashburn",
-      "region": "Virginia",
-      "country": "United States",
-      "visitors": 32
+      "visitors": 45
     },
     {
       "city": "Shanghai",
       "region": "Shanghai",
       "country": "China",
-      "visitors": 31
+      "visitors": 44
+    },
+    {
+      "city": "Ashburn",
+      "region": "Virginia",
+      "country": "United States",
+      "visitors": 36
     },
     {
       "city": "(not set)",
       "region": "(not set)",
       "country": "China",
-      "visitors": 28
-    },
-    {
-      "city": "(not set)",
-      "region": "Colorado",
-      "country": "United States",
-      "visitors": 22
+      "visitors": 32
     },
     {
       "city": "(not set)",
       "region": "(not set)",
       "country": "United States",
-      "visitors": 21
+      "visitors": 24
+    },
+    {
+      "city": "(not set)",
+      "region": "Colorado",
+      "country": "United States",
+      "visitors": 20
     },
     {
       "city": "New York",
       "region": "New York",
       "country": "United States",
-      "visitors": 15
-    },
-    {
-      "city": "(not set)",
-      "region": "California",
-      "country": "United States",
-      "visitors": 14
-    },
-    {
-      "city": "Los Angeles",
-      "region": "California",
-      "country": "United States",
-      "visitors": 13
+      "visitors": 19
     },
     {
       "city": "The Dalles",
       "region": "Oregon",
       "country": "United States",
-      "visitors": 12
+      "visitors": 19
+    },
+    {
+      "city": "(not set)",
+      "region": "California",
+      "country": "United States",
+      "visitors": 18
+    },
+    {
+      "city": "Los Angeles",
+      "region": "California",
+      "country": "United States",
+      "visitors": 16
+    },
+    {
+      "city": "Chicago",
+      "region": "Illinois",
+      "country": "United States",
+      "visitors": 11
     },
     {
       "city": "Boardman",
@@ -403,15 +409,9 @@
       "visitors": 8
     },
     {
-      "city": "Moses Lake",
-      "region": "Washington",
-      "country": "United States",
-      "visitors": 8
-    },
-    {
-      "city": "San Jose",
-      "region": "California",
-      "country": "United States",
+      "city": "Beijing",
+      "region": "Beijing",
+      "country": "China",
       "visitors": 8
     }
   ],
@@ -420,13 +420,13 @@
       "city": "Singapore",
       "region": "(not set)",
       "country": "Singapore",
-      "visitors": 1292
+      "visitors": 1341
     },
     {
       "city": "Atlanta",
       "region": "Georgia",
       "country": "United States",
-      "visitors": 125
+      "visitors": 159
     },
     {
       "city": "Lanzhou",
@@ -438,7 +438,7 @@
       "city": "(not set)",
       "region": "(not set)",
       "country": "China",
-      "visitors": 102
+      "visitors": 112
     },
     {
       "city": "(not set)",
@@ -450,67 +450,73 @@
       "city": "(not set)",
       "region": "(not set)",
       "country": "(not set)",
-      "visitors": 56
-    },
-    {
-      "city": "Ashburn",
-      "region": "Virginia",
-      "country": "United States",
-      "visitors": 48
+      "visitors": 64
     },
     {
       "city": "Shanghai",
       "region": "Shanghai",
       "country": "China",
-      "visitors": 47
+      "visitors": 61
+    },
+    {
+      "city": "Ashburn",
+      "region": "Virginia",
+      "country": "United States",
+      "visitors": 52
     },
     {
       "city": "(not set)",
       "region": "(not set)",
       "country": "United States",
-      "visitors": 45
+      "visitors": 50
     },
     {
       "city": "New York",
       "region": "New York",
       "country": "United States",
-      "visitors": 29
+      "visitors": 35
     },
     {
       "city": "(not set)",
       "region": "Colorado",
       "country": "United States",
-      "visitors": 27
+      "visitors": 30
     },
     {
       "city": "(not set)",
       "region": "(not set)",
       "country": "Germany",
-      "visitors": 24
+      "visitors": 26
     },
     {
       "city": "Los Angeles",
       "region": "California",
       "country": "United States",
-      "visitors": 23
+      "visitors": 26
+    },
+    {
+      "city": "The Dalles",
+      "region": "Oregon",
+      "country": "United States",
+      "visitors": 25
+    },
+    {
+      "city": "(not set)",
+      "region": "California",
+      "country": "United States",
+      "visitors": 24
+    },
+    {
+      "city": "Hong Kong",
+      "region": "(not set)",
+      "country": "Hong Kong",
+      "visitors": 22
     },
     {
       "city": "Council Bluffs",
       "region": "Iowa",
       "country": "United States",
       "visitors": 21
-    },
-    {
-      "city": "Hong Kong",
-      "region": "(not set)",
-      "country": "Hong Kong",
-      "visitors": 21
-    },
-    {
-      "city": "(not set)",
-      "region": "California",
-      "country": "United States",
-      "visitors": 20
     },
     {
       "city": "Ho Chi Minh City",
@@ -529,70 +535,64 @@
       "region": "(not set)",
       "country": "Iran",
       "visitors": 18
-    },
-    {
-      "city": "The Dalles",
-      "region": "Oregon",
-      "country": "United States",
-      "visitors": 18
     }
   ],
   "top_pages": [
     {
       "path": "/",
-      "views": 235
+      "views": 275
     },
     {
       "path": "/publications/",
-      "views": 65
+      "views": 62
     },
     {
       "path": "/ccair/pathways/",
-      "views": 41
-    },
-    {
-      "path": "/cv/",
-      "views": 31
+      "views": 43
     },
     {
       "path": "/ccair/students/scholarships/",
-      "views": 30
-    },
-    {
-      "path": "/research/",
-      "views": 27
+      "views": 34
     },
     {
       "path": "/teaching/",
-      "views": 27
+      "views": 28
+    },
+    {
+      "path": "/research/",
+      "views": 25
+    },
+    {
+      "path": "/cv/",
+      "views": 22
     },
     {
       "path": "/ccair/students/data/",
-      "views": 17
+      "views": 19
     },
     {
-      "path": "/ccair/pathways/digital-forensics-investigator/",
-      "views": 13
+      "path": "/ccair/pathways/it-auditor/",
+      "views": 18
     },
     {
       "path": "/journal_publication/voice-phishing-misq/",
-      "views": 11
+      "views": 17
     }
   ],
   "devices": [
     {
       "device": "desktop",
-      "users": 453
+      "users": 484
     },
     {
       "device": "mobile",
-      "users": 123
+      "users": 179
     },
     {
       "device": "tablet",
       "users": 1
     }
   ],
-  "total_last_30_days": 575,
-  "lifetime_total": 3558
+  "total_last_30_days": 661,
+  "lifetime_total": 3868
 }

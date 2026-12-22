@@ -97,6 +97,9 @@
     passcode: 'That study password is not right. Check it and try again.',
     too_many_tries: 'Too many wrong tries. Please wait 15 minutes and try again.',
     not_enrolled: 'That email can\'t be used for this study. Contact the research team if you think this is a mistake.',
+    bad_email_code: 'That code is not right. Check the latest email from the lab and try again.',
+    email_code_expired: 'That code has expired or was tried too many times. Ask for a new code.',
+    mail_off: 'This study cannot send sign-in codes right now. Please contact the research team.',
     not_open: 'This study is not open for sign-ups yet. Please check back later, or contact the research team.',
     expired: 'Your sign-in expired. Sign in again to pick up where you left off.',
     network: 'Could not reach the study server. Check your connection and try again.',
@@ -447,6 +450,22 @@
     document.getElementById('alt').addEventListener('click', function () { showLogin(null, 'code'); });
     document.getElementById('f').addEventListener('submit', function (e) { e.preventDefault(); var em = document.getElementById('email').value.trim(); if (em) signIn({ email: em }); });
   }
+  // Studies that confirm emails (enrollment.verifyEmail): the server emailed a 6-digit code; the participant types it here.
+  function showEmailCode(email, msg) {
+    progress.textContent = '';
+    show('<h1>Check your email</h1><p>If <strong>' + esc(email) + '</strong> can take part in this study, we just sent it a 6-digit code. It can take a minute to arrive. Check your spam folder too.</p>' +
+      '<form id="f" novalidate><label class="field" for="ecode">Code from the email</label><input type="text" id="ecode" inputmode="numeric" autocomplete="one-time-code" maxlength="12" spellcheck="false"' + (msg ? ' aria-describedby="codeerr" aria-invalid="true"' : '') + '>' +
+      (msg ? errorBox(msg, 'codeerr') : '') + '<div class="actions split"><button type="button" class="secondary" id="again">Send a new code</button><button type="submit">Continue</button></div></form>' +
+      '<p><button type="button" class="secondary" id="other">Use a different email</button></p>');
+    document.getElementById('ecode').focus();
+    document.getElementById('again').addEventListener('click', function () { this.disabled = true; signIn({ email: email }); });
+    document.getElementById('other').addEventListener('click', function () { showLogin(null, 'email', email); });
+    document.getElementById('f').addEventListener('submit', function (e) {
+      e.preventDefault(); var c = document.getElementById('ecode').value.replace(/\s+/g, '');
+      if (!/^\d{6}$/.test(c)) return showEmailCode(email, 'Type the 6 numbers from the email.');
+      signIn({ email: email, emailCode: c });
+    });
+  }
   // First sign-in only: the email links every session, so check it before creating the record.
   function showConfirm(email) {
     progress.textContent = '';
@@ -468,6 +487,8 @@
   function signIn(creds, early) {
     (early ? early.then(function (j) { return settle('login', j); }) : api('login', creds)).then(function (r) {
       if (r.error === 'confirm_new') return showConfirm(r.email || creds.email);
+      if (r.error === 'code_sent') return showEmailCode(r.email || creds.email);
+      if ((r.error === 'bad_email_code' || r.error === 'email_code_expired') && creds.email != null) return showEmailCode(creds.email, ERR[r.error]);
       if (r.error && creds.panelId != null) return show('<h1>' + Th('login_title') + '</h1>' + errorBox('This study link is not complete. Please go back to the study page where you found it and open it again.'));
       if (r.error) return showLogin(loginError(r), creds.email != null ? 'email' : 'code', creds.email);
       S.token = r.token; store(tokenKey, r.token); store(panelKey, creds.panelId != null ? String(creds.panelId) : null);   // kept in this tab: the server may hold the ID sealed (seal.mjs)

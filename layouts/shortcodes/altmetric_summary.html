@@ -1,3 +1,8 @@
+{{- /* Rendered only when the numbers are meaningful (score >= 25, news >= 3 or Mendeley >= 150, the same rule as the
+     widget script), with the real counts in the HTML. Until 2026-12-20 the box shipped zeros hidden by CSS. */ -}}
+{{- $am := dict }}{{ with os.ReadFile "static/data/altmetric.json" }}{{ $am = . | transform.Unmarshal }}{{ end }}
+{{- $n := dict "score" (int ($am.score | default 0)) "news" (int ($am.news | default 0)) "policy" (int ($am.policy | default 0)) "patents" (int ($am.patents | default 0)) "twitter" (int ($am.twitter | default 0)) "mendeley" (int ($am.mendeley | default 0)) }}
+{{- if or (ge $n.score 25) (ge $n.news 3) (ge $n.mendeley 150) }}
 {{/* Altmetric Aggregator - Reads from generated JSON */}}
 <div id="altmetric-summary-box" class="am-box">
     
@@ -23,32 +28,32 @@
     <div class="am-grid">
         
         <div class="am-cell-score">
-            <div id="am-total-score" class="am-score">0</div>
+            <div id="am-total-score" class="am-score">{{ $n.score }}</div>
             <div class="am-label-score">Total Score</div>
         </div>
 
         <div>
-            <div id="am-news" class="am-num">0</div>
+            <div id="am-news" class="am-num">{{ $n.news }}</div>
             <div class="am-label">News Stories</div>
         </div>
 
         <div>
-            <div id="am-policy" class="am-num">0</div>
+            <div id="am-policy" class="am-num">{{ $n.policy }}</div>
             <div class="am-label">Policy Docs</div>
         </div>
         
         <div>
-            <div id="am-patents" class="am-num">0</div>
+            <div id="am-patents" class="am-num">{{ $n.patents }}</div>
             <div class="am-label">Patents</div>
         </div>
 
         <div>
-            <div id="am-twitter" class="am-num">0</div>
+            <div id="am-twitter" class="am-num">{{ $n.twitter }}</div>
             <div class="am-label">Social Mentions</div>
         </div>
 
         <div>
-            <div id="am-mendeley" class="am-num">0</div>
+            <div id="am-mendeley" class="am-num">{{ $n.mendeley }}</div>
             <div class="am-label">Mendeley Readers</div>
         </div>
     </div>
@@ -71,3 +76,4 @@
 </div>
 
 {{ with resources.Get "js/widgets/altmetric-summary.js" | minify | fingerprint }}<script src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}"></script>{{ end }}
+{{- end }}

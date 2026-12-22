@@ -117,6 +117,7 @@ export function engineDefaults() {
     version: 0,
     embedded: [],
     minutesPerSession: 15,
+    // approved is the IRB acknowledgment (the Sign-up & consent box); consent.irbProtocol (optional, up to 60 characters, no default so saved designs keep their shape) is the protocol number shown in the launch checklist.
     consent: { approved: false, paragraphs: ['[Paste the IRB-approved consent text here. Leave a blank line between paragraphs.]'], agreeLabel: 'I am 18 or older and I agree to participate.' },
     enrollment: { open: true, domains: ['gsu.edu', 'student.gsu.edu'], gapDays: 0, label: 'self-signup',
       // Online panel sign-in (Prolific and similar): the participant ID comes from the study link; the completion link is shown at the end.
@@ -183,7 +184,7 @@ export function clearContentCache(store) { if (store) caches.delete(store.name);
 // What participants' browsers receive: no answer keys or type-private parts.
 export function publicContent(c, type, study) {
   return { study: study.id, type: type.id, name: study.name, version: c.version, minutesPerSession: c.minutesPerSession, consent: c.consent,
-    text: c.text, sessions: type.sessionCount(c), signup: c.enrollment.open ? c.enrollment.domains : [], passcode: !!c.enrollment.passcode,
+    text: c.text, sessions: type.sessionCount(c), signup: c.enrollment.open ? c.enrollment.domains : [], passcode: !!c.enrollment.passcode, verifyEmail: c.enrollment.verifyEmail === true,
     // Never the completion codes: the browser asks for its code (route "handoff") once the participant has one.
     panel: c.enrollment.panel && c.enrollment.panel.enabled ? { param: c.enrollment.panel.param, completionUrl: c.enrollment.panel.redirectUrl ? '' : c.enrollment.panel.completionUrl || '',
       studyParam: c.enrollment.panel.studyParam || '', sessionParam: c.enrollment.panel.sessionParam || '',
@@ -329,6 +330,7 @@ export function validateContent(c, type) {
   if (!intIn(c.minutesPerSession, 1, 180)) e.push('Minutes per session must be a whole number from 1 to 180.');
   if (!c.consent || !Array.isArray(c.consent.paragraphs) || !c.consent.paragraphs.length || !c.consent.paragraphs.every(p => str(p))) e.push('Consent needs at least one paragraph.');
   if (c.consent && !str(c.consent.agreeLabel, 300)) e.push('Consent needs an agreement checkbox label.');
+  if (c.consent && c.consent.irbProtocol != null && !(typeof c.consent.irbProtocol === 'string' && c.consent.irbProtocol.length <= 60)) e.push('The IRB protocol number must be 60 characters or fewer.');
   const rec = c.consent && c.consent.recording;
   if (rec != null) {
     if (typeof rec !== 'object' || typeof rec.enabled !== 'boolean') e.push('Recording consent: choose whether participants are asked to be recorded.');
@@ -342,6 +344,7 @@ export function validateContent(c, type) {
     if (!intIn(en.gapDays, 0, 60)) e.push('Gap days for self sign-ups must be a whole number from 0 to 60.');
     if (en.passcode != null && en.passcode !== '' && !(typeof en.passcode === 'string' && /^[A-Za-z0-9-]{3,64}$/.test(en.passcode.trim()))) e.push('The study access code must be 3 to 64 letters, numbers or hyphens.');
     if (en.label != null && typeof en.label === 'string' && en.label.length > 40) e.push('The self sign-up label must be 40 characters or fewer.');
+    if (en.verifyEmail != null && typeof en.verifyEmail !== 'boolean') e.push('Choose whether participants confirm their email with a code.');
     const pn = en.panel;
     if (pn && pn.enabled) {
       if (!/^[A-Za-z][A-Za-z0-9_]{0,39}$/.test(pn.param || '')) e.push('Online panel: the link parameter must be a name like PROLIFIC_PID (letters, numbers, underscores).');
