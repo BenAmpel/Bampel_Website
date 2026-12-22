@@ -41,7 +41,7 @@ export const CATALOG = [
     wide: [['m_rte_n', 'integer', 'Items with a recorded time, used for m_rte.', '', ITEM_TYPES], ['m_rte', 'number', 'Response-time effort: share of items whose time (trial_ms) is at or above the study\'s threshold.', '', ITEM_TYPES]] },
   { key: 'typing', label: 'Typing rhythm', types: ITEM_TYPES, needsConsent: true,
     help: 'Bursts, pauses and deletions while writing answers. Works from key timing and key category; no characters are stored for it.',
-    consent: 'We study pauses and bursts in your typing. We keep summary measures of the timing, not a list of the keys you pressed.',
+    consent: 'We study the timing of your typing, such as pauses, bursts and how often you delete.',
     trials: [['m_type_keys', 'integer', 'Keys pressed in text boxes (letters, spaces, Enter and deletions; held keys count once). Blank = nothing typed.'], ['m_type_bursts', 'integer', `Typing bursts (a pause of ${PAUSE_MS / 1000} seconds or more starts a new one).`], ['m_type_burst_len', 'number', 'Mean keys per burst.'],
       ['m_type_pause_ms', 'ms', 'Median pause between bursts (blank = one burst).'], ['m_type_pause_total_ms', 'ms', 'All pauses between bursts added up.'], ['m_type_deletion_rate', 'number', 'Share of those keys that were Backspace or Delete.'], ['m_type_first_ms', 'ms', 'Time from the start of the item to the first key.']] },
   { key: 'reading', label: 'Reading time by paragraph', types: ITEM_TYPES, needsConsent: true,
