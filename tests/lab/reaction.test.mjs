@@ -10,6 +10,7 @@ import R, { trialList, PARADIGMS } from '../../netlify/lib/lab/types/reaction.mj
 import * as E from '../../netlify/lib/lab/engine.mjs';
 import * as C from '../../netlify/lib/lab/content.mjs';
 import { blobsFactory } from './import-helpers.mjs';
+import { allowUnsealedHttp } from './seal-helpers.mjs';
 const here = p => fileURLToPath(new URL(p, import.meta.url));
 
 // ---------- trial lists ----------
@@ -41,6 +42,7 @@ const call = async (path, { body, key = OWNER } = {}) => {
 assert((await call('/api/lab/_lab/templates')).json.some(t => t.id === 'stroop-flanker' && t.type === 'reaction'));
 assert((await call('/api/lab/_lab/create', { body: { id: 'stroop-pilot', name: 'Stroop pilot', template: 'stroop-flanker' } })).json.ok);
 const A = '/api/lab/stroop-pilot/admin/', P = '/api/lab/stroop-pilot/';
+await allowUnsealedHttp(call, A, OWNER);   // sign-ups need a key or the owner's choice to go without
 const tc = (await call(A + 'content')).json;
 assert.equal(tc.environment.fullscreen, true); assert.equal(tc.environment.timingCheck, true); assert.equal(tc.environment.desktopOnly, true);
 const code = (await call(A + 'create', { body: { count: 1 } })).json.created[0].code;

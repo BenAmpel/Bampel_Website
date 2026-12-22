@@ -21,6 +21,13 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function fmt(ms) { return ms ? new Date(ms).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : ''; }
   function err(msg) { $('err').textContent = msg || ''; if (msg) $('err').scrollIntoView({ block: 'nearest' }); }
+  // When the lab can send email (mail.mjs), the server has already emailed the link and says so (r.emailed). The link is
+  // still shown with a Copy button and a mailto link, so the owner can send it themselves if the email did not go out.
+  function mailNote(r, email) {
+    if (r.emailed) return '<p><strong>Emailed to ' + esc(email) + '.</strong> You do not need to send it yourself. The link is below in case it does not arrive.</p>';
+    if (r.emailError) return '<p class="error">The email to ' + esc(email) + ' did not go out (' + esc(r.emailError) + '). Copy the link and send it yourself.</p>';
+    return '';
+  }
   function clone(x) { return JSON.parse(JSON.stringify(x)); }
   var BASE = studyId ? '/api/lab/' + studyId + '/admin/' : '/api/lab/_lab/';
   function call(path, body) {
@@ -52,12 +59,42 @@
     var read = data instanceof Blob ? data.text() : Promise.resolve(String(data));
     read.then(function (text) {
       if (text.search(LabSeal.RE) < 0) return saveRaw(data, name, type);
-      if (!LabSeal.loaded()) { saveRaw(data, name, type); return err('This file has encrypted values (they start with "sealed:v1"). To open them, unlock the Encryption tab with the study\'s key file and download again, or run node scripts/lab/seal.mjs open.'); }
+      // A bonus upload file is only useful with the real participant IDs: it is never saved with encrypted ones in it.
+      var bonus = /prolific_bonus(_[0-9-]+)?\.csv$/i.test(name);
+      if (bonus && !LabSeal.loaded()) return err('The participant IDs in this file are encrypted, so nothing was saved. Load the study\'s key file under More → Encryption, then download the bonus file again.');
+      if (!LabSeal.loaded()) { saveRaw(data, name, type); return err('This file has encrypted values (they start with "sealed:v1"). To open them, unlock More → Encryption with the study\'s key file and download again, or run node scripts/lab/seal.mjs open.'); }
       return LabSeal.openText(text, /\.jsonl?$/i.test(name) ? 'json' : 'csv').then(function (r) {
+        if (bonus) return saveBonus(text, r, name, type);
         saveRaw(new Blob([r.text], { type: (data instanceof Blob && data.type) || type || 'text/plain' }), name, type);
         if (r.other) err(r.other + ' value' + (r.other === 1 ? ' was' : 's were') + ' encrypted with a different key and ' + (r.other === 1 ? 'was' : 'were') + ' left as is. Unlock with the older key file to open ' + (r.other === 1 ? 'it' : 'them') + '.');
       });
     }).catch(function (e) { err(e.message); });
+  }
+  // A bonus file never holds a token, and two bonus files from the same study never list the same person (after a key change
+  // the file is downloaded once per key file). Each line goes in exactly one file: an ID opened with the loaded key goes in
+  // that key's file; an ID needing another key file is left out and counted; an ID stored before encryption was turned on goes
+  // only in the file made with the study's current key.
+  function saveBonus(text, r, name, type) {
+    var cur = (typeof getJSON === 'function' ? getJSON('seal') : Promise.resolve(null)).then(null, function () { return null; });
+    return cur.then(function (s) {
+      var src = text.split('\n'), out = r.text.split('\n');
+      if (src.length !== out.length) return err('The bonus file could not be matched line by line, so nothing was saved. Download it again.');
+      var mine = (LabSeal.loaded() || {}).kid, current = s && s.enabled ? s.kid : null, older = !!(current && mine && mine !== current);
+      var keep = [], other = 0, plainElsewhere = 0;
+      out.forEach(function (l, i) {
+        if (!l) return;
+        if (l.search(LabSeal.RE) >= 0) { other++; return; }
+        if (older && src[i].search(LabSeal.RE) < 0) { plainElsewhere++; return; }
+        keep.push(l);
+      });
+      var n = function (k, one, many) { return k + ' ' + (k === 1 ? one : many); };
+      var notes = [];
+      if (other) notes.push(n(other, 'participant ID is', 'participant IDs are') + ' encrypted with a different key and not in this file. Load that key file and download again: that file lists only ' + (other === 1 ? 'it' : 'them') + '.');
+      if (plainElsewhere) notes.push(n(plainElsewhere, 'participant', 'participants') + ' from before encryption was turned on ' + (plainElsewhere === 1 ? 'is' : 'are') + ' only in the file downloaded with the current key (' + current + '), so ' + (plainElsewhere === 1 ? 'is' : 'are') + ' not repeated here.');
+      if (!keep.length) return err('Nothing was saved. ' + notes.join(' '));
+      saveRaw(new Blob([keep.join('\n') + '\n'], { type: type || 'text/csv' }), name, type);
+      if (notes.length) err(notes.join(' '));
+    });
   }
   function saveRaw(data, name, type) {
     var a = document.createElement('a'); a.href = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type: type })); a.download = name; document.body.appendChild(a); a.click();
@@ -93,11 +130,27 @@
   if (!studyId) return labConsole();
 
   // ======================= study admin =======================
-  root.innerHTML = '<div class="who"><div class="brandmark"><span class="wordmark"><b>CCAIR Behavioral Lab</b><small>Georgia State University · J. Mack Robinson College of Business</small></span><h1 class="h-flush" id="title">Study admin</h1></div><span id="whoami" class="muted"></span></div>' + SIGNIN + '<div id="app" hidden>' +
+  // Every user-facing tab name, and the status line's text, in one place (docs/designs/console-ia.md).
+  var LABELS = { content: 'Edit study', participants: 'Participants', report: 'Pilot report', figures: 'Figures', analyze: 'Analyze', integrity: 'Data quality',
+    students: 'Students', team: 'Team', privacy: 'Encryption', activity: 'Activity', testing: 'Testing tools',
+    results: 'Results', more: 'More', sharing: 'Backups & sharing',
+    groups: { before: 'Before the task', study: 'The study', after: 'After the task', throughout: 'Throughout', delivery: 'Delivery' },
+    purpose: { report: 'How the items and sessions are performing, for tuning the study after a pilot.',
+      figures: 'Figures of pointer movement from the raw traces, one panel per condition, to share or put in a paper.',
+      analyze: 'Quick tests on real participants\' answers, with R and Python code that reproduces them from the download.' },
+    toDownload: 'To download the data, go to Participants → Download.',
+    state: { draft: 'Draft: no real sign-ups yet', locked: 'Draft: no one has consented yet. The design is locked because a real person registered.',
+      seeEdit: 'See Edit study for the design.', live: 'Live: real participants have signed up', one: 'Live: 1 real participant', many: function (n) { return 'Live: ' + n + ' real participants'; } } };
+  root.innerHTML = '<div class="who"><div class="brandmark"><span class="wordmark"><b>CCAIR Behavioral Lab</b><small>Georgia State University · J. Mack Robinson College of Business</small></span><h1 class="h-flush" id="title">Study admin</h1><p class="muted" id="studystate" hidden></p></div><span id="whoami" class="muted"></span></div>' + SIGNIN + '<div id="app" hidden>' +
     '<p class="muted links" id="links"></p>' +
-    '<div class="preview-bar" id="previewbar" hidden><div><strong>See it as a participant</strong><span class="muted">Opens the study in a new tab as a test participant (left out of real counts), with no wait between sessions.</span></div>' +
-      '<div class="row"><label id="pvcondwrap">Arm <select id="pvcond"></select></label><button type="button" class="primary" id="preview">Preview as a participant</button></div><p class="muted" id="pvout" role="status"></p></div>' +
-    '<nav class="tabs" id="tabs" aria-label="Study admin sections"></nav>' +
+    '<div class="tabrow"><nav class="tabs" id="tabs" aria-label="Study admin sections"></nav>' +
+    '<div class="preview-bar" id="previewbar" hidden><label id="pvcondwrap">Arm <select id="pvcond"></select></label><button type="button" class="primary small" id="preview" title="Opens the study in a new tab as a test participant (left out of real counts), with no wait between sessions.">Preview as participant</button></div></div>' +
+    '<p class="muted" id="pvout" role="status"></p>' +
+    // Results: one tab for Pilot report, Figures and Analyze. The bar sits outside the panels (mountTool rewrites the
+    // figures and analyze panels) and is shown while one of the three is open.
+    '<div class="resultsbar" id="resultsbar" hidden><div class="lc-seg rs-seg" role="group" aria-label="Results view">' +
+      ['report', 'figures', 'analyze'].map(function (v) { return '<button type="button" data-view="' + v + '" aria-pressed="false">' + LABELS[v] + '</button>'; }).join('') +
+      '</div><p class="muted" id="rspurpose"></p><p class="muted rs-dl">' + LABELS.toDownload + ' <button type="button" class="secondary small" id="rsgo">Open Participants</button></p></div>' +
     '<section data-tab="participants">' +
       // Summary figures, then one Download menu (every export, the codebook, analysis starters), then the filtered list.
       '<div class="pt-head"><div class="pt-stats" id="summary" aria-live="polite"></div><div class="pt-actions">' +
@@ -125,18 +178,16 @@
         [['all', 'All'], ['real', 'Real'], ['test', 'Test'], ['active', 'In progress'], ['done', 'Finished']].map(function (f, i) { return '<button type="button" role="radio" data-show="' + f[0] + '" aria-checked="' + (i === 0) + '" tabindex="' + (i ? -1 : 0) + '">' + f[1] + '</button>'; }).join('') +
         '</div><input type="search" id="ptq" placeholder="Search ID, label, or condition" aria-label="Search participants"><span class="muted" id="ptcount"></span></div>' +
       '<div class="table-wrap pt-table"><table id="tbl"></table></div><div class="section rp" id="replaybox" hidden></div>' +
-      '<div class="section" data-role="owner"><h2>Backups</h2><p class="muted">Every hour the study data is copied to a separate backup store on Netlify (answers once, changing records every time). That protects against mistakes and bugs. For a copy outside Netlify, download a complete backup (every record, raw traces, emails, study content, team, and activity log) and save it to GSU-approved storage, for example weekly. It contains emails, so treat it as identifiable data. Deleting a participant also removes them from the backup store.</p>' +
-        '<p id="bkstatus" class="muted"></p><div class="row"><button type="button" class="secondary" id="bkrun">Run backup now</button><button type="button" class="secondary" id="bkdl">Download complete backup (.json.gz)</button></div><p id="bkprog" class="muted"></p></div>' +
-      '<div class="section" data-role="owner"><h2>Live self-test</h2><p class="muted">Runs one throwaway test participant per group through every session of the current design on this live site (practice, surveys, every item), then checks what was saved and what the exports say, and deletes the test participants. Real participants are not touched.</p>' +
+      '<details class="section testing-tools" data-role="owner"><summary>' + LABELS.testing + '</summary><h3>Live self-test</h3><p class="muted">Runs one throwaway test participant per group through every session of the current design on this live site (practice, surveys, every item), then checks what was saved and what the exports say, and deletes the test participants. Real participants are not touched.</p>' +
         '<div class="row"><button type="button" id="selftest">Run self-test</button><label class="check"><input type="checkbox" id="stkeep"> Keep the test participants so I can look at them (delete later with "Delete all test participants")</label></div><p class="muted" id="stprog"></p><div id="stout"></div>' +
-        '<div class="pt-danger"><div><strong>Test participants</strong><p class="muted">Pilots, previews, and kept self-test runs. Deleting them removes their answers and traces for good; real participants are not touched.</p></div><button type="button" class="danger secondary" id="deltest">Delete all test participants</button></div></div>' +
+        '<div class="pt-danger"><div><strong>Test participants</strong><p class="muted">Pilots, previews, and kept self-test runs. Deleting them removes their answers and traces for good; real participants are not touched.</p></div><button type="button" class="danger secondary" id="deltest">Delete all test participants</button></div></details>' +
     '</section>' +
     '<section data-tab="figures" hidden></section><section data-tab="analyze" hidden></section><section data-tab="integrity" hidden></section>' +
     '<section data-tab="report" hidden><p class="muted" id="rpintro"></p><div class="row">' +
       '<label>Participants <select id="rpwho"><option value="real">Real participants only</option><option value="all">Everyone, including test</option></select></label>' +
       '<label>Label <select id="rplabel"><option value="">All labels</option></select></label><button type="button" id="rprun">Build report</button>' +
       '<button type="button" class="secondary" id="rpcsv" disabled>Download per-item table (CSV)</button></div><p class="muted" id="rpprog"></p><div id="rpout"></div></section>' +
-    '<section data-tab="students" hidden><h2>Add students</h2><p class="muted">Optional while self sign-up is on (Study content → Sign-up &amp; consent): add emails here to pre-enroll a class with its own label or gap days, to mark pilots as test, or to let in addresses outside the sign-up domains. One per line or separated by commas. Each email is stored once, apart from the answers (for extra credit); research exports identify people only by a study ID derived from the email with a secret key. Conditions are assigned so the groups stay balanced. Emails already enrolled are skipped.</p>' +
+    '<section data-tab="students" hidden><h2>Add students</h2><p class="muted">Optional while self sign-up is on (Edit study → Sign-up &amp; consent): add emails here to pre-enroll a class with its own label or gap days, to mark pilots as test, or to let in addresses outside the sign-up domains. One per line or separated by commas. Each email is stored once, apart from the answers (for extra credit); research exports identify people only by a study ID derived from the email with a secret key. Conditions are assigned so the groups stay balanced. Emails already enrolled are skipped.</p>' +
       '<form id="rosterform"><textarea id="emails" class="mono ta110" placeholder="jdoe1@student.gsu.edu&#10;asmith2@student.gsu.edu"></textarea><div class="row mt8">' +
       '<label>Label (optional) <input class="w180" type="text" id="rlabel" placeholder="CIS8080-fall26"></label><label>Gap days <input class="w90" type="number" id="rgap" min="0" max="60" placeholder="default"></label>' +
       '<label class="check"><input type="checkbox" id="rtest"> Test</label><button type="submit">Add students</button></div></form><p id="rosterout" class="muted"></p>' +
@@ -146,14 +197,11 @@
       '<div class="section"><h2>Create pilot access codes</h2><p class="muted">For pilots and team testing without a roster. Mark them as test so they are excluded from the counts and can be deleted in one step. Gap days sets the minimum wait between sessions (0 for piloting).</p>' +
       '<form class="row" id="createform"><label>How many <input class="w90" type="number" id="count" min="1" max="300" value="3"></label><label>Label (optional) <input class="w160" type="text" id="label" placeholder="pilot-oct"></label>' +
       '<label>Gap days <input class="w90" type="number" id="gap" min="0" max="60" placeholder="default"></label><label class="check"><input type="checkbox" id="test" checked> Test codes</label><button type="submit">Create</button></form><div id="created" class="keybox" hidden></div></div></section>' +
-    '<section data-tab="content" hidden><p class="muted" id="contentinfo"></p><div id="contentwarn"></div><p class="ok" id="say" role="status"></p><nav class="tabs sub" id="subtabs" aria-label="Study content sections"></nav><div id="viewsw"></div><fieldset class="fs-plain" id="editor"></fieldset>' +
+    '<section data-tab="content" hidden><p class="muted" id="contentinfo"></p><div id="contentwarn"></div><div id="launchcheck"></div><p class="ok" id="say" role="status"></p><div class="editgrid"><nav class="tabs sub" id="subtabs" aria-label="Edit study sections"></nav><div class="editpane"><div id="viewsw"></div><fieldset class="fs-plain" id="editor"></fieldset></div></div>' +
       '<div class="savebar" id="savebar" data-role="editor"><span id="dirty" class="muted">No unsaved changes.</span><input type="text" id="note" class="grow" placeholder="What changed? (optional, shown in the activity log)">' +
       '<button type="button" class="secondary" id="discard" disabled>Discard changes</button><button type="button" id="save" disabled>Save changes</button></div>' +
       '<div class="section"><h2>Versions</h2><p class="muted">Every save makes a new version. Restoring an old version saves it again as the newest version, so nothing is lost. Each answer records the version it was collected under.</p><div class="table-wrap"><table id="vtbl"></table></div></div>' +
-      '<div class="section"><h2>Study design file</h2><p class="muted">One file with this study\'s whole design: items, questions, conditions, screen text, consent, and settings, with uploaded media up to about 3 MB. It has no participants and no answers. Use it to share the study with another lab, to deposit it with a paper, or to start a new study from it on the lab console (owners). Completion codes are left blank in the file.</p>' +
-      '<div class="row"><button type="button" class="secondary" id="designdl">Download study design (JSON)</button></div><p class="muted" id="designmsg" role="status"></p>' +
-      '<h3>Reproducibility bundle</h3><p class="muted">One .zip to deposit with a paper: the design file, this study\'s codebook (CSV and Markdown), the platform version and code commit, the list of content versions, how to cite, and the fields for a Zenodo upload (which gives it a DOI). It holds no participant data. Make it from the content version you ran.</p>' +
-      '<div class="row"><button type="button" class="secondary" id="bundledl">Download reproducibility bundle (.zip)</button></div></div></section>' +
+    '</section>' +
     '<section data-tab="team" hidden><h2>Researchers on this study</h2><p class="muted">People with a researcher account (email and password). Add someone by email: a new person gets an invitation link for you to send, and sees this study only. ' +
       'Viewers see progress and download data; editors also edit the content; managers also handle students and the extra-credit list; owners can do everything, including deleting data and managing this list.</p>' +
       '<div class="table-wrap"><table id="memtbl"></table></div>' +
@@ -178,20 +226,61 @@
       'A browser too old to encrypt (before Chrome or Edge 133, Firefox 130, Safari 17) sends them over the encrypted connection and the server encrypts them on arrival. Tick this to refuse that instead: such browsers are turned away before consent. ' +
       'Each saved record notes how many values the browser encrypted and how many the server did.</p><label class="f check"><input type="checkbox" id="sealreq"> Accept free text and link data only when encrypted in the participant\'s browser</label></div>' +
       '<p><button type="button" class="danger secondary small" id="sealoff" hidden>Stop encrypting new values</button></p></div></section>' +
+    // Backups & sharing (More): the owner's backups, and the design file and reproducibility bundle for everyone.
+    '<section data-tab="sharing" hidden>' +
+      '<div class="section" data-role="owner"><h2>Backups</h2><p class="muted">Every hour the study data is copied to a separate backup store on Netlify (answers once, changing records every time). That protects against mistakes and bugs. For a copy outside Netlify, download a complete backup (every record, raw traces, emails, study content, team, and activity log) and save it to GSU-approved storage, for example weekly. It contains emails, so treat it as identifiable data. Deleting a participant also removes them from the backup store.</p>' +
+        '<p id="bkstatus" class="muted"></p><div class="row"><button type="button" class="secondary" id="bkrun">Run backup now</button><button type="button" class="secondary" id="bkdl">Download complete backup (.json.gz)</button></div><p id="bkprog" class="muted"></p></div>' +
+      '<div class="section"><h2>Study design file</h2><p class="muted">One file with this study\'s whole design: items, questions, conditions, screen text, consent, and settings, with uploaded media up to about 3 MB. It has no participants and no answers. Use it to share the study with another lab, to deposit it with a paper, or to start a new study from it on the lab console (owners). Completion codes are left blank in the file.</p>' +
+      '<div class="row"><button type="button" class="secondary" id="designdl">Download study design (JSON)</button></div><p class="muted" id="designmsg" role="status"></p>' +
+      '<h3>Reproducibility bundle</h3><p class="muted">One .zip to deposit with a paper: the design file, this study\'s codebook (CSV and Markdown), the platform version and code commit, the list of content versions, how to cite, and the fields for a Zenodo upload (which gives it a DOI). It holds no participant data. Make it from the content version you ran.</p>' +
+      '<div class="row"><button type="button" class="secondary" id="bundledl">Download reproducibility bundle (.zip)</button></div></div>' +
+    '</section>' +
     '<section data-tab="activity" hidden><p class="muted">Who added students, changed content, ran self-tests, deleted data, or changed the team.</p><div class="table-wrap"><table id="acttbl"></table></div></section></div>';
   $('keyhelp').innerHTML = 'Sign in with your researcher account, or use the lab owner key (the <code>LAB_ADMIN_KEY</code> or <code>VC_ADMIN_KEY</code> Netlify variable) or the team key the owner gave you. Keys and sign-ins are kept in this tab only. New here? Read the <a href="/lab/guide/">researcher guide</a>.';
 
   // ---------- sign-in and tabs ----------
-  var TABS = [['participants', 'Participants', 'viewer'], ['report', 'Pilot report', 'viewer'], ['figures', 'Figures', 'viewer'], ['analyze', 'Analyze', 'viewer'], ['integrity', 'Integrity', 'manager'], ['students', 'Students', 'manager'], ['content', 'Study content', 'viewer'], ['team', 'Team', 'owner'], ['privacy', 'Encryption', 'viewer'], ['activity', 'Activity', 'owner']];
+  var TABS = [['content', 'viewer'], ['participants', 'viewer'], ['report', 'viewer'], ['figures', 'viewer'], ['analyze', 'viewer'], ['integrity', 'manager'], ['students', 'manager'], ['team', 'owner'], ['privacy', 'viewer'], ['activity', 'owner'], ['sharing', 'viewer']]
+    .map(function (t) { return [t[0], LABELS[t[0]], t[1]]; });
   var tabKey = 'lab_admin_tab_' + studyId;
-  function showTab(name) {
+  // Where each tab is drawn: in the Results tab's view switch, in the More menu, or (any id not listed, plugin tabs too) in the row.
+  var PLACE = { report: 'results', figures: 'results', analyze: 'results', integrity: 'more', team: 'more', privacy: 'more', activity: 'more', sharing: 'more' };
+  var MORE_ORDER = ['integrity', 'team', 'privacy', 'activity', 'sharing'];
+  var resultsView = 'report';   // the Results view last shown; the Results button opens it
+  // aria-current="true" goes on the one row control for the shown tab: its row button, the Results button, or the More summary.
+  // aria-current, not aria-selected: these are navigation buttons, not role=tab. admin.css styles it and
+  // types/vignettes-admin.js finds the current subtab by it.
+  function markCurrent(id) {
+    $('tabs').querySelectorAll('[aria-current]').forEach(function (el) { el.removeAttribute('aria-current'); });
+    var el = PLACE[id] === 'results' ? $('tabs').querySelector('button[data-results]') : PLACE[id] === 'more' ? $('tabs').querySelector('.more-menu > summary') : $('tabs').querySelector(':scope > button[data-tab="' + id + '"]');
+    if (el) el.setAttribute('aria-current', 'true');
+    var inResults = PLACE[id] === 'results';
+    $('resultsbar').hidden = !inResults;
+    if (inResults) {
+      resultsView = id;
+      $('resultsbar').querySelectorAll('[data-view]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-view') === id)); });
+      $('rspurpose').textContent = LABELS.purpose[id];
+    }
+  }
+  // The row: Edit study, Participants, Results, Students and plugin tabs, then More (left out when the role sees none of its items).
+  function drawTabs() {
+    var shown = TABS.filter(function (t) { return can(t[2]); }), results = false, h = '';
+    shown.forEach(function (t) {
+      if (PLACE[t[0]] === 'more') return;
+      if (PLACE[t[0]] === 'results') { if (!results) h += '<button type="button" data-tab="report" data-results>' + LABELS.results + '</button>'; results = true; return; }
+      h += '<button type="button" data-tab="' + t[0] + '"' + (t[0] === 'content' ? ' class="tab-main"' : '') + '>' + t[1] + '</button>';
+    });
+    var more = MORE_ORDER.filter(function (id) { return shown.some(function (t) { return t[0] === id; }); });
+    if (more.length) h += '<details class="pt-menu more-menu"><summary>' + LABELS.more + '</summary><div class="pt-pop" role="group" aria-label="More sections">' +
+      more.map(function (id) { return '<button type="button" data-tab="' + id + '">' + LABELS[id] + '</button>'; }).join('') + '</div></details>';
+    $('tabs').innerHTML = h;
+  }
+  function showTab(name, opts) {   // opts.remember === false: an automatic choice, not saved as the user's tab
     document.querySelectorAll('section[data-tab]').forEach(function (s) { s.hidden = s.getAttribute('data-tab') !== name; });
-    // aria-current="true", not aria-selected: these buttons are section navigation, not role=tab, and aria-selected is ignored
-    // without that role. Keep this attribute: admin.css styles it and types/vignettes-admin.js finds the current subtab by it.
-    $('tabs').querySelectorAll('button').forEach(function (b) { if (b.getAttribute('data-tab') === name) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
-    try { sessionStorage.setItem(tabKey, name); } catch (e) {}
+    markCurrent(name);
+    if (!(opts && opts.remember === false)) try { sessionStorage.setItem(tabKey, name); } catch (e) {}
     err();
-    if (name === 'participants') { load(); if (can('owner')) loadBackup(); }
+    if (name === 'participants') load();
+    if (name === 'sharing' && can('owner')) loadBackup();
     if (name === 'report') initReport();
     if (name === 'figures' || name === 'analyze' || name === 'integrity') mountTool(name);
     if (name === 'content') loadContent();
@@ -201,12 +290,22 @@
     // A study type may add top-level tabs (plugin.tabs: [{ id, label, role, render(sectionEl, api) }]), for example the economic game's operations tab.
     (plugin && plugin.tabs || []).forEach(function (t) { if (t.id === name) t.render(document.querySelector('section[data-tab="' + name + '"]'), pluginApi()); });
   }
+  // The status line under the title: Draft or Live, from me.live and me.locked (docs/designs/console-ia.md, Status line strings).
+  function drawState() {
+    var t = '', S = LABELS.state;
+    if (typeof me.live === 'boolean') {
+      if (me.live) t = S.live;
+      else { t = me.locked ? S.locked : S.draft; if (!can('editor')) t += (me.locked ? ' ' : '. ') + S.seeEdit; }
+    }
+    $('studystate').textContent = t; $('studystate').hidden = !t;
+  }
   function pluginApi() { return { getJSON: getJSON, postJSON: postJSON, call: call, saveFile: saveFile, toCsv: toCsv, esc: esc, err: err, day: day, can: can, fmt: fmt, median: median, mean: mean, studyId: studyId, me: me }; }
   function loadPlugin(type) {
     return new Promise(function (res) {
       if (types[type]) return res(types[type]);
       var s = document.createElement('script'); s.src = '/lab/engine/types/' + type + '-admin.js';
-      s.onload = function () { res(types[type] || {}); }; s.onerror = function () { res({}); };
+      s.onload = function () { var p = types[type] || {}; Promise.all((p.scripts || []).map(loadScript)).then(function () { res(p); }); };   // a plugin's helper scripts load before its first render
+      s.onerror = function () { res({}); };   // no plugin file (or it failed to load): open the console without the type's extras
       document.head.appendChild(s);
     });
   }
@@ -215,7 +314,7 @@
   }
   function start() {
     err();
-    loadScript('/lab/engine/logic.js').then(function () { return getJSON('me'); }).then(function (m) {
+    Promise.all([loadScript('/lab/engine/logic.js'), getJSON('me')]).then(function (r) { return r[1]; }).then(function (m) {
       me = m;
       return loadPlugin(m.study.type).then(function (p) {
         plugin = p;
@@ -232,23 +331,34 @@
         $('whoami').innerHTML = esc(m.name) + ' <span class="pill">' + esc(m.role) + '</span>' + (getSession() ? ' <a href="/lab/admin/">My studies</a> · <a href="/lab/account/">Account</a>' : '') + ' <button type="button" class="secondary small" id="signout">Sign out</button>';
         $('signout').addEventListener('click', function () { if (dirty && !confirm('Discard unsaved content changes?')) return; dirty = false; endSession().then(function () { location.reload(); }); });
         document.querySelectorAll('[data-role]').forEach(function (el) { el.hidden = !can(el.getAttribute('data-role')); });
-        $('tabs').innerHTML = TABS.filter(function (t) { return can(t[2]); }).map(function (t) { return '<button type="button" data-tab="' + t[0] + '">' + t[1] + '</button>'; }).join('');
-        $('tabs').querySelectorAll('button').forEach(function (b) { b.addEventListener('click', function () { showTab(b.getAttribute('data-tab')); }); });
+        drawTabs();
         $('trole').innerHTML = ['viewer', 'editor', 'manager'].map(function (r) { return '<option value="' + r + '">' + r[0].toUpperCase() + r.slice(1) + '</option>'; }).join('');
         var desc = function () { $('roledesc').textContent = m.roles[$('trole').value]; }; $('trole').addEventListener('change', desc); desc();
         if (can('editor')) {
           $('previewbar').hidden = false;
-          $('pvcond').innerHTML = '<option value="">Any (balanced, as for real participants)</option>' + m.conditions.map(function (c) { return '<option value="' + esc(c) + '">' + esc(c) + '</option>'; }).join('');
-          $('pvcondwrap').hidden = m.conditions.length < 2;
+          armNames = m.armLabels || {}; fillPreviewArms(m.conditions);
         }
         $('selftest').textContent = 'Run self-test (' + (m.conditions.length === 1 ? 'one group' : 'all ' + m.conditions.length + ' groups') + ')';
         $('rpintro').innerHTML = plugin.reportIntro || 'How the items and sessions are performing, for tuning the study after a pilot.';
+        drawState();
+        // First tab: #import (from the lab console's "create from a survey file"), else the tab this browser tab last used,
+        // else Edit study for an editor on a draft, else Participants. Only a tab the user clicks is remembered.
         var last = null; try { last = sessionStorage.getItem(tabKey); } catch (e) {}
-        if (location.hash === '#import' && can('editor') && plugin.subtabs && plugin.subtabs.some(function (s) { return s[0] === 'import'; })) { sub = 'import'; last = 'content'; }   // opened from the lab console's "create from a survey file"
-        showTab(TABS.some(function (t) { return t[0] === last && can(t[2]); }) ? last : 'participants');
+        if (location.hash === '#import' && can('editor') && pluginSubs().some(function (s) { return s[0] === 'import'; })) { sub = 'import'; showTab('content', { remember: false }); }
+        else if (TABS.some(function (t) { return t[0] === last && can(t[2]); })) showTab(last, { remember: false });
+        else showTab(can('editor') && me.live === false ? 'content' : 'participants', { remember: false });
       });
     }).catch(function (e) { if (e.code !== 'no_study') { setKey(''); if (e.code !== 'forbidden' || !getSession()) setSession(null); } $('signinbox').hidden = false; $('app').hidden = true; err(e.message); });
   }
+  // Row buttons, the Results button (opens the last Results view) and More items. The page's pt-menu handler closes More.
+  $('tabs').addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('button[data-tab]'); if (!b) return;
+    showTab(b.hasAttribute('data-results') ? resultsView : b.getAttribute('data-tab'));
+  });
+  $('resultsbar').addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('button'); if (!b) return;
+    if (b.id === 'rsgo') showTab('participants'); else if (b.getAttribute('data-view')) showTab(b.getAttribute('data-view'));
+  });
   // Signing out of a researcher session also revokes the token on the server, so a copy of it stops working.
   function endSession() {
     var ses = getSession(); setKey(''); setSession(null);
@@ -346,6 +456,10 @@
       $('condbox').querySelector('summary').textContent = 'Real participants by condition (' + conds.length + ')';
       $('condchips').innerHTML = conds.map(function (k) { return '<span class="pt-chip"><code>' + esc(k) + '</code><b>' + by[k] + '</b></span>'; }).join('');
       $('deltest').disabled = !(rows.length - real.length);
+      if (me && me.live === true) {   // the status line's count: real sign-ups, the rule engine.isRealSignup applies on the server
+        var n = rows.filter(function (p) { return !p.test && (p.consented || p.completedSessions > 0); }).length;
+        if (n) $('studystate').textContent = n === 1 ? LABELS.state.one : LABELS.state.many(n);
+      }
       render();
     }).catch(function (e) { err(e.message); });
   }
@@ -356,7 +470,7 @@
       if (show === 'test' && !p.test) return false;
       if (show === 'active' && (finished(p) || !p.inProgress)) return false;
       if (show === 'done' && !finished(p)) return false;
-      return !q || [p.code, p.label, p.condition, p.type].some(function (x) { return String(x || '').toLowerCase().indexOf(q) >= 0; });
+      return !q || [p.code, p.label, p.condition, armName(p.condition), p.type].some(function (x) { return String(x || '').toLowerCase().indexOf(q) >= 0; });
     });
     $('ptcount').textContent = rows.length === people.length ? people.length + ' shown' : rows.length + ' of ' + people.length + ' shown';
     var more = can('manager') || can('owner');
@@ -364,7 +478,7 @@
       var st = status(p);
       return '<tr' + (p.test ? ' class="is-test"' : '') + '><td><code>' + esc(p.code) + '</code>' + (p.test ? ' <span class="pill pt-test">Test</span>' : '') +
         '<div class="pt-sub">' + esc([p.type, p.label].filter(Boolean).join(' · ')) + (p.gapDays ? ' · ' + p.gapDays + '-day gap' : '') + '</div></td>' +
-        '<td><code>' + esc(p.condition) + '</code></td><td class="num">' + p.completedSessions + ' / ' + p.totalSessions + '</td>' +
+        '<td>' + armCell(p.condition) + '</td><td class="num">' + p.completedSessions + ' / ' + p.totalSessions + '</td>' +
         '<td>' + (st[0] ? '<span class="pt-st ' + st[1] + '">' + esc(st[0]) + '</span>' : '') + '</td><td class="pt-seen">' + esc(fmt(p.lastSeenAt)) + '</td>' +
         '<td class="pt-acts"><button type="button" class="secondary small" data-replay="' + esc(p.code) + '" aria-label="Replay ' + esc(p.code) + '\'s trials">Replay</button>' +
         (more ? '<details class="pt-menu pt-row"><summary class="btn small" aria-label="More for ' + esc(p.code) + '">⋯</summary><div class="pt-pop">' +
@@ -401,7 +515,7 @@
     var id = e.target.getAttribute && e.target.getAttribute('data-del'); if (!id) return;
     var p = people.filter(function (x) { return x.code === id; })[0] || {};
     if (!confirm('Permanently delete ' + id + (p.test ? ' (test)' : '') + ' and all of their answers and traces?' +
-      (p.test ? '' : '\n\nThis is a REAL participant. Only do this if they withdrew or asked for their data to be removed.') + '\n\nThis cannot be undone.')) return;
+      (p.test ? '' : '\n\nThis is a REAL participant. Only do this if they withdrew, asked for their data to be removed, or signed up by mistake (for example, while the study was being set up).') + '\n\nThis cannot be undone.')) return;
     postJSON('delete', { id: id }).then(function (r) { load(); setTimeout(function () { $('exprog').innerHTML = '<span class="ok">Deleted ' + esc(r.code) + ' and ' + r.records + ' records.</span>'; }, 600); }).catch(function (x) { err(x.message); });
   });
   // Figures (figures.js, with replay.js for reading traces), Analyze (analyze.js with stats.js), and Integrity
@@ -466,6 +580,9 @@
   function loadBackup() {
     getJSON('backup-status').then(function (b) {
       $('bkstatus').innerHTML = b.lastRunAt ? 'Last backup run ' + esc(fmt(b.lastRunAt)) + (b.complete ? ' (complete)' : ' (catching up: ' + b.pending + ' records left)') + '. Last complete copy: ' + esc(fmt(b.lastCompleteAt) || 'not yet') + '. Records in backup: ' + b.keysInMirror + ' of ' + b.keysInStudy + '.' : 'No backup has run yet. The first hourly run happens within an hour, or click "Run backup now".';
+      // The hourly backup stays on Netlify. Remind the owner to keep a copy elsewhere (alerts.mjs emails the same reminder weekly).
+      var stale = !b.lastDownloadAt || Date.now() - b.lastDownloadAt > 7 * 86400000;
+      $('bkstatus').innerHTML += '<br>' + (stale ? '<strong>' + (b.lastDownloadAt ? 'The last complete backup download was ' + esc(fmt(b.lastDownloadAt)) + ', more than a week ago.' : 'No complete backup has been downloaded yet.') + '</strong> Download one and save it to GSU-approved storage.' : 'Last complete backup download: ' + esc(fmt(b.lastDownloadAt)) + '.');
     }).catch(function (e) { $('bkstatus').textContent = e.message; });
   }
   $('bkrun').addEventListener('click', function () {
@@ -547,7 +664,7 @@
     var byS = {}; Object.keys(sess).forEach(function (k) { var x = sess[k]; var b = byS[x.s] = byS[x.s] || { started: 0, done: 0, mins: [] }; b.started++; if (x.end) { b.done++; if (x.start) b.mins.push((new Date(x.end) - new Date(x.start)) / 60000); } });
     var h = '<h2>Sessions</h2><div class="table-wrap"><table><tr><th>Session</th><th>Started</th><th>Completed</th><th>Median minutes</th><th>Slowest</th></tr>' +
       Object.keys(byS).sort(function (a, b) { return a - b; }).map(function (s) { var x = byS[s], md = median(x.mins); return '<tr><td>' + s + '</td><td>' + x.started + '</td><td>' + x.done + '</td><td>' + (md == null ? '–' : md.toFixed(1)) + '</td><td>' + (x.mins.length ? Math.max.apply(null, x.mins).toFixed(1) : '–') + '</td></tr>'; }).join('') +
-      '</table></div><p class="muted">Compare the median with the ' + content.minutesPerSession + ' minutes promised to participants (Study content → Sign-up &amp; consent).</p>';
+      '</table></div><p class="muted">Compare the median with the ' + content.minutesPerSession + ' minutes promised to participants (Edit study → Sign-up &amp; consent).</p>';
     var cs = {};
     rows.forEach(function (r) { var k = r.condition + '|' + r.session, x = cs[k] = cs[k] || { n: 0, secs: [] }; x.n++; var t = RA.num(r.trial_ms); if (t != null) x.secs.push(t / 1000); });
     h += '<h2>By condition and session</h2><div class="table-wrap"><table><tr><th>Condition</th><th>Session</th><th>Answered items</th><th>Median seconds per item</th></tr>' +
@@ -594,12 +711,35 @@
 
   // ---------- study content editor ----------
   // Engine parts (surveys, consent, screen text) are edited here; each study type adds its own tabs.
-  var saved = null, draft = null, dirty = false, sub = null, META = {};
+  // Arm names (from /me, refreshed from the content after each load). Shown as "Practice with feedback (arm3)".
+  var armNames = {};
+  function armName(id) { var l = armNames[id]; return l && l !== id ? l : ''; }
+  function armCell(id) { var l = armName(id); return id == null || id === '' ? '<span class="muted">not yet</span>' : (l ? esc(l) + ' ' : '') + '<code>' + esc(id) + '</code>'; }
+  function fillPreviewArms(ids) {
+    var cur = $('pvcond').value;
+    $('pvcond').innerHTML = '<option value="">Any (balanced, as for real participants)</option>' + ids.map(function (c) { var l = armName(c); return '<option value="' + esc(c) + '"' + (c === cur ? ' selected' : '') + '>' + esc(l ? l + ' (' + c + ')' : c) + '</option>'; }).join('');
+    $('pvcondwrap').hidden = ids.length < 2;
+  }
+  var saved = null, draft = null, dirty = false, sub = null, META = {}, flash = '';
   var QTYPE_LABEL = { scale: 'Rating scale', choice: 'Multiple choice', select: 'Dropdown', text: 'Text answer', confidence: 'Confidence line (0–100)', number: 'Number (typed in)', multi: 'Select all that apply', info: 'Descriptive text (no answer)', slider: 'Slider (no starting point)', rank: 'Ranking (put in order)', matrix: 'Matrix (several statements, same answers)' };
   var AGREE7 = ['Strongly disagree', 'Disagree', 'Somewhat disagree', 'Neither agree nor disagree', 'Somewhat agree', 'Agree', 'Strongly agree'];
   function setDirty(v) { dirty = v; $('dirty').innerHTML = v ? '<strong>Unsaved changes.</strong>' : 'No unsaved changes.'; $('save').disabled = !v; $('discard').disabled = !v; }
   window.addEventListener('beforeunload', function (e) { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
-  function subs() { return (plugin.subtabs || []).concat([['pre', 'Start-of-session survey'], ['post', 'End-of-session survey'], ['consent', 'Sign-up & consent'], ['environment', 'Devices & timing']].concat(me && /^(multimodal|vignettes)$/.test(me.study.type) ? [['order', 'Block order']] : []).concat([['text', 'Screen text']])); }
+  // A plugin's subtabs: a list, or a function of the content (the Builder tab shows only for studies it can draw).
+  function pluginSubs() { return (typeof plugin.subtabs === 'function' ? plugin.subtabs(draft || {}) : plugin.subtabs) || []; }
+  // The side list is drawn in the order a participant meets it. subs() keeps its order; only the drawing is grouped.
+  var GROUP = { consent: 'before', pre: 'before', post: 'after', text: 'throughout', environment: 'delivery', order: 'delivery' };
+  function subGroups() {
+    var list = subs();
+    return ['before', 'study', 'after', 'throughout', 'delivery'].map(function (g) {
+      var items = list.filter(function (s) { return (GROUP[s[0]] || 'study') === g; });
+      if (g === 'before') items.sort(function (a, b) { return (a[0] === 'consent' ? 0 : 1) - (b[0] === 'consent' ? 0 : 1); });
+      return [g, items];
+    }).filter(function (g) { return g[1].length; });
+  }
+  // The default section: the study type's first section (Builder on builder studies); with none, the first one drawn.
+  function firstSub() { var f = subs()[0][0]; return GROUP[f] ? subGroups()[0][1][0][0] : f; }
+  function subs() { return pluginSubs().concat([['pre', 'Start-of-session survey'], ['post', 'End-of-session survey'], ['consent', 'Sign-up & consent'], ['environment', 'Devices & timing']].concat(me && /^(multimodal|vignettes)$/.test(me.study.type) ? [['order', 'Block order']] : []).concat([['text', 'Screen text']])); }
   // The rows of a Williams design (as netlify/lib/lab/latin.mjs builds them), for the preview on the Block order tab.
   function williams(n) {
     var first = [0], k, rows = [], r;
@@ -608,19 +748,29 @@
     return n % 2 ? rows.concat(rows.map(function (x) { return x.slice().reverse(); })) : rows;
   }
   function loadContent(force) {
+    loadChecklist();
     if (draft && !force) return renderEditor();
     Promise.all([getJSON('content'), getJSON('content-history'), getJSON('participants')]).then(function (res) {
       var c = res[0];
       META = { text: c._textFields, type: c._meta || {}, conditions: c._conditions || [], rules: c._surveyRules || [], qtypes: c._questionTypes || Object.keys(QTYPE_LABEL), presets: c._panelPresets || [], languages: c._languages || null };
       Object.keys(c).forEach(function (k) { if (k[0] === '_') delete c[k]; });
+      A.locked = !!c.locked; delete c.locked;   // the structure lock (a builder study with real participants), not part of the content
       saved = c; draft = clone(saved); A.draft = draft; setDirty(false);
-      if (!sub || !subs().some(function (s) { return s[0] === sub; })) sub = subs()[0][0];
+      if (!sub || !subs().some(function (s) { return s[0] === sub; })) sub = firstSub();
       if (plugin.onLoad) plugin.onLoad(A);
       var started = res[2].filter(function (p) { return !p.test && (p.consented || p.completedSessions); }).length;
       A.counts = {}; res[2].forEach(function (p) { if (!p.test && p.condition) A.counts[p.condition] = (A.counts[p.condition] || 0) + 1; });   // for the quota boxes
-      A.started = started;
+      A.started = started;   // the same rule as engine.isRealSignup, applied to the Participants list
       $('contentinfo').textContent = 'Current version: ' + (saved.version || 0) + (saved.version ? ', saved ' + fmt(saved.savedAt) + ' by ' + saved.savedBy : ' (the built-in defaults)') + '.' + (can('editor') ? '' : ' You can view the content but not change it.');
-      $('contentwarn').innerHTML = started ? '<div class="warn">' + started + ' real participant' + (started === 1 ? ' has' : 's have') + ' already started. Changes apply from each participant\'s next session (a session in progress keeps the plan it started with). Answers record the version they were collected under, and each answer keeps a copy of the item as shown. Changing the design mid-study makes sessions hard to compare, so check with the team first.</div>' : '';
+      if (saved.design && Array.isArray(saved.design.conditions) && can('editor')) {   // names may have changed (or arms been added) since the page loaded
+        armNames = {}; saved.design.conditions.forEach(function (x) { if (x && x.id && x.label) armNames[x.id] = x.label; });
+        fillPreviewArms(saved.design.conditions.map(function (x) { return x.id; }));
+      }
+      var shown = flash; flash = '';
+      $('contentwarn').innerHTML = (shown ? '<p class="ok" role="status">' + esc(shown) + '</p>' : '') +
+        (saved.builder && !(saved.consent && saved.consent.approved) ? '<div class="warn"><strong>Sign-ups are closed.</strong> The consent is not marked IRB-approved, so real people cannot sign up yet (one real sign-up would lock the structure). Previews still work. Mark the consent approved on the Sign-up &amp; consent tab when it is.</div>' : '') + (A.locked ? '<div class="warn" id="lockwarn"><strong>Structure locked.</strong> Real participants have signed up, so the arms, sessions, task blocks, assignment session, block size and arm-only questions are fixed. Wording, media and shared questions can still change.' +
+        (can('owner') ? ' If every real sign-up was a mistake, delete those participants first, then <button type="button" class="secondary small" id="unlock">Unlock the structure…</button>' : ' Only an owner can unlock it, after every real participant is deleted.') + '</div>' : '') +
+        (started ? '<div class="warn">' + started + ' real participant' + (started === 1 ? ' has' : 's have') + ' already started. Changes apply from each participant\'s next session (a session in progress keeps the plan it started with). Answers record the version they were collected under, and each answer keeps a copy of the item as shown. Changing the design mid-study makes sessions hard to compare, so check with the team first.</div>' : '');
       $('vtbl').innerHTML = '<tr><th>Version</th><th>Saved</th><th>By</th><th></th></tr>' + res[1].map(function (v) {
         return '<tr><td>' + v.version + (v.version === saved.version ? ' (current)' : '') + '</td><td>' + esc(fmt(v.savedAt)) + '</td><td>' + esc(v.savedBy) + (v.restoredFrom != null ? ' (restored v' + v.restoredFrom + ')' : '') + '</td><td>' +
           (can('editor') && v.version !== saved.version ? '<button type="button" class="secondary small" data-restore="' + v.version + '">Restore</button>' : '') + '</td></tr>';
@@ -628,13 +778,64 @@
       renderEditor();
     }).catch(function (e) { err(e.message); });
   }
+  // ---------- Ready to launch (netlify/lib/lab/checklist.mjs) ----------
+  // A list at the top of Edit study while the study has no real sign-ups: what is done, what is not, and a Fix button that
+  // opens the place to do it. It reads the saved version of the study, so it follows each save.
+  var CHECK_FOCUS = { irb: '[data-path="consent.approved"]', panel: '[data-path="enrollment.panel.completionCode"]', quota: '[data-quota="total"]',
+    minutes: '[data-path="minutesPerSession"]', prompts: '[data-path="chat.promptsReviewed"]', preview: '#preview', selftest: '#selftest' };
+  var CHECK = [];
+  function fixAllowed(fix) { return !fix || (fix.focus === 'preview' ? can('editor') : fix.focus === 'selftest' ? can('owner') : true); }
+  function renderChecklist() {
+    var box = $('launchcheck');
+    if (!box) return;
+    if (!CHECK.length || (me && me.live === true)) { box.innerHTML = ''; return; }
+    var done = CHECK.filter(function (i) { return i.ok; }).length, todo = CHECK.filter(function (i) { return !i.ok && i.level === 'required'; }).length;
+    box.innerHTML = '<section class="launch" aria-labelledby="launchhead"><h2 id="launchhead">Ready to launch: ' + done + ' of ' + CHECK.length + ' done</h2>' +
+      '<p class="muted">' + (todo ? todo + (todo === 1 ? ' required item is' : ' required items are') + ' still to do before you list the study or invite participants.' : 'Every required item is done.') + ' This list follows the saved version of the study.</p>' +
+      '<ul class="launch-list">' + CHECK.map(function (i, n) {
+        return '<li class="launch-item" data-check="' + esc(i.id) + '" data-ok="' + (i.ok ? '1' : '0') + '"><span class="launch-mark" aria-hidden="true">' + (i.ok ? '&#10003;' : '&#9675;') + '</span>' +
+          '<div class="launch-body"><p class="launch-title"><strong>' + esc(i.label) + '</strong> <span class="launch-state">' + (i.ok ? 'Done' : 'To do') + '</span> <span class="pill">' + (i.level === 'required' ? 'Required' : 'Recommended') + '</span></p>' +
+          '<p class="muted launch-detail">' + esc(i.detail) + '</p></div>' +
+          (!i.ok && fixAllowed(i.fix) ? '<button type="button" class="secondary small" data-fix="' + n + '" aria-label="Fix: ' + esc(i.label) + '">Fix</button>' : '') + '</li>';
+      }).join('') + '</ul></section>';
+  }
+  function loadChecklist() {
+    if (!$('launchcheck')) return Promise.resolve();
+    return getJSON('checklist').then(function (r) { CHECK = r.items || []; renderChecklist(); }).catch(function () { CHECK = []; renderChecklist(); });
+  }
+  // Opens the tab and section named in the item's fix, then puts focus on the control to use.
+  function goFix(fix) {
+    if (fix.tab === 'content' && fix.sub && subs().some(function (s) { return s[0] === fix.sub; })) sub = fix.sub;
+    showTab(fix.tab);
+    if (fix.focus === 'selftest') { var d = document.querySelector('.testing-tools'); if (d) d.open = true; }
+    var tries = 0;
+    (function focus() {
+      var el = fix.focus && CHECK_FOCUS[fix.focus] ? document.querySelector(CHECK_FOCUS[fix.focus]) : null;
+      if (el && !el.closest('[hidden]')) { el.focus(); if (el.scrollIntoView) el.scrollIntoView({ block: 'center' }); return; }
+      if (++tries < 40) setTimeout(focus, 50);
+    })();
+  }
+  $('launchcheck').addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('button[data-fix]'); if (!b || !CHECK[Number(b.getAttribute('data-fix'))]) return;
+    goFix(CHECK[Number(b.getAttribute('data-fix'))].fix);
+  });
+  // The owner's way out of a structure lock set by mistake (route structure-reset, refused while real participants remain).
+  $('contentwarn').addEventListener('click', function (e) {
+    if (!e.target.closest || !e.target.closest('#unlock')) return;
+    if (dirty && !confirm('Unlocking reloads the content and drops your unsaved changes. Go on?')) return;
+    if (!confirm('Unlock the structure? Arms, sessions and blocks can then change again, and the block list starts over from its first slot.')) return;
+    err(); postJSON('structure-reset', {}).then(function () { flash = 'Structure unlocked. Arms, sessions and blocks can change again, and the block list starts again from its first slot.'; loadContent(true); }).catch(function (x) { err(x.message); });
+  });
   $('vtbl').addEventListener('click', function (e) {
     var v = e.target.getAttribute && e.target.getAttribute('data-restore'); if (v == null) return;
     if (!confirm((dirty ? 'Your unsaved changes will be discarded. ' : '') + 'Restore version ' + v + '? It will be saved as a new version.')) return;
     postJSON('content-restore', { version: Number(v) }).then(function () { loadContent(true); }).catch(function (e) { err(e.message); });
   });
   $('bundledl').addEventListener('click', function () {
-    err(); call('bundle.zip').then(function (r) { return r.blob(); }).then(function (blob) { saveFile(blob, studyId + '_materials_v' + (saved ? saved.version || 0 : 0) + '.zip'); }).catch(function (e) { err(e.message); });
+    // Backups & sharing can be opened without Edit study, so the content version is read here when the editor has not loaded it.
+    err(); (saved ? Promise.resolve(saved.version || 0) : getJSON('content').then(function (c) { return c.version || 0; })).then(function (v) {
+      return call('bundle.zip').then(function (r) { return r.blob(); }).then(function (blob) { saveFile(blob, studyId + '_materials_v' + v + '.zip'); });
+    }).catch(function (e) { err(e.message); });
   });
   $('designdl').addEventListener('click', function () {
     err(); getJSON('design.json').then(function (d) {
@@ -758,7 +959,7 @@
     getPath: getPath, setPath: setPath, clone: clone, qlist: qlist, can: can,
     // for study types that import or generate content
     studyId: studyId, started: 0, post: function (p, b) { return postJSON(p, b); }, err: err, say: function (m) { $('say').textContent = m || ''; },
-    markDirty: function () { setDirty(true); }, rerender: function () { renderEditor(); }, goto: function (s) { sub = s; renderEditor(); }, readFile: readFile, fmt: fmt,
+    markDirty: function () { setDirty(true); }, rerender: function () { renderEditor(); }, goto: function (s) { sub = s; renderEditor(); }, readFile: readFile, fmt: fmt, loadScript: loadScript, newQuestion: newQuestion, locked: false,
     api: { getJSON: getJSON, postJSON: postJSON } };
 
   // Online panel: a preset fills the link parameters and the redirect address; three codes (completed, screened out,
@@ -793,9 +994,13 @@
       '<div class="grid3">' + field('Whole study (now ' + total + ')', capInput('data-quota="total"', q.total, 'Cap for the whole study')) +
       conds.map(function (cn) { return field(esc(cn) + ' (now ' + (counts[cn] || 0) + ')', capInput('data-quota="' + esc(cn) + '"', (q.perCondition || {})[cn], 'Cap for ' + cn)); }).join('') + '</div>';
   }
+  function newQuestion(id, kind) { return { id: id, text: '', type: 'scale', n: 7, lo: AGREE7[0], hi: AGREE7[6], labels: AGREE7.slice(), required: false, showIf: 'always', sessions: kind === 'pre' ? [1] : [], conditions: [] }; }
   function genCode() { var a = '23456789ABCDEFGHJKMNPQRSTVWXYZ', s = '', r = new Uint32Array(8); (window.crypto || {}).getRandomValues ? crypto.getRandomValues(r) : r.forEach(function (x, i) { r[i] = Math.random() * 4294967296; }); for (var i = 0; i < 8; i++) s += a[r[i] % a.length]; return s; }
   function renderEditor() {
-    $('subtabs').innerHTML = subs().map(function (s) { return '<button type="button" data-sub="' + s[0] + '"' + (s[0] === sub ? ' aria-current="true"' : '') + '>' + s[1] + '</button>'; }).join('');
+    if (!subs().some(function (s) { return s[0] === sub; })) sub = firstSub();   // an edit elsewhere can take the Builder tab away
+    $('subtabs').innerHTML = subGroups().map(function (g) {
+      return '<h3>' + LABELS.groups[g[0]] + '</h3>' + g[1].map(function (s) { return '<button type="button" data-sub="' + s[0] + '"' + (s[0] === sub ? ' aria-current="true"' : '') + '>' + s[1] + '</button>'; }).join('');
+    }).join('');
     var h = '';
     if (sub === 'pre' || sub === 'post') {
       h = '<p class="muted">' + (sub === 'pre' ? 'Shown at the start of a session, before the items. By default only in session 1; list other session numbers to ask again (for example, 1, 4).' : 'Shown at the end of a session. Leave "Sessions" blank to ask every session.') +
@@ -806,9 +1011,12 @@
       var en = draft.enrollment;
       h = '<h3 style="margin:0 0 8px">Sign-up</h3>' +
         checkbox('data-path="enrollment.open" data-bool="1"', en.open, 'Anyone with an email address at these domains can sign up (no list needed)') +
-        '<p class="muted">Participants type their email each session; the first time, they confirm it. There is no verification email, so the study relies on people entering their own address. Emails added on the Students tab can always sign in, even with sign-up off.</p>' +
+        checkbox('data-path="enrollment.verifyEmail" data-bool="1"', en.verifyEmail === true, 'Confirm each sign-in with a code emailed to the participant') +
+        '<p class="muted">Participants type their email each session. ' + (en.verifyEmail ? 'Each time, the lab emails them a 6-digit code to type in, so nobody can sign in with someone else\'s address. Turn this on for any study that gives credit or pay. It needs the lab\'s email to be set up: try it with Preview before you list the study.' : 'The first time, they confirm it. Without a code, the study relies on people entering their own address, so anyone who knows a classmate\'s email could sign in as them. Turn on the code for any study that gives credit or pay.') + ' Emails added on the Students tab can always sign in, even with sign-up off.</p>' +
         '<div class="grid3">' + field('Email domains (one per line, no @)', '<textarea data-domains="1" rows="3" class="mono">' + esc(en.domains.join('\n')) + '</textarea>') +
         field('Gap days between sessions (self sign-ups)', num('enrollment.gapDays', en.gapDays, 0, 60)) + field('Label for self sign-ups', inp('enrollment.label', en.label || '')) + '</div>' +
+        '<div class="grid3">' + field('Study password (optional)', inp('enrollment.passcode', en.passcode || '', ' autocomplete="off" spellcheck="false"')) + '</div>' +
+        '<p class="muted">When set, the sign-in page asks only for this password, and each person who gives it starts as a new anonymous participant. Share it with the link, for a demo or pilot. Preview links skip it. Leave it blank for email or panel sign-in.</p>' +
         '<h3 style="margin:20px 0 8px">Online panel (Prolific, SONA, MTurk, CloudResearch)</h3>' +
         checkbox('data-path="enrollment.panel.enabled" data-bool="1"', en.panel && en.panel.enabled, 'Participants arrive from an online panel: the study link signs them in with the panel\'s participant ID') +
         (en.panel && en.panel.enabled ? panelEditor(en.panel) : '') +
@@ -819,9 +1027,11 @@
             checkbox('data-path="consent.recording.required" data-bool="1"', draft.consent.recording.required, 'Required to take part (if unticked, people who decline type instead of speaking)') +
             '<p class="muted">Recordings stay on the lab server, are listed under Recordings &amp; calls (managers and owners), and are never copied to the hourly backup. Delete them on the schedule your IRB approved.</p>' : '') : '') +
         '<h3 style="margin:20px 0 8px">Consent</h3>' + field('Minutes per session (write {minutes} in any text to insert it)', num('minutesPerSession', draft.minutesPerSession, 1, 180)) +
+        '<p class="muted">If the study uses the AI chatbot, voice or speech services, or media hosted by another company, the consent text should name those services and say what they receive.</p>' +
         field('Consent text (leave a blank line between paragraphs; email addresses become links)', '<textarea id="consenttext" rows="14">' + esc(draft.consent.paragraphs.join('\n\n')) + '</textarea>') +
         field('Agreement checkbox label', inp('consent.agreeLabel', draft.consent.agreeLabel)) +
-        checkbox('data-path="consent.approved" data-bool="1"', draft.consent.approved, 'This is the IRB-approved consent text (removes the "draft" banner participants see)');
+        checkbox('data-path="consent.approved" data-bool="1"', draft.consent.approved, 'This is the IRB-approved consent text (removes the "draft" banner participants see)') +
+        '<div class="grid3">' + field('IRB protocol number (optional, shown in the Ready to launch list)', inp('consent.irbProtocol', draft.consent.irbProtocol || '', ' maxlength="60" autocomplete="off"')) + '</div>';
     } else if (sub === 'order') {
       var dz = draft.design || {}, blocks = me.study.type === 'multimodal';
       h = '<h3 style="margin:0 0 8px">Latin square</h3>' +
@@ -874,8 +1084,8 @@
     $('editor').innerHTML = h;
     // Viewers: the designer is read-only by itself (and disables its own settings panel), so its bar (Preview, Phone,
     // pages) stays usable; every other editor tab is disabled as a whole.
-    $('editor').disabled = !can('editor') && !$('designer');
-    document.body.classList.toggle('lc-wide', !!$('designer'));
+    $('editor').disabled = !can('editor') && !$('designer') && !$('builder');   // the builder disables its own controls
+    document.body.classList.toggle('lc-wide', !!$('designer') || !!$('builder'));
     if ($('designer')) mountDesigner($('designer'), sub);
     if (plugin.afterRender) plugin.afterRender(sub, A);
   }
@@ -976,7 +1186,7 @@
     if ((v = t.getAttribute('data-add'))) {
       var items = getPath(v), n = items.length + 1, id = 'q' + n;
       while (items.some(function (x) { return x.id === id; })) id = 'q' + (++n);
-      items.push({ id: id, text: '', type: 'scale', n: 7, lo: AGREE7[0], hi: AGREE7[6], labels: AGREE7.slice(), required: false, showIf: 'always', sessions: v === 'survey.pre' ? [1] : [], conditions: [] });
+      items.push(newQuestion(id, v === 'survey.pre' ? 'pre' : 'post'));
     } else if ((v = t.getAttribute('data-remove'))) {
       var r = v.split('|'); if (!confirm('Remove this question?')) return; getPath(r[0]).splice(Number(r[1]), 1);
     } else if ((v = t.getAttribute('data-dupq'))) {
@@ -1007,7 +1217,7 @@
       var out = $('memout');
       if (r.link) {
         var url = location.origin + r.link.path;
-        out.innerHTML = '<div class="warn"><strong>Invitation for ' + esc(r.member.email) + '.</strong> Copy it now and send it to them yourself; it works once for 7 days.<p><input type="text" readonly class="mono w100" value="' + esc(url) + '" aria-label="Invitation link" id="memlink"></p></div>';
+        out.innerHTML = '<div class="warn">' + mailNote(r, r.member.email) + '<strong>Invitation for ' + esc(r.member.email) + '.</strong> ' + (r.emailed ? 'It works once for 7 days.' : 'Copy it now and send it to them yourself. It works once for 7 days.') + '<p><input type="text" readonly class="mono w100" value="' + esc(url) + '" aria-label="Invitation link" id="memlink"></p></div>';
         $('memlink').select();
       } else out.innerHTML = '<p class="muted">' + esc(r.member.email) + ' now has ' + esc(r.member.role) + ' access.</p>';
       $('memail').value = ''; $('mname').value = ''; loadMembers();
@@ -1053,23 +1263,34 @@
       $('sealstatus').innerHTML = s.enabled
         ? '<p><strong>On.</strong> New values are encrypted with key <code>' + esc(s.kid) + '</code>, set ' + esc(fmt(s.setAt)) + ' by ' + esc(s.setBy || '') + '.</p>'
         : '<div class="warn">Off. Emails, panel IDs and free-text answers are stored in readable form. An owner can turn encryption on below.</div>';
+      if (!s.enabled && !s.unsealedOk && !s.live) $('sealstatus').innerHTML += '<div class="warn">New participants cannot sign up until you add an encryption key or choose to run without one.</div>' + (can('owner') ? '<p><button type="button" class="secondary small" id="sealnokey">Run without a key</button></p>' : '');
+      if (!s.enabled && s.unsealedOk && can('owner')) $('sealstatus').innerHTML += '<p class="muted">This study may take sign-ups without a key. <button type="button" class="secondary small" id="sealnokeyoff">Require a key again</button></p>';
       if (prev.length) $('sealstatus').innerHTML += '<p class="muted">Older keys (values saved while they were in use need their file): ' + prev.map(function (k) { return '<code>' + esc(k) + '</code>'; }).join(', ') + '</p>';
       $('sealoff').hidden = !s.enabled;
       $('sealbrowser').hidden = !s.enabled; $('sealreq').checked = !!s.requireBrowser;
     }).catch(function (e) { err(e.message); });
   }
+  $('sealstatus').addEventListener('click', function (e) {
+    var id = e.target && e.target.id;
+    if (id === 'sealnokey') {
+      if (prompt('Participants\' emails, panel IDs and free-text answers will be stored in readable form. Type NO KEY to run this study without a key.') !== 'NO KEY') return;
+      postJSON('seal-set', { allowUnsealed: true, confirm: 'NO KEY' }).then(loadSeal).catch(function (x) { err(x.message); });
+    } else if (id === 'sealnokeyoff') postJSON('seal-set', { allowUnsealed: false }).then(loadSeal).catch(function (x) { err(x.message); });
+  });
   $('sealreq').addEventListener('change', function () {
     var on = this.checked; err();
     if (on && !confirm('Refuse answers from browsers that cannot encrypt? Participants on older browsers will be asked to switch browsers before they start.')) { this.checked = false; return; }
     postJSON('seal-set', { requireBrowser: on }).then(loadSeal).catch(function (e) { err(e.message); loadSeal(); });
   });
   function sealUnsupported() { err('This browser cannot do X25519 encryption (needs Chrome or Edge 133+, Firefox 130+, or Safari 17+). Use the command line instead: node scripts/lab/seal.mjs.'); }
-  function readFile(input) { var f = input.files && input.files[0]; input.value = ''; return f ? f.text() : Promise.reject(new Error('Choose a file.')); }
+  // Not named readFile: a second function declaration with that name in this scope replaced the file reader above
+  // (line ~767) for every caller, which broke the survey import, "create from a survey file" and "create from a design file".
+  function readKeyFile(input) { var f = input.files && input.files[0]; input.value = ''; return f ? f.text() : Promise.reject(new Error('Choose a file.')); }
   $('sealfile').addEventListener('change', function () {
     err(); var input = this;
     LabSeal.supported().then(function (ok) {
       if (!ok) return sealUnsupported();
-      return readFile(input).then(loadKeyText).then(loadSeal);
+      return readKeyFile(input).then(loadKeyText).then(loadSeal);
     }).catch(function (e) { err(e.message); });
   });
   // A key file, or its passphrase-protected copy (scripts/lab/seal.mjs keygen --wrap): the passphrase is asked for, used once, not kept.
@@ -1095,18 +1316,26 @@
     }).catch(function (e) { err(e.message); });
   });
   var pendingPub = null;
+  // Setting a key on a study that already has another one asks the owner to type REPLACE first (the server answers 409 replace_key).
+  function setSealKeyConfirmed(pub) {
+    return postJSON('seal-set', { publicKey: pub }).catch(function (e) {
+      if (e.code !== 'replace_key') throw e;
+      if (prompt('This study already seals with another key. Data sealed from now on needs the new private key. Type REPLACE to continue.') !== 'REPLACE') return null;
+      return postJSON('seal-set', { publicKey: pub, confirm: 'REPLACE' });
+    });
+  }
   $('sealcheck').addEventListener('change', function () {
     err(); var input = this;
-    readFile(input).then(loadKeyText).then(function (k) {
+    readKeyFile(input).then(loadKeyText).then(function (k) {
       if (!pendingKid || k.kid !== pendingKid) throw new Error('That is not the key file just made (' + (pendingKid || 'none') + '). Choose the file that was downloaded.');
-      return postJSON('seal-set', { publicKey: pendingPub });
+      return setSealKeyConfirmed(pendingPub);
     }).then(function () { pendingKid = pendingPub = null; $('sealconfirm').hidden = true; loadSeal(); }).catch(function (e) { err(e.message); });
   });
   $('sealpubform').addEventListener('submit', function (e) {
     e.preventDefault(); err();
     var pub = $('sealpub').value.trim(); if (!pub) return err('Paste the public key.');
     if (!confirm('Encrypt new values with this key? Make sure you hold its private key file.')) return;
-    postJSON('seal-set', { publicKey: pub }).then(function () { $('sealpub').value = ''; loadSeal(); }).catch(function (e) { err(e.message); });
+    setSealKeyConfirmed(pub).then(function () { $('sealpub').value = ''; loadSeal(); }).catch(function (e) { err(e.message); });
   });
   $('sealoff').addEventListener('click', function () {
     if (!confirm('Stop encrypting? New emails, panel IDs and free-text answers will be stored in readable form. Values already encrypted stay encrypted.')) return;
@@ -1137,7 +1366,7 @@
     root.innerHTML = '<div class="who"><div class="brandmark"><span class="wordmark"><b>CCAIR Behavioral Lab</b><small>Georgia State University · J. Mack Robinson College of Business</small></span><h1 class="h-flush" id="ctitle">CCAIR Lab: studies</h1></div><span id="whoami" class="muted"></span></div>' + SIGNIN + '<div id="app" hidden>' +
       '<p class="muted" id="cintro"></p>' +
       '<div class="table-wrap"><table id="stbl"></table></div><div id="clonebox"></div>' +
-      '<div data-create><div class="section start"><h2>Start a new study</h2><p class="muted">Pick a starting point. Each one is a complete, working study: you can preview it as a participant straight away, then change anything on its Study content tab.</p>' +
+      '<div data-create><div class="section start"><h2>Start a new study</h2><p class="muted">Pick a starting point. Each one is a complete, working study: you can preview it as a participant straight away, then change anything on its Edit study tab.</p>' +
       '<div class="tpl-grid" id="tplgrid" role="list"></div>' +
       '<form id="newform" class="newform"><h3 id="newhead" tabindex="-1">Name your study</h3><div class="grid3">' +
       '<label class="f">Starting point<select id="ntpl"></select></label>' +
@@ -1145,11 +1374,11 @@
       '<label class="f">Link name (lowercase letters, numbers, dashes)<input type="text" id="nid" class="mono" placeholder="phone-calls-pilot"></label></div><p class="muted" id="ntypedesc"></p>' +
       '<label class="f">Description (shown on the lab page once you list the study)<textarea id="ndesc" rows="2"></textarea></label>' +
       '<div class="row"><button type="submit" class="primary">Create study</button></div></form><div id="newout" role="status"></div></div>' +
-      '<div class="section" data-create><h2 id="impheading">Create a study from a survey file</h2><p class="muted">Start from a survey you already have: a Qualtrics export (.qsf), a LimeSurvey structure (.lss), a REDCap data dictionary (.csv), or the lab\'s spreadsheet template (.csv or .xlsx; <a href="/lab/templates/survey-template.csv" download>download the template</a>). This creates a survey study (type "Vignettes and surveys") and opens its Study content, Import a survey page with your file already read and previewed. Nothing is saved to the study until you load the preview into the editor and click Save.</p>' +
+      '<div class="section" data-create><h2 id="impheading">Create a study from a survey file</h2><p class="muted">Start from a survey you already have: a Qualtrics export (.qsf), a LimeSurvey structure (.lss), a REDCap data dictionary (.csv), or the lab\'s spreadsheet template (.csv or .xlsx; <a href="/lab/templates/survey-template.csv" download>download the template</a>). This creates a survey study (type "Vignettes and surveys") and opens its Edit study, Import a survey page with your file already read and previewed. Nothing is saved to the study until you load the preview into the editor and click Save.</p>' +
       '<form id="impform"><div class="grid3"><label class="f">Name<input type="text" id="iname" placeholder="Attitudes survey"></label>' +
       '<label class="f">ID (in the link)<input type="text" id="iid" class="mono" placeholder="attitudes-survey"></label>' +
       '<label class="f">Survey file<input type="file" id="ifile" accept=".qsf,.lss,.csv,.xlsx,.txt"></label></div><div class="row"><button type="submit">Create study and open the import page</button></div></form><div id="impout" role="status"></div></div>' +
-      '<div class="section" data-create><h2>Create a study from a design file</h2><p class="muted">A study design file (.json) holds a study\'s whole design and no data. Download one from a study\'s Study content tab, or get one from another lab or a paper\'s materials. The new study starts unlisted, with no participants.</p>' +
+      '<div class="section" data-create><h2>Create a study from a design file</h2><p class="muted">A study design file (.json) holds a study\'s whole design and no data. Download one from a study\'s More → Backups &amp; sharing, or get one from another lab or a paper\'s materials. The new study starts unlisted, with no participants.</p>' +
       '<form id="dsgform"><div class="grid3"><label class="f">Name<input type="text" id="dname" placeholder="Leave empty to keep the file\'s name"></label><label class="f">Link name<input type="text" id="did" class="mono" placeholder="replication-1"></label>' +
       '<label class="f">Design file<input type="file" id="dfile" accept=".json,application/json"></label></div><div class="row"><button type="submit">Create study from the file</button></div></form><div id="dsgout" role="status"></div></div>' +
       '<div class="section" id="researchers"><h2>Researchers</h2><p class="muted">Each researcher has their own account (email and password, with an optional authenticator app) and a role in each study: viewer, editor, manager, or owner. There is no email service here: an invitation is a link you copy or send from your own mail app. A link works once. Invitations last 7 days and password-reset links 24 hours. The owner key always works, whatever happens to accounts.</p>' +
@@ -1206,11 +1435,11 @@
         }).join('') + (rows.length ? '' : '<tr><td colspan="5" class="muted">No researchers yet. Invite one below.</td></tr>');
       }).catch(function (e) { err(e.message); });
     }
-    // The link is shown with a Copy button and a mailto link to the invitee, so the owner sends it from their own mail app.
+    // The link is shown with a Copy button and a mailto link, so the owner can send it themselves (see mailNote).
     function linkPanel(r, what, email, name) {
       var url = location.origin + r.link.path, days = Math.round((r.link.expiresAt - Date.now()) / 3600000);
       var body = 'Hello ' + (name || '') + ',\n\nHere is your link for the CCAIR Behavioral Lab (' + what + '). It works once and expires in ' + (days >= 48 ? Math.round(days / 24) + ' days' : days + ' hours') + ':\n\n' + url + '\n\nBen';
-      return '<div class="warn"><strong>' + esc(what) + ' for ' + esc(email) + '.</strong> Copy it now: it is not shown again, though you can make a new one at any time.' +
+      return '<div class="warn">' + mailNote(r, email) + '<strong>' + esc(what) + ' for ' + esc(email) + '.</strong> ' + (r.emailed ? 'It is not shown again, though you can make a new one at any time.' : 'Copy it now: it is not shown again, though you can make a new one at any time.') +
         '<p><input type="text" readonly class="mono w100" id="linkbox" value="' + esc(url) + '" aria-label="Link"></p>' +
         '<div class="row"><button type="button" id="linkcopy">Copy link</button><a href="mailto:' + encodeURIComponent(email).replace(/%40/g, '@') + '?subject=' + encodeURIComponent('CCAIR Behavioral Lab') + '&amp;body=' + esc(encodeURIComponent(body)) + '">Email this invitation</a></div><p class="muted" id="linkstate" role="status"></p></div>';
     }
@@ -1283,7 +1512,7 @@
             '<optgroup label="Blank study">' + TYPES.map(function (x) { return '<option value="type:' + esc(x.id) + '">Blank: ' + esc(x.label) + '</option>'; }).join('') + '</optgroup>';
           $('tplgrid').innerHTML = TPLS.map(function (x) {
             return '<button type="button" class="tpl-card" role="listitem" data-tpl="' + esc(x.id) + '"><span class="tpl-icon tpl-' + esc(x.icon) + '" aria-hidden="true"></span>' +
-              '<span class="tpl-name">' + esc(x.name) + '</span><span class="tpl-blurb">' + esc(x.blurb) + '</span><span class="tpl-meta">About ' + x.minutes + ' min · ' + (x.type === 'multimodal' ? 'media and voice' : x.type === 'reaction' ? 'reaction times' : x.type === 'quiz' ? 'graded questions' : 'text and surveys') + '</span></button>';
+              '<span class="tpl-name">' + esc(x.name) + '</span><span class="tpl-blurb">' + esc(x.blurb) + '</span><span class="tpl-meta">About ' + x.minutes + ' min · ' + (x.type === 'chatbot' ? 'live chatbot' : x.type === 'multimodal' ? 'media and voice' : x.type === 'reaction' ? 'reaction times' : x.type === 'quiz' ? 'graded questions' : 'text and surveys') + '</span></button>';
           }).join('');
           var d = function () {
             var v = $('ntpl').value, t = v.indexOf('tpl:') === 0 ? TPLS.filter(function (x) { return 'tpl:' + x.id === v; })[0] : null, y = !t ? TYPES.filter(function (x) { return 'type:' + x.id === v; })[0] : null;
@@ -1335,7 +1564,7 @@
       $('clf').addEventListener('submit', function (e) {
         e.preventDefault(); err();
         postJSON('clone', { from: id, name: $('clname').value.trim(), id: $('clid').value.trim() }).then(function (r) {
-          list(); box.innerHTML = '<div class="done-card"><h3 tabindex="-1" id="donehead">' + esc(r.study.name) + ' is ready</h3><p>A copy of ' + esc(s.name) + ' with no participants, unlisted.' + (r.newCodes && r.newCodes.length ? ' It has new completion codes: enter them in your panel (they are on its Study content → Sign-up &amp; consent page).' : '') + ' <a href="' + esc(r.study.paths.admin) + '">Open its admin page</a>.</p></div>'; $('donehead').focus();
+          list(); box.innerHTML = '<div class="done-card"><h3 tabindex="-1" id="donehead">' + esc(r.study.name) + ' is ready</h3><p>A copy of ' + esc(s.name) + ' with no participants, unlisted.' + (r.newCodes && r.newCodes.length ? ' It has new completion codes: enter them in your panel (they are on its Edit study → Sign-up &amp; consent page).' : '') + ' <a href="' + esc(r.study.paths.admin) + '">Open its admin page</a>.</p></div>'; $('donehead').focus();
         }).catch(function (x) { err(x.message); });
       });
     }
@@ -1345,7 +1574,7 @@
       var s = ROWS.filter(function (x) { return x.id === id; })[0] || { name: id }, box = $('clonebox');
       box.innerHTML = '<form class="qcard" id="delf"><h3 id="delhead" tabindex="-1">Delete ' + esc(s.name) + ' permanently</h3>' +
         '<p><strong>This cannot be undone.</strong> Every participant, answer, recording, uploaded file, setting, and team key of this study is deleted, and so is its copy in the backup store. Researchers lose their access to it. The lab activity log keeps a note that it was deleted, and by whom.</p>' +
-        '<p>Download the complete backup first and keep it in GSU-approved storage, if your IRB protocol or data plan says to keep the data: click Restore, open the study\'s admin page, use "Download complete backup" in its Backups section, then archive it again.</p>' +
+        '<p>Download the complete backup first and keep it in GSU-approved storage, if your IRB protocol or data plan says to keep the data: click Restore, open the study\'s admin page, use "Download complete backup" under More → Backups &amp; sharing, then archive it again.</p>' +
         '<label class="f">To confirm, type the link name <span class="mono">' + esc(id) + '</span><input type="text" id="delconfirm" class="mono" autocomplete="off" spellcheck="false"></label>' +
         '<div class="row"><button type="submit" class="danger">Delete permanently</button><button type="button" class="secondary" id="delcancel">Cancel</button></div><p class="muted" id="delprog" role="status"></p></form>';
       $('delhead').focus();
@@ -1373,7 +1602,7 @@
         var d; try { d = JSON.parse(file.data); } catch (x) { throw new Error('That file is not a study design file (it is not valid JSON).'); }
         return postJSON('create', { design: d, id: id, name: $('dname').value.trim() || undefined });
       }).then(function (r) {
-        $('dsgout').innerHTML = '<div class="done-card"><h3 tabindex="-1" id="dsghead">' + esc(r.study.name) + ' is ready</h3><p>Made from the design file' + (r.filesLeftOut ? ', but ' + r.filesLeftOut + ' media file(s) were not in it: upload them again on its Items tab' : '') + '.' + (r.newCodes && r.newCodes.length ? ' New completion codes were made (the file had none): enter them in your panel, from Study content, Sign-up &amp; consent.' : '') + ' <a href="' + esc(r.study.paths.admin) + '">Open its admin page</a>.</p></div>';
+        $('dsgout').innerHTML = '<div class="done-card"><h3 tabindex="-1" id="dsghead">' + esc(r.study.name) + ' is ready</h3><p>Made from the design file' + (r.filesLeftOut ? ', but ' + r.filesLeftOut + ' media file(s) were not in it: upload them again on its Items tab' : '') + '.' + (r.newCodes && r.newCodes.length ? ' New completion codes were made (the file had none): enter them in your panel, from Edit study, Sign-up &amp; consent.' : '') + ' <a href="' + esc(r.study.paths.admin) + '">Open its admin page</a>.</p></div>';
         $('dsghead').focus(); $('did').value = ''; $('dname').value = ''; list();
       }).catch(function (x) { err(x.message); });
     });
@@ -1393,7 +1622,36 @@
         });
       }).catch(function (x) { err(x.message); $('ifile').focus(); });
     });
+    // Listing a study on the public lab page: the required items of its Ready to launch list are checked first. When some are not
+    // done, an inline panel lists them and "List anyway" needs a typed reason, which goes to the study's activity log.
+    function setListed(id, on, reason) {
+      var body = { id: id, listed: on }; if (reason) body.reason = reason;
+      return postJSON('update', body).then(list).catch(function (x) { err(x.message); });
+    }
+    function listGate(id, at) {
+      var s = ROWS.filter(function (x) { return x.id === id; })[0] || { name: id, paths: {} }, box = $('clonebox');
+      err(); box.innerHTML = '';
+      getJSON('checklist?id=' + encodeURIComponent(id)).then(function (r) {
+        var todo = (r.items || []).filter(function (i) { return i.level === 'required' && !i.ok; });
+        if (!todo.length) return setListed(id, true, '');
+        box.innerHTML = '<form class="qcard" id="lgf" aria-labelledby="lghead"><h3 id="lghead" tabindex="-1">' + esc(s.name) + ' is not ready to list</h3>' +
+          '<p>' + todo.length + (todo.length === 1 ? ' required item is' : ' required items are') + ' not done:</p>' +
+          '<ul>' + todo.map(function (i) { return '<li><strong>' + esc(i.label) + '.</strong> ' + esc(i.detail) + '</li>'; }).join('') + '</ul>' +
+          '<p class="muted">Finish these on the study\'s Edit study page, or list it anyway and say why. Your reason is saved in the study\'s activity log.</p>' +
+          '<label class="f">Why list it now? (required to list anyway)<input type="text" id="lgreason" maxlength="300" autocomplete="off"></label>' +
+          '<div class="row"><button type="submit" class="danger">List anyway</button>' + (s.paths && s.paths.admin ? '<a class="btn secondary" href="' + esc(s.paths.admin) + '">Open the study\'s admin page</a>' : '') + '<button type="button" class="secondary" id="lgcancel">Cancel</button></div></form>';
+        $('lghead').focus();
+        $('lgcancel').addEventListener('click', function () { box.innerHTML = ''; at.focus(); });
+        $('lgf').addEventListener('submit', function (ev) {
+          ev.preventDefault(); err();
+          var reason = $('lgreason').value.trim();
+          if (reason.length < 5) { err('Type a reason of at least a few words to list this study anyway.'); $('lgreason').focus(); return; }
+          box.innerHTML = ''; setListed(id, true, reason);
+        });
+      }).catch(function (x) { err('Could not check whether ' + s.name + ' is ready to list: ' + x.message + ' Try again.'); });
+    }
     $('stbl').addEventListener('click', function (e) {
+      var lg = e.target.getAttribute && e.target.getAttribute('data-list'); if (lg && lg.split('|')[1] === '1') return listGate(lg.split('|')[0], e.target);
       var sum = e.target.getAttribute && e.target.getAttribute('data-sum'); if (sum) return loadSum(sum);
       var cl = e.target.getAttribute && e.target.getAttribute('data-clone'); if (cl) return cloneForm(cl, e.target);
       var dl = e.target.getAttribute && e.target.getAttribute('data-del'); if (dl) return deleteForm(dl, e.target);

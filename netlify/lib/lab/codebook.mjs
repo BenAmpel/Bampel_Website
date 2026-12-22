@@ -11,7 +11,7 @@ import { DQ_CODEBOOK } from './quality.mjs';
 
 const SHARED_ID = [
   ['code', 'id', 'Study ID: a keyed hash of the email or panel ID (P-...), or a pilot access code. Never the email or panel ID.'],
-  ['condition', 'category', 'Condition (arm) the participant was assigned to; blank if not yet assigned.'],
+  ['condition', 'category', 'Condition (arm) the participant was assigned to; blank if not yet assigned. Rows recorded before a later-session assignment show the arm once it is known.'],
   ['test', 'binary', '1 = test or pilot participant (exclude from analysis).', '0 = real; 1 = test'],
   ['label', 'text', 'Enrollment label (a class, pilot, self-signup, panel).'],
   ['self_signup', 'binary', '1 = signed up themselves (email domain or online panel).', '0 = no; 1 = yes'],
@@ -220,7 +220,7 @@ const TYPE_COLUMNS = {
     ['item_id', 'category', 'The question\'s ID in the editor.'], ['item_pool', 'category', 'The pool the question was drawn from (blank = no pool; everyone got this question).'],
     ['item_kind', 'category', 'Kind of question.', 'single; multi; number; text'], ['points_possible', 'number', 'Points the question is worth.'],
     ['response', 'as described', 'The answer: option number in the editor\'s order (1 = first option) for one-answer questions, option numbers separated by | for several-answer questions, the number typed for number questions; blank for short text and for no answer.'],
-    ['response_text', 'text', 'Short-text answer (encrypted when the study has a key; the Encryption tab opens it in downloads).'],
+    ['response_text', 'text', 'Short-text answer (encrypted when the study has a key; More → Encryption on the admin page opens it in downloads).'],
     ['answered', 'binary', 'An answer was given.', '0 = no; 1 = yes'],
     ['correct', 'binary', 'Scored on the server from the stored question (blank = short text, graded by hand).', '0 = no; 1 = yes'],
     ['points', 'number', 'Points earned (blank = short text, graded by hand). Late answers earn 0.'],
@@ -228,6 +228,23 @@ const TYPE_COLUMNS = {
     ['late', 'binary', 'Arrived after the time limit plus 30 seconds of grace; kept, scored 0.', '0 = no; 1 = yes'], ['late_ms', 'ms', 'How long after the time limit a late answer arrived.'],
     ['rt_ms', 'ms', 'Time on the question, from the screen appearing to Next.'],
     ['option_order', 'list', 'Options in the order this student saw them, as editor option numbers (> separated; 3>1>2 = the third option first).']
+  ],
+  chatbot: [
+    ['item_id', 'category', 'Always "chat": one conversation per session.'], ['chat_mode', 'category', 'How the participant could talk to the chatbot.', 'text; voice; either'],
+    ['chat_audio_only', 'binary', 'Audio only: the participant heard the conversation and saw no transcript (if chat_mic_blocked = 1, they typed and saw it).'],
+    ['chat_turns', 'integer', 'Turns completed (one turn = one participant message and the chatbot\'s reply).'], ['chat_voice_turns', 'integer', 'Turns where the participant spoke instead of typing.'],
+    ['chat_edited_turns', 'integer', 'Spoken turns where the participant changed the transcribed text before sending it.'],
+    ['chat_words_user', 'integer', 'Words the participant wrote or said, all turns.'], ['chat_words_bot', 'integer', 'Words in the chatbot\'s replies, all turns.'],
+    ['chat_ms', 'ms', 'Time from the conversation starting to it ending, on the participant\'s clock.'],
+    ['chat_ended', 'category', 'How the conversation ended.', 'user = the participant ended it; max = the turn limit was reached; error = the chatbot stopped answering'],
+    ['chat_reached_min', 'binary', 'The conversation reached the minimum number of turns.'], ['chat_safety_turns', 'integer', 'Turns answered with the fixed crisis message instead of the chatbot.'],
+    ['chat_model', 'category', 'The model that wrote the replies.'], ['chat_prompt_hash', 'category', 'Short hash of the full instruction the chatbot was given (shared, condition, safety, format). It changes when anyone edits an instruction.'],
+    ['chat_median_llm_ms', 'ms', 'Median time the model took to reply.'], ['chat_llm_errors', 'integer', 'Replies that failed and were retried or abandoned.'],
+    ['chat_stt_errors', 'integer', 'Recordings that could not be turned into text.'], ['chat_tts_errors', 'integer', 'Replies the voice service could not speak.'],
+    ['chat_bot_audio', 'integer', 'Replies spoken with the study\'s voice.'], ['chat_browser_voice', 'integer', 'Replies read aloud by the participant\'s own browser because the voice service did not answer.'],
+    ['chat_mic_blocked', 'binary', 'The browser refused the microphone, so the participant typed.'],
+    ['chat_text_shown', 'integer', 'Audio only: replies shown as text because neither voice could play them (the crisis message is not counted).'],
+    ['rt_ms', 'ms', 'Time from the page appearing to submitting the questions.'], ['first_answer_ms', 'ms', 'Time to the first answer.'], ['answer_changes', 'integer', 'Number of answer changes.']
   ],
   game: [
     ['stage', 'category', 'Game stage.'], ['step', 'integer', 'Step within the round.'], ['acting', 'category', 'Role acting in this step.'], ['auto', 'binary', 'Decision made automatically (time-out or stored partner).', '0 = no; 1 = yes'],
@@ -275,7 +292,9 @@ export function buildCodebook(S, c) {
   const add = (file, rows, source, applies = 'everyone') => { for (const [column, kind, label, values] of rows) out.push({ file, column, kind, values: values || '', label, applies_to: applies, source }); };
 
   // ----- trials CSV -----
-  const condValues = conds.join('; ');
+  // Arm names, when the study gives them (builder studies), so the codebook says what control/treatment/arm3 mean.
+  const armName = Object.fromEntries((Array.isArray(c?.design?.conditions) ? c.design.conditions : []).filter(x => x && typeof x.label === 'string' && x.label.trim() && x.label.trim() !== x.id).map(x => [x.id, x.label.trim()]));
+  const condValues = conds.map(id => armName[id] ? `${id} = ${armName[id]}` : id).join('; ');
   add('trials', SHARED_ID.map(r => (r[0] === 'condition' ? [r[0], r[1], r[2], condValues] : r)), 'engine');
   add('trials', [['trial_index', 'integer', 'Position of the trial within the session (0 = first shown).']], 'engine');
   add('trials', TYPE_COLUMNS[typeId] || [], typeId);

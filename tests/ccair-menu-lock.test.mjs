@@ -85,6 +85,13 @@ for (const route of ['', 'publications/', 'research/']) {
     assert.ok(d.documentElement.classList.contains('menu-open'));
     btn.click(); await tick();
     assert.equal(d.documentElement.classList.contains('menu-open'), false);
+
+    // Choosing the link to the page already showing closes the menu and keeps focus on the toggle, not on the document.
+    btn.click(); await tick();
+    const here = d.querySelector('#ccair-menu a[aria-current="page"]') || d.querySelector('#ccair-menu a');
+    here.focus(); here.click(); await tick();
+    assert.equal(d.querySelector('#ccair-menu'), null, 'a menu link closes the sheet');
+    assert.equal(d.activeElement, btn, 'same-page link returns focus to the toggle');
     w.close();
   });
 }

@@ -76,7 +76,7 @@ function Arrow() {
 /* ---------- Motion ----------
    Content is visible by default. The hidden pre-state of a reveal applies only under html.motion-ok, set here once
    JavaScript has confirmed IntersectionObserver exists, so the page reads fully without JavaScript, in print, and for
-   crawlers that never scroll. Under reduced motion the reveals are short opacity fades and nothing moves (see CSS). */
+   crawlers that never scroll. Under reduced motion nothing is hidden first: reveals show at once (see CSS). */
 const CAN_OBSERVE = typeof window !== 'undefined' && 'IntersectionObserver' in window;
 if (CAN_OBSERVE) document.documentElement.classList.add('motion-ok');
 // Scroll-driven CSS animations (progress bar, hero parallax) run on the compositor; older browsers get a rAF fallback.
@@ -127,7 +127,7 @@ function useInView() {
   return [ref, state.visible, state.delay];
 }
 
-// Sweeps its content up once it scrolls into view (an opacity fade only under reduced motion, see CSS).
+// Sweeps its content up once it scrolls into view (no motion at all under reduced motion, see CSS).
 function Reveal({ children, as = 'div', className = '', style, ...rest }) {
   const [ref, visible, delay] = useInView();
   const Tag = as;
@@ -256,7 +256,14 @@ function CCAIRNav({ currentPage }) {
       <div className="scroll-progress" ref={barRef} aria-hidden="true"></div>
       {open && <div className="sheet-scrim" onClick={() => setOpen(false)} aria-hidden="true"></div>}
       {open && (
-        <div id="ccair-menu" className="sheet" ref={sheetRef} onClick={(e) => { if (e.target.closest('a')) setOpen(false); }}>
+        <div id="ccair-menu" className="sheet" ref={sheetRef} onClick={(e) => {
+          const a = e.target.closest('a');
+          if (!a) return;
+          setOpen(false);
+          // A link to the page already showing changes no route, so nothing else moves focus; without this the focused
+          // link unmounts and focus falls to the document. Other pages get the h1 focus from the route change.
+          if (new URL(a.href, window.location.href).pathname === window.location.pathname && btnRef.current) btnRef.current.focus({ preventScroll: true });
+        }}>
           <ul>
             <li><a href="/ccair/" aria-current={currentPage === 'home' ? 'page' : undefined}>Home</a></li>
             {NAV_PAGES.map((p) => (

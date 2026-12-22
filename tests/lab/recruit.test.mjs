@@ -8,6 +8,7 @@ import * as C from '../../netlify/lib/lab/content.mjs';
 import * as R from '../../netlify/lib/lab/recruit.mjs';
 import { TYPES } from '../../netlify/lib/lab/types/index.mjs';
 import { blobsFactory } from './import-helpers.mjs';
+import { allowUnsealedHttp } from './seal-helpers.mjs';
 
 const getStore = blobsFactory(), OWNER = 'owner-key-0123456789abcdef', env = { LAB_ADMIN_KEY: OWNER };
 const call = async (path, { body, key } = {}) => {
@@ -41,6 +42,7 @@ console.log('presets, validation, redirect addresses');
 // ---------- through the routes ----------
 assert((await call('/api/lab/_lab/create', { key: OWNER, body: { id: 'panel-test', name: 'Panel test', template: 'survey' } })).json.ok);
 const P = '/api/lab/panel-test/', A = P + 'admin/';
+await allowUnsealedHttp(call, A, OWNER);   // sign-ups need a key or the owner's choice to go without
 const cur = (await call(A + 'content', { key: OWNER })).json;
 assert(cur._panelPresets.some(x => x.id === 'sona' && /survey_code=\{pid\}/.test(x.redirectUrl)), 'the editor gets the presets');
 editable(cur);

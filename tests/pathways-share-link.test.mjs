@@ -11,16 +11,17 @@ import { JSDOM } from 'jsdom';
 // The page's own <script> tags never run: runScripts 'outside-only' runs only the window.eval below, and jsdom loads no
 // external resources by default.
 const HUB = readFileSync(new URL('../static/ccair/pathways/index.html', import.meta.url), 'utf8');
-const SCRIPT = readFileSync(new URL('../static/ccair/assets/pathways/pathways.js', import.meta.url), 'utf8');
+const SCRIPT = ['pathways-motion.js', 'pathways.js'].map((f) => readFileSync(new URL(`../static/ccair/assets/pathways/${f}`, import.meta.url), 'utf8')).join('\n');
 const BASE = 'https://bampel.test/ccair/pathways/';
 const tick = (ms = 0) => new Promise((r) => setTimeout(r, ms));
 
-function open(url) {
+function open(url, navType) {
   const dom = new JSDOM(HUB, { url, runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window;
   w.matchMedia = (q) => ({ matches: /reduce/.test(q), media: q, addEventListener() {}, removeEventListener() {} });
   w.Element.prototype.scrollIntoView = function () {};
   w.events = [];
+  if (navType) w.performance.getEntriesByType = (k) => (k === 'navigation' ? [{ type: navType }] : []);
   w.gtag = (kind, name) => { if (kind === 'event') w.events.push(name); };
   w.eval(SCRIPT);
   return w;
@@ -91,3 +92,19 @@ for (const [label, hash] of Object.entries(BAD)) {
     assert.equal(q(w, '.pf-msg'), null);
   });
 }
+
+test('Back from a role page and reload put focus on the results heading; a fresh link does not move it', async () => {
+  const w1 = open(BASE);
+  await takeQuiz(w1);
+  const url = w1.location.href;
+  for (const type of ['back_forward', 'reload']) {
+    const w = open(url, type);
+    await tick(200);
+    assert.ok(q(w, '#quiz .results'), `${type}: results are back`);
+    assert.equal(w.document.activeElement, q(w, '#quiz .results h2'), `${type}: focus is on the results heading`);
+    assert.equal(w.document.getElementById('pf-status').textContent, '', `${type}: nothing is announced`);
+  }
+  const fresh = open(url, 'navigate');
+  await tick(200);
+  assert.equal(fresh.document.activeElement, fresh.document.body, 'a link opened fresh does not take focus');
+});

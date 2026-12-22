@@ -1,0 +1,41 @@
+# Weekly check of every external link on the Pathway Finder and student guide pages (/ccair/pathways/, /ccair/students/).
+# A student who follows one of these links must not land on a dead page or on a hijacked domain (a link on these pages once
+# went to a gambling site; fixed in PR 147). The job builds the pages, then fails on a 404/410 or on a redirect that leaves
+# the link's registrable domain. 401/403/429/5xx, timeouts and TLS errors are only listed as warnings, because many sites
+# block scripts. See scripts/check-external-links.mjs.
+# This is deliberately not a pull request check: it depends on third-party sites, so its result changes from day to day
+# and would block unrelated PRs. Failures show up here, in the Actions tab, once a week.
+name: External links
+
+on:
+  schedule:
+    - cron: '41 11 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: npm
+
+      - run: npm ci
+
+      - name: Build the Pathway and student pages
+        run: npm run build:ccair
+
+      - name: Unit test for the domain comparison
+        run: node --test tests/external-links.test.mjs
+
+      - name: Check external links
+        run: |
+          set -euo pipefail
+          npm run check:external

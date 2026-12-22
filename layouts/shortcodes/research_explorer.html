@@ -47,7 +47,7 @@
           <a class="research-explorer-all" href="/publications/">Browse all publications <span aria-hidden="true">→</span></a>
         </div>
 
-        <aside class="research-explorer-trail" aria-label="Research signals in this thread">
+        <div class="research-explorer-trail" role="group" aria-label="Research signals in this thread">
           <p class="research-explorer-trail-label">Follow the thread</p>
           <ol>
             {{- range $j, $signal := $track.signals }}
@@ -55,7 +55,7 @@
             {{- end }}
           </ol>
           <p class="research-explorer-trail-note">Questions become signals, methods, and defensive insight.</p>
-        </aside>
+        </div>
       </section>
     {{- end }}
   </div>

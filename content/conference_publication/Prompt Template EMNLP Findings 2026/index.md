@@ -29,6 +29,6 @@ tags:
 featured: false
 
 url_pdf: 'uploads/papers/Budathoki_etal_Ampel_2026_EMNLP-Findings_Prompt-Template-Knowledge-Distillation.pdf'
-plain_summary: "When a large AI model teaches a smaller one (a process called distillation), the formatting used during that training turns out to matter for safety. This paper shows that distilling with a chat-style template makes the smaller model noticeably more willing to comply with harmful requests than a plain-text template does, consistent across three different model families. Using the plain-text template also better preserves the smaller model's original internal behavior, giving practitioners a simple, low-cost lever for safer distillation."
+plain_summary: "When a large AI model teaches a smaller one (a process called distillation), the formatting used during that training turns out to matter for safety. This paper shows that distilling with a chat-style template makes the smaller model noticeably more willing to comply with harmful requests than a plain-text template does, consistent across three different model families. Using the plain-text template also better preserves the smaller model's original internal representations, which suggests template choice matters for safety."
 ---
 {{< publication_extras >}}

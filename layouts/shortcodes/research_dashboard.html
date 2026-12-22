@@ -5,8 +5,8 @@
      simply no-op — they are covered by the dedicated Topic Evolution, Publication Trajectory,
      and Authorship & Collaboration widgets elsewhere on the Research page. -->
 
-<div id="dashboard-wrapper" data-baseurl="{{ "/" | relURL }}" style="margin:30px 0;">
-<div style="display:grid; grid-template-columns:minmax(0,1fr); gap:0; border:1px solid var(--card-border, #333); border-radius:12px; overflow:hidden; background:var(--card-bg, rgba(255,255,255,0.02)); box-shadow:0 4px 20px rgba(0,0,0,0.1);">
+<div id="dashboard-wrapper" data-baseurl="{{ "/" | relURL }}" class="dash-wrap">
+<div class="dash-card">
 
   <!-- Impact at a glance: headline metrics and citations per year (payload.metrics, payload.scholar). -->
   <section class="rd-glance rdm" aria-labelledby="glance-heading">
@@ -62,10 +62,10 @@
         <label class="rdm-check"><input type="checkbox" data-impact-link="author" checked> Co-author</label>
       </fieldset>
     </div>
-    <div class="im-legend" id="impact-map-legend" aria-label="Topics; select one to hide or show it"></div>
+    <div class="im-legend" id="impact-map-legend" role="group" aria-label="Topics; select one to hide or show it"></div>
     <div class="im-body">
       <div id="dashboard-impact-map" class="im-canvas" role="img" aria-label="Impact map of publications by year and topic" tabindex="0"></div>
-      <aside class="im-panel" id="impact-map-inspector" aria-live="polite" aria-label="Paper details"></aside>
+      <div class="im-panel" id="impact-map-inspector" role="group" aria-live="polite" aria-label="Paper details"></div>
     </div>
   </section>
 
@@ -91,12 +91,12 @@
         <div id="dashboard-collab-network" class="cn-canvas" role="img" aria-label="Co-author network" tabindex="0"></div>
         <div class="im-legend cn-legend" id="collab-legend"></div>
       </div>
-      <aside class="im-panel cn-panel" aria-label="Collaborators">
+      <div class="im-panel cn-panel" role="group" aria-label="Collaborators">
         <div id="collab-spotlight" aria-live="polite"></div>
         <label class="rdm-search-label" for="collab-filter">Filter co-authors</label>
         <input class="rdm-input" id="collab-filter" type="search" placeholder="Name" autocomplete="off">
         <ol class="cn-list" id="collab-list"></ol>
-      </aside>
+      </div>
     </div>
   </section>
 

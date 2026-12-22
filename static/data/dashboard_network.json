@@ -7,12 +7,12 @@
         "year": 2019,
         "venue": "IEEE ISI",
         "citations": 139,
-        "eigen": 0.19299908153710474,
+        "eigen": 0.19616517351843055,
         "between": 0.0,
         "degree": 8,
         "topicLinks": 3,
         "venueLinks": 8,
-        "authorLinks": 67,
+        "authorLinks": 69,
         "authors": [
           "Benjamin M. Ampel",
           "Mark Patton",
@@ -25,12 +25,12 @@
         "year": 2020,
         "venue": "IEEE ISI",
         "citations": 38,
-        "eigen": 0.3715943193074466,
+        "eigen": 0.3775157338760508,
         "between": 3.9250000000000003,
         "degree": 9,
-        "topicLinks": 29,
+        "topicLinks": 28,
         "venueLinks": 8,
-        "authorLinks": 103,
+        "authorLinks": 104,
         "authors": [
           "Ben Lazarine",
           "Sagar Samtani",
@@ -46,13 +46,13 @@
         "title": "Labeling Hacker Exploits for Proactive Cyber Threat Intelligence: A Deep Transfer Learning Approach",
         "year": 2020,
         "venue": "IEEE ISI",
-        "citations": 59,
-        "eigen": 0.35440782902223666,
-        "between": 125.60520835373775,
-        "degree": 16,
-        "topicLinks": 45,
+        "citations": 60,
+        "eigen": 0.347920083358169,
+        "between": 132.92602813852812,
+        "degree": 15,
+        "topicLinks": 42,
         "venueLinks": 8,
-        "authorLinks": 99,
+        "authorLinks": 100,
         "authors": [
           "Benjamin M. Ampel",
           "Sagar Samtani",
@@ -63,32 +63,16 @@
       },
       {
         "index": 3,
-        "title": "Predicting organizational cybersecurity risk: a deep learning approach",
-        "year": 2020,
-        "venue": "arXiv preprint arXiv:2012.14425",
-        "citations": 0,
-        "eigen": 0.0753469437941079,
-        "between": 7.762462210991623,
-        "degree": 7,
-        "topicLinks": 30,
-        "venueLinks": 0,
-        "authorLinks": 44,
-        "authors": [
-          "Benjamin M. Ampel"
-        ]
-      },
-      {
-        "index": 4,
         "title": "Smart Vulnerability Assessment for Scientific Cyberinfrastructure: An Unsupervised Graph Embedding Approach",
         "year": 2020,
         "venue": "IEEE ISI",
         "citations": 19,
-        "eigen": 0.35569836228321955,
+        "eigen": 0.3618266588092399,
         "between": 0.0,
         "degree": 8,
-        "topicLinks": 29,
+        "topicLinks": 28,
         "venueLinks": 8,
-        "authorLinks": 103,
+        "authorLinks": 104,
         "authors": [
           "Steven Ullman",
           "Sagar Samtani",
@@ -100,34 +84,34 @@
         ]
       },
       {
-        "index": 5,
+        "index": 4,
         "title": "Distilling Contextual Embeddings Into A Static Word Embedding For Improving Hacker Forum Analytics",
         "year": 2021,
         "venue": "IEEE ISI",
-        "citations": 10,
-        "eigen": 0.22919675880393992,
+        "citations": 11,
+        "eigen": 0.23276464268211905,
         "between": 0.0,
         "degree": 8,
-        "topicLinks": 12,
+        "topicLinks": 11,
         "venueLinks": 8,
-        "authorLinks": 65,
+        "authorLinks": 67,
         "authors": [
           "Benjamin M. Ampel",
           "Hsinchun Chen"
         ]
       },
       {
-        "index": 6,
+        "index": 5,
         "title": "Exploring the Evolution of Exploit-Sharing Hackers:  An Unsupervised Graph Embedding Approach",
         "year": 2021,
         "venue": "IEEE ISI",
         "citations": 6,
-        "eigen": 0.35486631030613586,
+        "eigen": 0.360202763538749,
         "between": 3.1666666666666665,
         "degree": 9,
-        "topicLinks": 27,
+        "topicLinks": 26,
         "venueLinks": 8,
-        "authorLinks": 92,
+        "authorLinks": 93,
         "authors": [
           "Kaeli Otto",
           "Benjamin M. Ampel",
@@ -137,17 +121,17 @@
         ]
       },
       {
-        "index": 7,
+        "index": 6,
         "title": "Identifying and Categorizing Malicious Content on Paste Sites: A Neural Topic Modeling Approach",
         "year": 2021,
         "venue": "IEEE ISI",
         "citations": 23,
-        "eigen": 0.28547403122367077,
+        "eigen": 0.289445767767024,
         "between": 3.9250000000000003,
         "degree": 9,
-        "topicLinks": 21,
+        "topicLinks": 20,
         "venueLinks": 8,
-        "authorLinks": 85,
+        "authorLinks": 86,
         "authors": [
           "Tala Vahedi",
           "Benjamin M. Ampel",
@@ -156,17 +140,17 @@
         ]
       },
       {
-        "index": 8,
+        "index": 7,
         "title": "Linking Common Vulnerabilities and Exposures to the MITRE ATT&CK Framework: A Self-Distillation Approach",
         "year": 2021,
         "venue": "AI4Cyber-KDD",
-        "citations": 101,
-        "eigen": 0.03665267395729851,
+        "citations": 103,
+        "eigen": 0.03668462196875237,
         "between": 0.0,
         "degree": 2,
-        "topicLinks": 23,
+        "topicLinks": 22,
         "venueLinks": 0,
-        "authorLinks": 92,
+        "authorLinks": 93,
         "authors": [
           "Benjamin M. Ampel",
           "Sagar Samtani",
@@ -175,17 +159,17 @@
         ]
       },
       {
-        "index": 9,
+        "index": 8,
         "title": "The Role of AI Agents for De-Escalating Commitment in Digital Innovation Projects",
         "year": 2021,
         "venue": "ICIS",
-        "citations": 3,
-        "eigen": 5.570128660059651e-18,
+        "citations": 5,
+        "eigen": 1.7875050741187625e-16,
         "between": 0.0,
         "degree": 2,
         "topicLinks": 0,
         "venueLinks": 2,
-        "authorLinks": 46,
+        "authorLinks": 47,
         "authors": [
           "Carolin Marx",
           "Benjamin M. Ampel",
@@ -193,17 +177,17 @@
         ]
       },
       {
-        "index": 10,
+        "index": 9,
         "title": "Benchmarking the Robustness of Phishing Email Detection Systems",
         "year": 2023,
         "venue": "AMCIS",
-        "citations": 9,
-        "eigen": 0.0027977200786888884,
-        "between": 37.75,
-        "degree": 4,
-        "topicLinks": 16,
+        "citations": 10,
+        "eigen": 0.0028319800440851596,
+        "between": 37.66666666666667,
+        "degree": 5,
+        "topicLinks": 18,
         "venueLinks": 1,
-        "authorLinks": 90,
+        "authorLinks": 91,
         "authors": [
           "Benjamin M. Ampel",
           "Yang Gao",
@@ -213,17 +197,17 @@
         ]
       },
       {
-        "index": 11,
+        "index": 10,
         "title": "Disrupting Ransomware Actors on the Bitcoin Blockchain: A Graph Embedding Approach",
         "year": 2023,
         "venue": "IEEE ISI",
-        "citations": 7,
-        "eigen": 0.3190132752795689,
+        "citations": 8,
+        "eigen": 0.3243968297124691,
         "between": 0.0,
         "degree": 8,
-        "topicLinks": 24,
+        "topicLinks": 23,
         "venueLinks": 8,
-        "authorLinks": 92,
+        "authorLinks": 93,
         "authors": [
           "Benjamin M. Ampel",
           "Kaeli Otto",
@@ -233,15 +217,15 @@
         ]
       },
       {
-        "index": 12,
+        "index": 11,
         "title": "Generating Adversarial Phishing Websites to Evade Machine Learning-based Anti-Phishing Detectors: A Reinforcement Learning Approach",
         "year": 2023,
         "venue": "WDS",
         "citations": 0,
-        "eigen": 0.06932144095302198,
-        "between": 129.6024057641705,
-        "degree": 10,
-        "topicLinks": 37,
+        "eigen": 0.06175082969243974,
+        "between": 156.71773088023085,
+        "degree": 9,
+        "topicLinks": 36,
         "venueLinks": 0,
         "authorLinks": 74,
         "authors": [
@@ -253,17 +237,17 @@
         ]
       },
       {
-        "index": 13,
+        "index": 12,
         "title": "Mapping Exploit Code on Paste Sites to the MITRE ATT&CK Framework: A Multi-label Transformer Approach",
         "year": 2023,
         "venue": "IEEE ISI",
-        "citations": 10,
-        "eigen": 0.3032128042325082,
-        "between": 105.03498445998446,
+        "citations": 13,
+        "eigen": 0.30621093067770133,
+        "between": 93.67474747474749,
         "degree": 14,
-        "topicLinks": 32,
+        "topicLinks": 31,
         "venueLinks": 8,
-        "authorLinks": 85,
+        "authorLinks": 86,
         "authors": [
           "Benjamin M. Ampel",
           "Tala Vahedi",
@@ -272,50 +256,50 @@
         ]
       },
       {
-        "index": 14,
+        "index": 13,
         "title": "The Effect of Consensus Algorithm on Ethereum Price and Volume",
         "year": 2023,
         "venue": "AMCIS",
         "citations": 5,
-        "eigen": 0.00018778497940034528,
+        "eigen": 0.00019113115958889587,
         "between": 0.0,
         "degree": 1,
         "topicLinks": 0,
         "venueLinks": 1,
-        "authorLinks": 44,
+        "authorLinks": 45,
         "authors": [
           "Benjamin M. Ampel"
         ]
       },
       {
-        "index": 15,
+        "index": 14,
         "title": "Why Following Friends Can Hurt You: A Replication Study",
         "year": 2023,
         "venue": "Transactions on Replication Research",
         "citations": 2,
-        "eigen": 5.916656660059744e-29,
+        "eigen": 1.7088381619906593e-26,
         "between": 0.0,
         "degree": 0,
         "topicLinks": 0,
         "venueLinks": 0,
-        "authorLinks": 52,
+        "authorLinks": 53,
         "authors": [
           "Benjamin M. Ampel",
           "Steven Ullman"
         ]
       },
       {
-        "index": 16,
+        "index": 15,
         "title": "Creating Proactive Cyber Threat Intelligence with Hacker Exploit Labels: A Deep Transfer Learning Approach",
         "year": 2024,
         "venue": "MIS Quarterly",
-        "citations": 49,
-        "eigen": 0.20509105638178668,
-        "between": 56.49978958949546,
-        "degree": 11,
-        "topicLinks": 47,
+        "citations": 53,
+        "eigen": 0.1954683825559264,
+        "between": 53.881782106782104,
+        "degree": 10,
+        "topicLinks": 44,
         "venueLinks": 1,
-        "authorLinks": 91,
+        "authorLinks": 92,
         "authors": [
           "Benjamin M. Ampel",
           "Sagar Samtani",
@@ -324,15 +308,15 @@
         ]
       },
       {
-        "index": 17,
+        "index": 16,
         "title": "Evading Anti-Phishing Models: A Field Note Documenting an Experience in the Machine Learning Security Evasion Competition 2022",
         "year": 2024,
         "venue": "Digital Threats: Research and Practice",
         "citations": 6,
-        "eigen": 0.008444327229383711,
-        "between": 0.0,
-        "degree": 2,
-        "topicLinks": 20,
+        "eigen": 0.007634387007546128,
+        "between": 37.0,
+        "degree": 3,
+        "topicLinks": 22,
         "venueLinks": 0,
         "authorLinks": 67,
         "authors": [
@@ -342,17 +326,17 @@
         ]
       },
       {
-        "index": 18,
+        "index": 17,
         "title": "Improving Threat Mitigation Through a Cybersecurity Risk Management Framework: A Computational Design Science Approach",
         "year": 2024,
         "venue": "Journal of Management Information Systems",
-        "citations": 82,
-        "eigen": 0.0913075623463434,
-        "between": 22.634315684315684,
-        "degree": 8,
-        "topicLinks": 33,
+        "citations": 86,
+        "eigen": 0.08435410096426045,
+        "between": 20.875234487734495,
+        "degree": 7,
+        "topicLinks": 31,
         "venueLinks": 1,
-        "authorLinks": 91,
+        "authorLinks": 92,
         "authors": [
           "Benjamin M. Ampel",
           "Sagar Samtani",
@@ -362,53 +346,33 @@
         ]
       },
       {
-        "index": 19,
-        "title": "The 4th Workshop on Artificial Intelligence-enabled Cybersecurity Analytics",
-        "year": 2024,
-        "venue": "ACM KDD",
-        "citations": 1,
-        "eigen": 5.916656660059744e-29,
-        "between": 0.0,
-        "degree": 0,
-        "topicLinks": 8,
-        "venueLinks": 0,
-        "authorLinks": 92,
-        "authors": [
-          "Steven Ullman",
-          "Benjamin M. Ampel",
-          "Sagar Samtani",
-          "Shanchieh Yang",
-          "Hsinchun Chen"
-        ]
-      },
-      {
-        "index": 20,
+        "index": 18,
         "title": "A Computational Design Framework for Targeted Disruption of Hacker Communities",
         "year": 2025,
         "venue": "Information Systems Frontiers",
-        "citations": 1,
-        "eigen": 0.02177992620857545,
+        "citations": 2,
+        "eigen": 0.02063653697209532,
         "between": 1.0833333333333333,
         "degree": 3,
         "topicLinks": 15,
         "venueLinks": 0,
-        "authorLinks": 44,
+        "authorLinks": 45,
         "authors": [
           "Benjamin M. Ampel"
         ]
       },
       {
-        "index": 21,
+        "index": 19,
         "title": "Email Phishing Prevention: An Explainable Nudging Approach",
         "year": 2025,
         "venue": "WISP",
         "citations": 0,
-        "eigen": 0.008497952530693763,
-        "between": 52.90662409485939,
-        "degree": 5,
+        "eigen": 0.008179264025502765,
+        "between": 69.53122294372294,
+        "degree": 7,
         "topicLinks": 24,
-        "venueLinks": 1,
-        "authorLinks": 66,
+        "venueLinks": 3,
+        "authorLinks": 68,
         "authors": [
           "Mason Wagner",
           "Benjamin M. Ampel",
@@ -417,15 +381,15 @@
         ]
       },
       {
-        "index": 22,
+        "index": 20,
         "title": "Examining the Robustness of Machine Learning-based Phishing Website Detection: Action-Masked Reinforcement Learning for Automated Red Teaming",
         "year": 2025,
         "venue": "IEEE SPW",
         "citations": 2,
-        "eigen": 0.014556536818739602,
-        "between": 25.124254830137176,
-        "degree": 5,
-        "topicLinks": 26,
+        "eigen": 0.013330247156694149,
+        "between": 40.27781385281386,
+        "degree": 6,
+        "topicLinks": 27,
         "venueLinks": 0,
         "authorLinks": 67,
         "authors": [
@@ -435,17 +399,17 @@
         ]
       },
       {
-        "index": 23,
+        "index": 21,
         "title": "Large Language Models for Conducting Advanced Text Analytics Information Systems Research",
         "year": 2025,
         "venue": "ACM Transactions on Management Information Systems",
-        "citations": 60,
-        "eigen": 0.005706531833846906,
-        "between": 15.738095238095237,
+        "citations": 63,
+        "eigen": 0.005707507135186115,
+        "between": 17.50952380952381,
         "degree": 3,
-        "topicLinks": 16,
+        "topicLinks": 15,
         "venueLinks": 0,
-        "authorLinks": 67,
+        "authorLinks": 69,
         "authors": [
           "Benjamin M. Ampel",
           "Chi-Heng Yang",
@@ -454,17 +418,17 @@
         ]
       },
       {
-        "index": 24,
+        "index": 22,
         "title": "Large Language Models for Infrastructure as Code Vulnerability Remediation",
         "year": 2025,
         "venue": "WISP",
         "citations": 2,
-        "eigen": 0.0011448548326266582,
-        "between": 12.162337662337661,
-        "degree": 2,
+        "eigen": 0.0014075086574432871,
+        "between": 19.826190476190476,
+        "degree": 4,
         "topicLinks": 7,
-        "venueLinks": 1,
-        "authorLinks": 65,
+        "venueLinks": 3,
+        "authorLinks": 67,
         "authors": [
           "Raul Reyes",
           "Benjamin M. Ampel",
@@ -472,49 +436,49 @@
         ]
       },
       {
-        "index": 25,
+        "index": 23,
         "title": "Multi-Agent Systems for Information Systems Research: A Framework for Collaborative AI-Augmented Inquiry",
         "year": 2025,
         "venue": "SIG Services",
         "citations": 2,
-        "eigen": 0.03694317408101281,
-        "between": 36.051406926406926,
+        "eigen": 0.0367971828095409,
+        "between": 30.42979797979798,
         "degree": 5,
         "topicLinks": 22,
         "venueLinks": 0,
-        "authorLinks": 52,
+        "authorLinks": 53,
         "authors": [
           "Benjamin M. Ampel",
           "Steven Ullman"
         ]
       },
       {
-        "index": 26,
+        "index": 24,
         "title": "Multi-Agent Systems for Information Systems Research: Provocations for AI-Augmented Scholarship",
         "year": 2025,
         "venue": "ICIS TREO",
         "citations": 0,
-        "eigen": 0.018596477123308863,
-        "between": 7.071969696969698,
+        "eigen": 0.01818492038751879,
+        "between": 6.386111111111112,
         "degree": 3,
         "topicLinks": 17,
         "venueLinks": 0,
-        "authorLinks": 52,
+        "authorLinks": 53,
         "authors": [
           "Benjamin M. Ampel",
           "Steven Ullman"
         ]
       },
       {
-        "index": 27,
+        "index": 25,
         "title": "A Domain-Adaptive Soft Prompting Framework for Multi-Type Bias Detection in News",
         "year": 2026,
         "venue": "HICSS",
         "citations": 1,
-        "eigen": 0.025194667355183543,
-        "between": 52.394444444444446,
+        "eigen": 0.02546252246777876,
+        "between": 51.10497835497836,
         "degree": 5,
-        "topicLinks": 17,
+        "topicLinks": 18,
         "venueLinks": 2,
         "authorLinks": 65,
         "authors": [
@@ -524,32 +488,32 @@
         ]
       },
       {
-        "index": 28,
+        "index": 26,
         "title": "A Four-Signal Learned Fusion for Near-Real-Time Phishing URL Detection",
         "year": 2026,
         "venue": "IEEE CARS",
         "citations": 0,
-        "eigen": 0.011163122547416011,
-        "between": 18.823522229404585,
-        "degree": 6,
-        "topicLinks": 11,
+        "eigen": 0.010349053223265929,
+        "between": 33.11455627705627,
+        "degree": 7,
+        "topicLinks": 14,
         "venueLinks": 4,
-        "authorLinks": 44,
+        "authorLinks": 45,
         "authors": [
           "Abena M. Darko",
           "Benjamin M. Ampel"
         ]
       },
       {
-        "index": 29,
+        "index": 27,
         "title": "A Multi-Dimensional Evaluation of Explainability in Media Bias Detection",
         "year": 2026,
         "venue": "BlackboxNLP",
         "citations": 0,
-        "eigen": 0.0016909128224299325,
-        "between": 0.0,
-        "degree": 1,
-        "topicLinks": 10,
+        "eigen": 0.001937483662418356,
+        "between": 23.517857142857142,
+        "degree": 2,
+        "topicLinks": 12,
         "venueLinks": 0,
         "authorLinks": 65,
         "authors": [
@@ -560,17 +524,17 @@
         ]
       },
       {
-        "index": 30,
+        "index": 28,
         "title": "Adaptive Phishing URL Classification: A Generative Adversarial Approach",
         "year": 2026,
         "venue": "IEEE CARS",
         "citations": 0,
-        "eigen": 0.025753297198335863,
-        "between": 26.69447937683232,
+        "eigen": 0.02339568846274724,
+        "between": 26.99054834054835,
         "degree": 8,
         "topicLinks": 27,
         "venueLinks": 4,
-        "authorLinks": 68,
+        "authorLinks": 70,
         "authors": [
           "Noah Abdellatif",
           "Mason Wagner",
@@ -581,17 +545,17 @@
         ]
       },
       {
-        "index": 31,
+        "index": 29,
         "title": "Authority Bias in Conversational Search Engines for Academic Paper Recommendation",
         "year": 2026,
         "venue": "EMNLP",
-        "citations": 1,
-        "eigen": 5.916656660059744e-29,
+        "citations": 2,
+        "eigen": 1.7088381619906593e-26,
         "between": 0.0,
         "degree": 0,
         "topicLinks": 0,
         "venueLinks": 0,
-        "authorLinks": 46,
+        "authorLinks": 47,
         "authors": [
           "Uthman Jinadu",
           "Parsa Ghazvinian",
@@ -602,17 +566,17 @@
         ]
       },
       {
-        "index": 32,
+        "index": 30,
         "title": "Automated Cross-Repository Vulnerability Variant Retrieval Using Patch-Weighted Contrastive Learning",
         "year": 2026,
         "venue": "IEEE CARS",
         "citations": 0,
-        "eigen": 0.015556140437786954,
-        "between": 2.0095238095238095,
+        "eigen": 0.013868536961766608,
+        "between": 2.533333333333333,
         "degree": 5,
         "topicLinks": 13,
         "venueLinks": 4,
-        "authorLinks": 73,
+        "authorLinks": 75,
         "authors": [
           "Joseph Chen",
           "Benjamin M. Ampel",
@@ -622,17 +586,17 @@
         ]
       },
       {
-        "index": 33,
+        "index": 31,
         "title": "Automatic Extraction of Protected Health Information from Multilingual Hacker Communities",
         "year": 2026,
         "venue": "HICSS",
         "citations": 1,
-        "eigen": 0.029860025140055608,
-        "between": 24.081746031746032,
+        "eigen": 0.028753446142640613,
+        "between": 18.174242424242426,
         "degree": 4,
         "topicLinks": 13,
         "venueLinks": 2,
-        "authorLinks": 67,
+        "authorLinks": 69,
         "authors": [
           "Cade Dacosta",
           "Benjamin M. Ampel",
@@ -641,17 +605,17 @@
         ]
       },
       {
-        "index": 34,
+        "index": 32,
         "title": "Automatically Detecting Voice Phishing: A Large Audio Model Approach",
         "year": 2026,
         "venue": "MIS Quarterly",
-        "citations": 9,
-        "eigen": 0.027598336646848257,
-        "between": 5.07791456909104,
+        "citations": 11,
+        "eigen": 0.026082006398950468,
+        "between": 6.389087301587302,
         "degree": 4,
         "topicLinks": 25,
         "venueLinks": 1,
-        "authorLinks": 84,
+        "authorLinks": 85,
         "authors": [
           "Benjamin M. Ampel",
           "Sagar Samtani",
@@ -659,15 +623,15 @@
         ]
       },
       {
-        "index": 35,
+        "index": 33,
         "title": "Cyber Threat Classification Under Non-Stationary Environments: An Adapt In-Context Learning (Adapt-ICL) Approach",
         "year": 2026,
         "venue": "INFORMS WDS",
         "citations": 0,
-        "eigen": 0.11655094415742195,
-        "between": 26.64020277108512,
-        "degree": 9,
-        "topicLinks": 35,
+        "eigen": 0.10706822225063298,
+        "between": 29.441666666666674,
+        "degree": 8,
+        "topicLinks": 33,
         "venueLinks": 0,
         "authorLinks": 69,
         "authors": [
@@ -678,15 +642,15 @@
         ]
       },
       {
-        "index": 36,
+        "index": 34,
         "title": "HackerSignal: A Multi-Source, CVE-Linked Corpus and Prospective Benchmark for Cyber Threat Intelligence",
         "year": 2026,
         "venue": "NeurIPS ED Track",
         "citations": 0,
-        "eigen": 0.0698878185264008,
+        "eigen": 0.06729015863205447,
         "between": 0.0,
         "degree": 4,
-        "topicLinks": 18,
+        "topicLinks": 17,
         "venueLinks": 0,
         "authorLinks": 63,
         "authors": [
@@ -695,17 +659,17 @@
         ]
       },
       {
-        "index": 37,
-        "title": "Identifying Protected Health Information in Hacker Communities: A Multi-Task Relation Learning Approach",
+        "index": 35,
+        "title": "Identifying Protected Health Information in Online Hacker Communities: A Multi-Task Relation Learning Approach",
         "year": 2026,
         "venue": "Journal of Management Information Systems",
         "citations": 0,
-        "eigen": 0.1576968615856658,
-        "between": 137.98284934020228,
-        "degree": 13,
-        "topicLinks": 46,
+        "eigen": 0.15054674322559028,
+        "between": 129.9770923520923,
+        "degree": 12,
+        "topicLinks": 44,
         "venueLinks": 1,
-        "authorLinks": 67,
+        "authorLinks": 69,
         "authors": [
           "Cade Dacosta",
           "Benjamin M. Ampel",
@@ -714,17 +678,35 @@
         ]
       },
       {
-        "index": 38,
+        "index": 36,
+        "title": "Multimodal Phishing Detection on Social Media: Evaluating Text-Image Fusion",
+        "year": 2026,
+        "venue": "WISP",
+        "citations": 0,
+        "eigen": 0.0032504381866570497,
+        "between": 50.6426406926407,
+        "degree": 7,
+        "topicLinks": 15,
+        "venueLinks": 3,
+        "authorLinks": 67,
+        "authors": [
+          "Kayla Redwing",
+          "Benjamin M. Ampel",
+          "Hsinchun Chen"
+        ]
+      },
+      {
+        "index": 37,
         "title": "Pathways to AI-Ready Entry-Level Talent for Industry Domains: Modular, Adaptive Design Principles for Business-School Curriculum",
         "year": 2026,
         "venue": "ICIS",
         "citations": 0,
-        "eigen": 5.570128660059651e-18,
+        "eigen": 1.7875050741187625e-16,
         "between": 0.0,
         "degree": 2,
         "topicLinks": 4,
         "venueLinks": 2,
-        "authorLinks": 45,
+        "authorLinks": 46,
         "authors": [
           "Arun Rai",
           "Balasubramaniam Ramesh",
@@ -737,17 +719,17 @@
         ]
       },
       {
-        "index": 39,
+        "index": 38,
         "title": "Performance Transfer and Behavioral Reliance in AI-Assisted Cybersecurity Training",
         "year": 2026,
         "venue": "IEEE CARS",
         "citations": 0,
-        "eigen": 0.00926171538875607,
+        "eigen": 0.008279583175665519,
         "between": 0.0,
         "degree": 4,
-        "topicLinks": 7,
+        "topicLinks": 6,
         "venueLinks": 4,
-        "authorLinks": 45,
+        "authorLinks": 46,
         "authors": [
           "Kameron Clark",
           "Benjamin M. Ampel",
@@ -755,50 +737,85 @@
         ]
       },
       {
-        "index": 40,
+        "index": 39,
         "title": "Prosody Training for Lowering Vishing Susceptibility",
         "year": 2026,
         "venue": "ICIS",
         "citations": 0,
-        "eigen": 5.570128660059651e-18,
+        "eigen": 1.7875050741187625e-16,
         "between": 0.0,
         "degree": 2,
         "topicLinks": 1,
         "venueLinks": 2,
-        "authorLinks": 45,
+        "authorLinks": 46,
         "authors": [
           "Benjamin M. Ampel",
           "Joseph Buckman"
         ]
       },
       {
-        "index": 41,
+        "index": 40,
         "title": "Seeing Is Not Believing: A Deepfake Video Call Scam at Pan-Asia Trading",
         "year": 2026,
         "venue": "Journal of Information Systems Education",
         "citations": 0,
-        "eigen": 5.916656660059744e-29,
+        "eigen": 1.7088381619906593e-26,
         "between": 0.0,
         "degree": 0,
         "topicLinks": 0,
         "venueLinks": 0,
-        "authorLinks": 44,
+        "authorLinks": 45,
         "authors": [
           "Benjamin M. Ampel"
         ]
       },
       {
+        "index": 41,
+        "title": "Semantic Conformance Scoring for Electric Vehicle Charging Station Cybersecurity Review Prioritization Using NIST IR 8473",
+        "year": 2026,
+        "venue": "WISP",
+        "citations": 0,
+        "eigen": 0.0008663297014096171,
+        "between": 0.0,
+        "degree": 3,
+        "topicLinks": 3,
+        "venueLinks": 3,
+        "authorLinks": 75,
+        "authors": [
+          "Jizell Quijada",
+          "Benjamin M. Ampel",
+          "Steven Ullman",
+          "Hsinchun Chen"
+        ]
+      },
+      {
         "index": 42,
+        "title": "The Cybercriminal Security Paradox: A Field Note on the Gap Between Architecture and Hygiene in BreachForums",
+        "year": 2026,
+        "venue": "DTRAP",
+        "citations": 0,
+        "eigen": 0.0005151837641006987,
+        "between": 0.0,
+        "degree": 1,
+        "topicLinks": 2,
+        "venueLinks": 0,
+        "authorLinks": 45,
+        "authors": [
+          "Benjamin M. Ampel"
+        ]
+      },
+      {
+        "index": 43,
         "title": "Understanding the Role of Prompt Template in Knowledge Distillation for Safety Alignment",
         "year": 2026,
         "venue": "EMNLP Findings",
         "citations": 0,
-        "eigen": 5.916656660059744e-29,
+        "eigen": 1.7088381619906593e-26,
         "between": 0.0,
         "degree": 0,
         "topicLinks": 1,
         "venueLinks": 0,
-        "authorLinks": 46,
+        "authorLinks": 47,
         "authors": [
           "Anjila Budathoki",
           "Manish Dhakal",
@@ -807,33 +824,33 @@
         ]
       },
       {
-        "index": 43,
+        "index": 44,
         "title": "Vendor-Conditioned Contrastive Learning for Predicting Organizational Cyber Threat Targets",
         "year": 2026,
         "venue": "IEEE CARS",
         "citations": 3,
-        "eigen": 0.08552257182123195,
-        "between": 75.2514629161688,
-        "degree": 9,
-        "topicLinks": 21,
+        "eigen": 0.0750841974220797,
+        "between": 67.31114718614718,
+        "degree": 8,
+        "topicLinks": 18,
         "venueLinks": 4,
-        "authorLinks": 44,
+        "authorLinks": 45,
         "authors": [
           "Benjamin M. Ampel"
         ]
       },
       {
-        "index": 44,
+        "index": 45,
         "title": "Prediction Markets Are Efficient at Rest and Dislocated in Motion",
         "year": 2027,
         "venue": "HICSS",
         "citations": 0,
-        "eigen": 0.003694968243758578,
+        "eigen": 0.0036583184257867117,
         "between": 0.0,
         "degree": 2,
         "topicLinks": 0,
         "venueLinks": 2,
-        "authorLinks": 45,
+        "authorLinks": 46,
         "authors": [
           "Benjamin M. Ampel",
           "Joseph Buckman"
@@ -841,20 +858,20 @@
       }
     ],
     "metrics": {
-      "density": 0.1212,
-      "avgPath": 2.524,
-      "clustering": 0.5482
+      "density": 0.1188,
+      "avgPath": 2.5762,
+      "clustering": 0.5473
     },
     "thresholds": {
-      "topic": 27,
+      "topic": 25,
       "venue": 4,
-      "author": 85,
-      "citation": 9
+      "author": 75,
+      "citation": 10
     },
     "maxLinks": {
-      "topic": 47,
+      "topic": 44,
       "venue": 8,
-      "author": 103
+      "author": 104
     }
   },
   "collaboration": {
@@ -864,11 +881,11 @@
         "nodes": [
           {
             "id": "Benjamin M. Ampel",
-            "count": 45
+            "count": 46
           },
           {
             "id": "Hsinchun Chen",
-            "count": 22
+            "count": 23
           },
           {
             "id": "Mark Patton",
@@ -884,7 +901,7 @@
           },
           {
             "id": "Sagar Samtani",
-            "count": 20
+            "count": 19
           },
           {
             "id": "Steven Ullman",
@@ -916,10 +933,6 @@
           },
           {
             "id": "Jay F. Nunamaker Jr.",
-            "count": 1
-          },
-          {
-            "id": "Shanchieh Yang",
             "count": 1
           },
           {
@@ -987,6 +1000,10 @@
             "count": 2
           },
           {
+            "id": "Kayla Redwing",
+            "count": 1
+          },
+          {
             "id": "Amrita George",
             "count": 1
           },
@@ -1023,6 +1040,10 @@
             "count": 2
           },
           {
+            "id": "Jizell Quijada",
+            "count": 1
+          },
+          {
             "id": "Manish Dhakal",
             "count": 1
           }
@@ -1031,7 +1052,7 @@
           {
             "source": "Benjamin M. Ampel",
             "target": "Hsinchun Chen",
-            "count": 22
+            "count": 23
           },
           {
             "source": "Benjamin M. Ampel",
@@ -1081,7 +1102,7 @@
           {
             "source": "Benjamin M. Ampel",
             "target": "Sagar Samtani",
-            "count": 20
+            "count": 19
           },
           {
             "source": "Benjamin M. Ampel",
@@ -1111,7 +1132,7 @@
           {
             "source": "Hsinchun Chen",
             "target": "Sagar Samtani",
-            "count": 13
+            "count": 12
           },
           {
             "source": "Hsinchun Chen",
@@ -1131,7 +1152,7 @@
           {
             "source": "Sagar Samtani",
             "target": "Steven Ullman",
-            "count": 5
+            "count": 4
           },
           {
             "source": "Benjamin M. Ampel",
@@ -1256,26 +1277,6 @@
           {
             "source": "Jay F. Nunamaker Jr.",
             "target": "Sagar Samtani",
-            "count": 1
-          },
-          {
-            "source": "Benjamin M. Ampel",
-            "target": "Shanchieh Yang",
-            "count": 1
-          },
-          {
-            "source": "Hsinchun Chen",
-            "target": "Shanchieh Yang",
-            "count": 1
-          },
-          {
-            "source": "Sagar Samtani",
-            "target": "Shanchieh Yang",
-            "count": 1
-          },
-          {
-            "source": "Shanchieh Yang",
-            "target": "Steven Ullman",
             "count": 1
           },
           {
@@ -1529,6 +1530,16 @@
             "count": 1
           },
           {
+            "source": "Benjamin M. Ampel",
+            "target": "Kayla Redwing",
+            "count": 1
+          },
+          {
+            "source": "Hsinchun Chen",
+            "target": "Kayla Redwing",
+            "count": 1
+          },
+          {
             "source": "Amrita George",
             "target": "Arun Rai",
             "count": 1
@@ -1684,6 +1695,21 @@
             "count": 2
           },
           {
+            "source": "Benjamin M. Ampel",
+            "target": "Jizell Quijada",
+            "count": 1
+          },
+          {
+            "source": "Hsinchun Chen",
+            "target": "Jizell Quijada",
+            "count": 1
+          },
+          {
+            "source": "Jizell Quijada",
+            "target": "Steven Ullman",
+            "count": 1
+          },
+          {
             "source": "Anjila Budathoki",
             "target": "Manish Dhakal",
             "count": 1
@@ -1701,7 +1727,7 @@
         ],
         "authorMeta": {
           "Benjamin M. Ampel": {
-            "count": 45,
+            "count": 46,
             "years": [
               2019,
               2020,
@@ -1714,7 +1740,6 @@
             ],
             "venues": {
               "IEEE ISI": 9,
-              "arXiv preprint arXiv:2012.14425": 1,
               "AI4Cyber-KDD": 1,
               "ICIS": 3,
               "AMCIS": 2,
@@ -1723,9 +1748,8 @@
               "MIS Quarterly": 2,
               "Digital Threats: Research and Practice": 1,
               "Journal of Management Information Systems": 2,
-              "ACM KDD": 1,
               "Information Systems Frontiers": 1,
-              "WISP": 2,
+              "WISP": 4,
               "IEEE SPW": 1,
               "ACM Transactions on Management Information Systems": 1,
               "SIG Services": 1,
@@ -1737,14 +1761,15 @@
               "INFORMS WDS": 1,
               "NeurIPS ED Track": 1,
               "Journal of Information Systems Education": 1,
+              "DTRAP": 1,
               "EMNLP Findings": 1
             },
             "coauthors": {
-              "Hsinchun Chen": 22,
+              "Hsinchun Chen": 23,
               "Mark Patton": 3,
               "Ben Lazarine": 3,
               "Hongyi Zhu": 8,
-              "Sagar Samtani": 20,
+              "Sagar Samtani": 19,
               "Steven Ullman": 9,
               "Kaeli Otto": 2,
               "Tala Vahedi": 2,
@@ -1753,7 +1778,6 @@
               "Yang Gao": 5,
               "Yidong Chai": 1,
               "Jay F. Nunamaker Jr.": 1,
-              "Shanchieh Yang": 1,
               "Mason Wagner": 2,
               "Matthew Hashim": 3,
               "Chi-Heng Yang": 1,
@@ -1770,6 +1794,7 @@
               "Yi Ding": 2,
               "Joseph Chen": 1,
               "Cade Dacosta": 2,
+              "Kayla Redwing": 1,
               "Amrita George": 1,
               "Arun Rai": 1,
               "Balasubramaniam Ramesh": 2,
@@ -1779,11 +1804,12 @@
               "Xinyu Fu": 1,
               "Kameron Clark": 1,
               "Joseph Buckman": 2,
+              "Jizell Quijada": 1,
               "Manish Dhakal": 1
             }
           },
           "Hsinchun Chen": {
-            "count": 22,
+            "count": 23,
             "years": [
               2019,
               2020,
@@ -1799,25 +1825,23 @@
               "AMCIS": 1,
               "MIS Quarterly": 2,
               "Journal of Management Information Systems": 2,
-              "ACM KDD": 1,
-              "WISP": 2,
+              "WISP": 4,
               "ACM Transactions on Management Information Systems": 1,
               "IEEE CARS": 2,
               "HICSS": 1
             },
             "coauthors": {
-              "Benjamin M. Ampel": 22,
+              "Benjamin M. Ampel": 23,
               "Mark Patton": 3,
               "Ben Lazarine": 2,
               "Hongyi Zhu": 7,
-              "Sagar Samtani": 13,
+              "Sagar Samtani": 12,
               "Steven Ullman": 6,
               "Kaeli Otto": 2,
               "Tala Vahedi": 2,
               "James Hu": 3,
               "Yang Gao": 1,
               "Jay F. Nunamaker Jr.": 1,
-              "Shanchieh Yang": 1,
               "Mason Wagner": 2,
               "Matthew Hashim": 3,
               "Chi-Heng Yang": 1,
@@ -1825,7 +1849,9 @@
               "Noah Abdellatif": 1,
               "Zara Ahmad-Post": 1,
               "Joseph Chen": 1,
-              "Cade Dacosta": 2
+              "Cade Dacosta": 2,
+              "Kayla Redwing": 1,
+              "Jizell Quijada": 1
             }
           },
           "Mark Patton": {
@@ -1894,7 +1920,7 @@
             }
           },
           "Sagar Samtani": {
-            "count": 20,
+            "count": 19,
             "years": [
               2020,
               2021,
@@ -1911,7 +1937,6 @@
               "MIS Quarterly": 2,
               "Digital Threats: Research and Practice": 1,
               "Journal of Management Information Systems": 1,
-              "ACM KDD": 1,
               "IEEE SPW": 1,
               "HICSS": 1,
               "BlackboxNLP": 1,
@@ -1920,18 +1945,17 @@
             },
             "coauthors": {
               "Ben Lazarine": 2,
-              "Benjamin M. Ampel": 20,
+              "Benjamin M. Ampel": 19,
               "Hongyi Zhu": 8,
-              "Hsinchun Chen": 13,
+              "Hsinchun Chen": 12,
               "Mark Patton": 2,
-              "Steven Ullman": 5,
+              "Steven Ullman": 4,
               "Kaeli Otto": 2,
               "Tala Vahedi": 2,
               "James Hu": 1,
               "Yang Gao": 5,
               "Yidong Chai": 1,
               "Jay F. Nunamaker Jr.": 1,
-              "Shanchieh Yang": 1,
               "Chengjun Zhang": 3,
               "Ting Chen": 1
             }
@@ -1942,7 +1966,6 @@
               2020,
               2021,
               2023,
-              2024,
               2025,
               2026
             ],
@@ -1950,10 +1973,10 @@
               "IEEE ISI": 3,
               "AI4Cyber-KDD": 1,
               "Transactions on Replication Research": 1,
-              "ACM KDD": 1,
               "SIG Services": 1,
               "ICIS TREO": 1,
-              "IEEE CARS": 1
+              "IEEE CARS": 1,
+              "WISP": 1
             },
             "coauthors": {
               "Ben Lazarine": 2,
@@ -1961,10 +1984,10 @@
               "Hongyi Zhu": 3,
               "Hsinchun Chen": 6,
               "Mark Patton": 2,
-              "Sagar Samtani": 5,
-              "Shanchieh Yang": 1,
+              "Sagar Samtani": 4,
               "Joseph Chen": 1,
-              "Raul Reyes": 1
+              "Raul Reyes": 1,
+              "Jizell Quijada": 1
             }
           },
           "Kaeli Otto": {
@@ -2089,21 +2112,6 @@
               "Sagar Samtani": 1
             }
           },
-          "Shanchieh Yang": {
-            "count": 1,
-            "years": [
-              2024
-            ],
-            "venues": {
-              "ACM KDD": 1
-            },
-            "coauthors": {
-              "Benjamin M. Ampel": 1,
-              "Hsinchun Chen": 1,
-              "Sagar Samtani": 1,
-              "Steven Ullman": 1
-            }
-          },
           "Mason Wagner": {
             "count": 2,
             "years": [
@@ -2361,6 +2369,19 @@
               "Matthew Hashim": 2
             }
           },
+          "Kayla Redwing": {
+            "count": 1,
+            "years": [
+              2026
+            ],
+            "venues": {
+              "WISP": 1
+            },
+            "coauthors": {
+              "Benjamin M. Ampel": 1,
+              "Hsinchun Chen": 1
+            }
+          },
           "Amrita George": {
             "count": 1,
             "years": [
@@ -2516,6 +2537,20 @@
               "Benjamin M. Ampel": 2
             }
           },
+          "Jizell Quijada": {
+            "count": 1,
+            "years": [
+              2026
+            ],
+            "venues": {
+              "WISP": 1
+            },
+            "coauthors": {
+              "Benjamin M. Ampel": 1,
+              "Hsinchun Chen": 1,
+              "Steven Ullman": 1
+            }
+          },
           "Manish Dhakal": {
             "count": 1,
             "years": [
@@ -2531,17 +2566,17 @@
             }
           }
         },
-        "maxCount": 22
+        "maxCount": 23
       },
       "5": {
         "nodes": [
           {
             "id": "Benjamin M. Ampel",
-            "count": 35
+            "count": 37
           },
           {
             "id": "Hsinchun Chen",
-            "count": 14
+            "count": 15
           },
           {
             "id": "James Hu",
@@ -2549,7 +2584,7 @@
           },
           {
             "id": "Sagar Samtani",
-            "count": 14
+            "count": 13
           },
           {
             "id": "Yang Gao",
@@ -2577,10 +2612,6 @@
           },
           {
             "id": "Jay F. Nunamaker Jr.",
-            "count": 1
-          },
-          {
-            "id": "Shanchieh Yang",
             "count": 1
           },
           {
@@ -2648,6 +2679,10 @@
             "count": 2
           },
           {
+            "id": "Kayla Redwing",
+            "count": 1
+          },
+          {
             "id": "Amrita George",
             "count": 1
           },
@@ -2684,6 +2719,10 @@
             "count": 2
           },
           {
+            "id": "Jizell Quijada",
+            "count": 1
+          },
+          {
             "id": "Manish Dhakal",
             "count": 1
           }
@@ -2692,7 +2731,7 @@
           {
             "source": "Benjamin M. Ampel",
             "target": "Hsinchun Chen",
-            "count": 14
+            "count": 15
           },
           {
             "source": "Benjamin M. Ampel",
@@ -2702,7 +2741,7 @@
           {
             "source": "Benjamin M. Ampel",
             "target": "Sagar Samtani",
-            "count": 14
+            "count": 13
           },
           {
             "source": "Benjamin M. Ampel",
@@ -2717,7 +2756,7 @@
           {
             "source": "Hsinchun Chen",
             "target": "Sagar Samtani",
-            "count": 7
+            "count": 6
           },
           {
             "source": "Hsinchun Chen",
@@ -2841,36 +2880,6 @@
           },
           {
             "source": "Benjamin M. Ampel",
-            "target": "Shanchieh Yang",
-            "count": 1
-          },
-          {
-            "source": "Hsinchun Chen",
-            "target": "Shanchieh Yang",
-            "count": 1
-          },
-          {
-            "source": "Hsinchun Chen",
-            "target": "Steven Ullman",
-            "count": 2
-          },
-          {
-            "source": "Sagar Samtani",
-            "target": "Shanchieh Yang",
-            "count": 1
-          },
-          {
-            "source": "Sagar Samtani",
-            "target": "Steven Ullman",
-            "count": 1
-          },
-          {
-            "source": "Shanchieh Yang",
-            "target": "Steven Ullman",
-            "count": 1
-          },
-          {
-            "source": "Benjamin M. Ampel",
             "target": "Mason Wagner",
             "count": 2
           },
@@ -3085,6 +3094,11 @@
             "count": 1
           },
           {
+            "source": "Hsinchun Chen",
+            "target": "Steven Ullman",
+            "count": 2
+          },
+          {
             "source": "Joseph Chen",
             "target": "Raul Reyes",
             "count": 1
@@ -3117,6 +3131,16 @@
           {
             "source": "Chengjun Zhang",
             "target": "Yang Gao",
+            "count": 1
+          },
+          {
+            "source": "Benjamin M. Ampel",
+            "target": "Kayla Redwing",
+            "count": 1
+          },
+          {
+            "source": "Hsinchun Chen",
+            "target": "Kayla Redwing",
             "count": 1
           },
           {
@@ -3275,6 +3299,21 @@
             "count": 2
           },
           {
+            "source": "Benjamin M. Ampel",
+            "target": "Jizell Quijada",
+            "count": 1
+          },
+          {
+            "source": "Hsinchun Chen",
+            "target": "Jizell Quijada",
+            "count": 1
+          },
+          {
+            "source": "Jizell Quijada",
+            "target": "Steven Ullman",
+            "count": 1
+          },
+          {
             "source": "Anjila Budathoki",
             "target": "Manish Dhakal",
             "count": 1
@@ -3292,7 +3331,7 @@
         ],
         "authorMeta": {
           "Benjamin M. Ampel": {
-            "count": 35,
+            "count": 37,
             "years": [
               2023,
               2024,
@@ -3308,9 +3347,8 @@
               "MIS Quarterly": 2,
               "Digital Threats: Research and Practice": 1,
               "Journal of Management Information Systems": 2,
-              "ACM KDD": 1,
               "Information Systems Frontiers": 1,
-              "WISP": 2,
+              "WISP": 4,
               "IEEE SPW": 1,
               "ACM Transactions on Management Information Systems": 1,
               "SIG Services": 1,
@@ -3323,12 +3361,13 @@
               "NeurIPS ED Track": 1,
               "ICIS": 2,
               "Journal of Information Systems Education": 1,
+              "DTRAP": 1,
               "EMNLP Findings": 1
             },
             "coauthors": {
-              "Hsinchun Chen": 14,
+              "Hsinchun Chen": 15,
               "James Hu": 3,
-              "Sagar Samtani": 14,
+              "Sagar Samtani": 13,
               "Yang Gao": 5,
               "Hongyi Zhu": 4,
               "Kaeli Otto": 1,
@@ -3336,7 +3375,6 @@
               "Tala Vahedi": 1,
               "Steven Ullman": 5,
               "Jay F. Nunamaker Jr.": 1,
-              "Shanchieh Yang": 1,
               "Mason Wagner": 2,
               "Matthew Hashim": 3,
               "Chi-Heng Yang": 1,
@@ -3353,6 +3391,7 @@
               "Yi Ding": 2,
               "Joseph Chen": 1,
               "Cade Dacosta": 2,
+              "Kayla Redwing": 1,
               "Amrita George": 1,
               "Arun Rai": 1,
               "Balasubramaniam Ramesh": 2,
@@ -3362,11 +3401,12 @@
               "Xinyu Fu": 1,
               "Kameron Clark": 1,
               "Joseph Buckman": 2,
+              "Jizell Quijada": 1,
               "Manish Dhakal": 1
             }
           },
           "Hsinchun Chen": {
-            "count": 14,
+            "count": 15,
             "years": [
               2023,
               2024,
@@ -3378,23 +3418,20 @@
               "IEEE ISI": 2,
               "MIS Quarterly": 2,
               "Journal of Management Information Systems": 2,
-              "ACM KDD": 1,
-              "WISP": 2,
+              "WISP": 4,
               "ACM Transactions on Management Information Systems": 1,
               "IEEE CARS": 2,
               "HICSS": 1
             },
             "coauthors": {
-              "Benjamin M. Ampel": 14,
+              "Benjamin M. Ampel": 15,
               "James Hu": 3,
-              "Sagar Samtani": 7,
+              "Sagar Samtani": 6,
               "Yang Gao": 1,
               "Hongyi Zhu": 3,
               "Kaeli Otto": 1,
               "Tala Vahedi": 1,
               "Jay F. Nunamaker Jr.": 1,
-              "Shanchieh Yang": 1,
-              "Steven Ullman": 2,
               "Mason Wagner": 2,
               "Matthew Hashim": 3,
               "Chi-Heng Yang": 1,
@@ -3402,7 +3439,10 @@
               "Noah Abdellatif": 1,
               "Zara Ahmad-Post": 1,
               "Joseph Chen": 1,
-              "Cade Dacosta": 2
+              "Steven Ullman": 2,
+              "Cade Dacosta": 2,
+              "Kayla Redwing": 1,
+              "Jizell Quijada": 1
             }
           },
           "James Hu": {
@@ -3429,7 +3469,7 @@
             }
           },
           "Sagar Samtani": {
-            "count": 14,
+            "count": 13,
             "years": [
               2023,
               2024,
@@ -3443,7 +3483,6 @@
               "MIS Quarterly": 2,
               "Digital Threats: Research and Practice": 1,
               "Journal of Management Information Systems": 1,
-              "ACM KDD": 1,
               "IEEE SPW": 1,
               "HICSS": 1,
               "BlackboxNLP": 1,
@@ -3451,8 +3490,8 @@
               "NeurIPS ED Track": 1
             },
             "coauthors": {
-              "Benjamin M. Ampel": 14,
-              "Hsinchun Chen": 7,
+              "Benjamin M. Ampel": 13,
+              "Hsinchun Chen": 6,
               "James Hu": 1,
               "Yang Gao": 5,
               "Hongyi Zhu": 4,
@@ -3460,8 +3499,6 @@
               "Yidong Chai": 1,
               "Tala Vahedi": 1,
               "Jay F. Nunamaker Jr.": 1,
-              "Shanchieh Yang": 1,
-              "Steven Ullman": 1,
               "Chengjun Zhang": 3,
               "Ting Chen": 1
             }
@@ -3561,24 +3598,22 @@
             "count": 5,
             "years": [
               2023,
-              2024,
               2025,
               2026
             ],
             "venues": {
               "Transactions on Replication Research": 1,
-              "ACM KDD": 1,
               "SIG Services": 1,
               "ICIS TREO": 1,
-              "IEEE CARS": 1
+              "IEEE CARS": 1,
+              "WISP": 1
             },
             "coauthors": {
               "Benjamin M. Ampel": 5,
               "Hsinchun Chen": 2,
-              "Sagar Samtani": 1,
-              "Shanchieh Yang": 1,
               "Joseph Chen": 1,
-              "Raul Reyes": 1
+              "Raul Reyes": 1,
+              "Jizell Quijada": 1
             }
           },
           "Jay F. Nunamaker Jr.": {
@@ -3594,21 +3629,6 @@
               "Hongyi Zhu": 1,
               "Hsinchun Chen": 1,
               "Sagar Samtani": 1
-            }
-          },
-          "Shanchieh Yang": {
-            "count": 1,
-            "years": [
-              2024
-            ],
-            "venues": {
-              "ACM KDD": 1
-            },
-            "coauthors": {
-              "Benjamin M. Ampel": 1,
-              "Hsinchun Chen": 1,
-              "Sagar Samtani": 1,
-              "Steven Ullman": 1
             }
           },
           "Mason Wagner": {
@@ -3868,6 +3888,19 @@
               "Matthew Hashim": 2
             }
           },
+          "Kayla Redwing": {
+            "count": 1,
+            "years": [
+              2026
+            ],
+            "venues": {
+              "WISP": 1
+            },
+            "coauthors": {
+              "Benjamin M. Ampel": 1,
+              "Hsinchun Chen": 1
+            }
+          },
           "Amrita George": {
             "count": 1,
             "years": [
@@ -4023,6 +4056,20 @@
               "Benjamin M. Ampel": 2
             }
           },
+          "Jizell Quijada": {
+            "count": 1,
+            "years": [
+              2026
+            ],
+            "venues": {
+              "WISP": 1
+            },
+            "coauthors": {
+              "Benjamin M. Ampel": 1,
+              "Hsinchun Chen": 1,
+              "Steven Ullman": 1
+            }
+          },
           "Manish Dhakal": {
             "count": 1,
             "years": [
@@ -4038,13 +4085,13 @@
             }
           }
         },
-        "maxCount": 14
+        "maxCount": 15
       },
       "3": {
         "nodes": [
           {
             "id": "Benjamin M. Ampel",
-            "count": 29
+            "count": 31
           },
           {
             "id": "Hongyi Zhu",
@@ -4052,11 +4099,11 @@
           },
           {
             "id": "Hsinchun Chen",
-            "count": 11
+            "count": 12
           },
           {
             "id": "Sagar Samtani",
-            "count": 10
+            "count": 9
           },
           {
             "id": "Yang Gao",
@@ -4065,14 +4112,6 @@
           {
             "id": "Jay F. Nunamaker Jr.",
             "count": 1
-          },
-          {
-            "id": "Shanchieh Yang",
-            "count": 1
-          },
-          {
-            "id": "Steven Ullman",
-            "count": 4
           },
           {
             "id": "Mason Wagner",
@@ -4093,6 +4132,10 @@
           {
             "id": "Raul Reyes",
             "count": 2
+          },
+          {
+            "id": "Steven Ullman",
+            "count": 4
           },
           {
             "id": "Chengjun Zhang",
@@ -4143,6 +4186,10 @@
             "count": 2
           },
           {
+            "id": "Kayla Redwing",
+            "count": 1
+          },
+          {
             "id": "Amrita George",
             "count": 1
           },
@@ -4179,6 +4226,10 @@
             "count": 2
           },
           {
+            "id": "Jizell Quijada",
+            "count": 1
+          },
+          {
             "id": "Manish Dhakal",
             "count": 1
           }
@@ -4192,12 +4243,12 @@
           {
             "source": "Benjamin M. Ampel",
             "target": "Hsinchun Chen",
-            "count": 11
+            "count": 12
           },
           {
             "source": "Benjamin M. Ampel",
             "target": "Sagar Samtani",
-            "count": 10
+            "count": 9
           },
           {
             "source": "Hongyi Zhu",
@@ -4212,7 +4263,7 @@
           {
             "source": "Hsinchun Chen",
             "target": "Sagar Samtani",
-            "count": 4
+            "count": 3
           },
           {
             "source": "Benjamin M. Ampel",
@@ -4242,41 +4293,6 @@
           {
             "source": "Jay F. Nunamaker Jr.",
             "target": "Sagar Samtani",
-            "count": 1
-          },
-          {
-            "source": "Benjamin M. Ampel",
-            "target": "Shanchieh Yang",
-            "count": 1
-          },
-          {
-            "source": "Benjamin M. Ampel",
-            "target": "Steven Ullman",
-            "count": 4
-          },
-          {
-            "source": "Hsinchun Chen",
-            "target": "Shanchieh Yang",
-            "count": 1
-          },
-          {
-            "source": "Hsinchun Chen",
-            "target": "Steven Ullman",
-            "count": 2
-          },
-          {
-            "source": "Sagar Samtani",
-            "target": "Shanchieh Yang",
-            "count": 1
-          },
-          {
-            "source": "Sagar Samtani",
-            "target": "Steven Ullman",
-            "count": 1
-          },
-          {
-            "source": "Shanchieh Yang",
-            "target": "Steven Ullman",
             "count": 1
           },
           {
@@ -4338,6 +4354,11 @@
             "source": "Hsinchun Chen",
             "target": "Raul Reyes",
             "count": 2
+          },
+          {
+            "source": "Benjamin M. Ampel",
+            "target": "Steven Ullman",
+            "count": 4
           },
           {
             "source": "Benjamin M. Ampel",
@@ -4505,6 +4526,11 @@
             "count": 1
           },
           {
+            "source": "Hsinchun Chen",
+            "target": "Steven Ullman",
+            "count": 2
+          },
+          {
             "source": "Joseph Chen",
             "target": "Raul Reyes",
             "count": 1
@@ -4537,6 +4563,16 @@
           {
             "source": "Chengjun Zhang",
             "target": "Yang Gao",
+            "count": 1
+          },
+          {
+            "source": "Benjamin M. Ampel",
+            "target": "Kayla Redwing",
+            "count": 1
+          },
+          {
+            "source": "Hsinchun Chen",
+            "target": "Kayla Redwing",
             "count": 1
           },
           {
@@ -4695,6 +4731,21 @@
             "count": 2
           },
           {
+            "source": "Benjamin M. Ampel",
+            "target": "Jizell Quijada",
+            "count": 1
+          },
+          {
+            "source": "Hsinchun Chen",
+            "target": "Jizell Quijada",
+            "count": 1
+          },
+          {
+            "source": "Jizell Quijada",
+            "target": "Steven Ullman",
+            "count": 1
+          },
+          {
             "source": "Anjila Budathoki",
             "target": "Manish Dhakal",
             "count": 1
@@ -4712,7 +4763,7 @@
         ],
         "authorMeta": {
           "Benjamin M. Ampel": {
-            "count": 29,
+            "count": 31,
             "years": [
               2024,
               2025,
@@ -4723,9 +4774,8 @@
               "MIS Quarterly": 2,
               "Digital Threats: Research and Practice": 1,
               "Journal of Management Information Systems": 2,
-              "ACM KDD": 1,
               "Information Systems Frontiers": 1,
-              "WISP": 2,
+              "WISP": 4,
               "IEEE SPW": 1,
               "ACM Transactions on Management Information Systems": 1,
               "SIG Services": 1,
@@ -4738,21 +4788,21 @@
               "NeurIPS ED Track": 1,
               "ICIS": 2,
               "Journal of Information Systems Education": 1,
+              "DTRAP": 1,
               "EMNLP Findings": 1
             },
             "coauthors": {
               "Hongyi Zhu": 2,
-              "Hsinchun Chen": 11,
-              "Sagar Samtani": 10,
+              "Hsinchun Chen": 12,
+              "Sagar Samtani": 9,
               "Yang Gao": 3,
               "Jay F. Nunamaker Jr.": 1,
-              "Shanchieh Yang": 1,
-              "Steven Ullman": 4,
               "Mason Wagner": 2,
               "Matthew Hashim": 3,
               "Chi-Heng Yang": 1,
               "James Hu": 2,
               "Raul Reyes": 2,
+              "Steven Ullman": 4,
               "Chengjun Zhang": 3,
               "Abena M. Darko": 1,
               "Ting Chen": 1,
@@ -4765,6 +4815,7 @@
               "Yi Ding": 2,
               "Joseph Chen": 1,
               "Cade Dacosta": 2,
+              "Kayla Redwing": 1,
               "Amrita George": 1,
               "Arun Rai": 1,
               "Balasubramaniam Ramesh": 2,
@@ -4774,6 +4825,7 @@
               "Xinyu Fu": 1,
               "Kameron Clark": 1,
               "Joseph Buckman": 2,
+              "Jizell Quijada": 1,
               "Manish Dhakal": 1
             }
           },
@@ -4794,7 +4846,7 @@
             }
           },
           "Hsinchun Chen": {
-            "count": 11,
+            "count": 12,
             "years": [
               2024,
               2025,
@@ -4803,19 +4855,16 @@
             "venues": {
               "MIS Quarterly": 2,
               "Journal of Management Information Systems": 2,
-              "ACM KDD": 1,
-              "WISP": 2,
+              "WISP": 4,
               "ACM Transactions on Management Information Systems": 1,
               "IEEE CARS": 2,
               "HICSS": 1
             },
             "coauthors": {
-              "Benjamin M. Ampel": 11,
+              "Benjamin M. Ampel": 12,
               "Hongyi Zhu": 2,
-              "Sagar Samtani": 4,
+              "Sagar Samtani": 3,
               "Jay F. Nunamaker Jr.": 1,
-              "Shanchieh Yang": 1,
-              "Steven Ullman": 2,
               "Mason Wagner": 2,
               "Matthew Hashim": 3,
               "Chi-Heng Yang": 1,
@@ -4824,11 +4873,14 @@
               "Noah Abdellatif": 1,
               "Zara Ahmad-Post": 1,
               "Joseph Chen": 1,
-              "Cade Dacosta": 2
+              "Steven Ullman": 2,
+              "Cade Dacosta": 2,
+              "Kayla Redwing": 1,
+              "Jizell Quijada": 1
             }
           },
           "Sagar Samtani": {
-            "count": 10,
+            "count": 9,
             "years": [
               2024,
               2025,
@@ -4838,7 +4890,6 @@
               "MIS Quarterly": 2,
               "Digital Threats: Research and Practice": 1,
               "Journal of Management Information Systems": 1,
-              "ACM KDD": 1,
               "IEEE SPW": 1,
               "HICSS": 1,
               "BlackboxNLP": 1,
@@ -4846,13 +4897,11 @@
               "NeurIPS ED Track": 1
             },
             "coauthors": {
-              "Benjamin M. Ampel": 10,
+              "Benjamin M. Ampel": 9,
               "Hongyi Zhu": 2,
-              "Hsinchun Chen": 4,
+              "Hsinchun Chen": 3,
               "Yang Gao": 3,
               "Jay F. Nunamaker Jr.": 1,
-              "Shanchieh Yang": 1,
-              "Steven Ullman": 1,
               "Chengjun Zhang": 3,
               "Ting Chen": 1
             }
@@ -4888,43 +4937,6 @@
               "Hongyi Zhu": 1,
               "Hsinchun Chen": 1,
               "Sagar Samtani": 1
-            }
-          },
-          "Shanchieh Yang": {
-            "count": 1,
-            "years": [
-              2024
-            ],
-            "venues": {
-              "ACM KDD": 1
-            },
-            "coauthors": {
-              "Benjamin M. Ampel": 1,
-              "Hsinchun Chen": 1,
-              "Sagar Samtani": 1,
-              "Steven Ullman": 1
-            }
-          },
-          "Steven Ullman": {
-            "count": 4,
-            "years": [
-              2024,
-              2025,
-              2026
-            ],
-            "venues": {
-              "ACM KDD": 1,
-              "SIG Services": 1,
-              "ICIS TREO": 1,
-              "IEEE CARS": 1
-            },
-            "coauthors": {
-              "Benjamin M. Ampel": 4,
-              "Hsinchun Chen": 2,
-              "Sagar Samtani": 1,
-              "Shanchieh Yang": 1,
-              "Joseph Chen": 1,
-              "Raul Reyes": 1
             }
           },
           "Mason Wagner": {
@@ -5014,6 +5026,26 @@
               "Steven Ullman": 1
             }
           },
+          "Steven Ullman": {
+            "count": 4,
+            "years": [
+              2025,
+              2026
+            ],
+            "venues": {
+              "SIG Services": 1,
+              "ICIS TREO": 1,
+              "IEEE CARS": 1,
+              "WISP": 1
+            },
+            "coauthors": {
+              "Benjamin M. Ampel": 4,
+              "Hsinchun Chen": 2,
+              "Joseph Chen": 1,
+              "Raul Reyes": 1,
+              "Jizell Quijada": 1
+            }
+          },
           "Chengjun Zhang": {
             "count": 3,
             "years": [
@@ -5203,6 +5235,19 @@
               "Matthew Hashim": 2
             }
           },
+          "Kayla Redwing": {
+            "count": 1,
+            "years": [
+              2026
+            ],
+            "venues": {
+              "WISP": 1
+            },
+            "coauthors": {
+              "Benjamin M. Ampel": 1,
+              "Hsinchun Chen": 1
+            }
+          },
           "Amrita George": {
             "count": 1,
             "years": [
@@ -5358,6 +5403,20 @@
               "Benjamin M. Ampel": 2
             }
           },
+          "Jizell Quijada": {
+            "count": 1,
+            "years": [
+              2026
+            ],
+            "venues": {
+              "WISP": 1
+            },
+            "coauthors": {
+              "Benjamin M. Ampel": 1,
+              "Hsinchun Chen": 1,
+              "Steven Ullman": 1
+            }
+          },
           "Manish Dhakal": {
             "count": 1,
             "years": [
@@ -5373,17 +5432,17 @@
             }
           }
         },
-        "maxCount": 11
+        "maxCount": 12
       },
       "2": {
         "nodes": [
           {
             "id": "Benjamin M. Ampel",
-            "count": 25
+            "count": 28
           },
           {
             "id": "Hsinchun Chen",
-            "count": 8
+            "count": 10
           },
           {
             "id": "Mason Wagner",
@@ -5415,7 +5474,7 @@
           },
           {
             "id": "Steven Ullman",
-            "count": 3
+            "count": 4
           },
           {
             "id": "Chengjun Zhang",
@@ -5466,6 +5525,10 @@
             "count": 2
           },
           {
+            "id": "Kayla Redwing",
+            "count": 1
+          },
+          {
             "id": "Amrita George",
             "count": 1
           },
@@ -5502,6 +5565,10 @@
             "count": 2
           },
           {
+            "id": "Jizell Quijada",
+            "count": 1
+          },
+          {
             "id": "Manish Dhakal",
             "count": 1
           }
@@ -5510,7 +5577,7 @@
           {
             "source": "Benjamin M. Ampel",
             "target": "Hsinchun Chen",
-            "count": 8
+            "count": 10
           },
           {
             "source": "Benjamin M. Ampel",
@@ -5590,7 +5657,7 @@
           {
             "source": "Benjamin M. Ampel",
             "target": "Steven Ullman",
-            "count": 3
+            "count": 4
           },
           {
             "source": "Benjamin M. Ampel",
@@ -5760,7 +5827,7 @@
           {
             "source": "Hsinchun Chen",
             "target": "Steven Ullman",
-            "count": 1
+            "count": 2
           },
           {
             "source": "Joseph Chen",
@@ -5800,6 +5867,16 @@
           {
             "source": "Chengjun Zhang",
             "target": "Yang Gao",
+            "count": 1
+          },
+          {
+            "source": "Benjamin M. Ampel",
+            "target": "Kayla Redwing",
+            "count": 1
+          },
+          {
+            "source": "Hsinchun Chen",
+            "target": "Kayla Redwing",
             "count": 1
           },
           {
@@ -5958,6 +6035,21 @@
             "count": 2
           },
           {
+            "source": "Benjamin M. Ampel",
+            "target": "Jizell Quijada",
+            "count": 1
+          },
+          {
+            "source": "Hsinchun Chen",
+            "target": "Jizell Quijada",
+            "count": 1
+          },
+          {
+            "source": "Jizell Quijada",
+            "target": "Steven Ullman",
+            "count": 1
+          },
+          {
             "source": "Anjila Budathoki",
             "target": "Manish Dhakal",
             "count": 1
@@ -5975,7 +6067,7 @@
         ],
         "authorMeta": {
           "Benjamin M. Ampel": {
-            "count": 25,
+            "count": 28,
             "years": [
               2025,
               2026,
@@ -5983,7 +6075,7 @@
             ],
             "venues": {
               "Information Systems Frontiers": 1,
-              "WISP": 2,
+              "WISP": 4,
               "IEEE SPW": 1,
               "ACM Transactions on Management Information Systems": 1,
               "SIG Services": 1,
@@ -5998,10 +6090,11 @@
               "Journal of Management Information Systems": 1,
               "ICIS": 2,
               "Journal of Information Systems Education": 1,
+              "DTRAP": 1,
               "EMNLP Findings": 1
             },
             "coauthors": {
-              "Hsinchun Chen": 8,
+              "Hsinchun Chen": 10,
               "Mason Wagner": 2,
               "Matthew Hashim": 3,
               "Sagar Samtani": 6,
@@ -6009,7 +6102,7 @@
               "Chi-Heng Yang": 1,
               "James Hu": 2,
               "Raul Reyes": 2,
-              "Steven Ullman": 3,
+              "Steven Ullman": 4,
               "Chengjun Zhang": 3,
               "Abena M. Darko": 1,
               "Ting Chen": 1,
@@ -6022,6 +6115,7 @@
               "Yi Ding": 2,
               "Joseph Chen": 1,
               "Cade Dacosta": 2,
+              "Kayla Redwing": 1,
               "Amrita George": 1,
               "Arun Rai": 1,
               "Balasubramaniam Ramesh": 2,
@@ -6031,17 +6125,18 @@
               "Xinyu Fu": 1,
               "Kameron Clark": 1,
               "Joseph Buckman": 2,
+              "Jizell Quijada": 1,
               "Manish Dhakal": 1
             }
           },
           "Hsinchun Chen": {
-            "count": 8,
+            "count": 10,
             "years": [
               2025,
               2026
             ],
             "venues": {
-              "WISP": 2,
+              "WISP": 4,
               "ACM Transactions on Management Information Systems": 1,
               "IEEE CARS": 2,
               "HICSS": 1,
@@ -6049,7 +6144,7 @@
               "Journal of Management Information Systems": 1
             },
             "coauthors": {
-              "Benjamin M. Ampel": 8,
+              "Benjamin M. Ampel": 10,
               "Mason Wagner": 2,
               "Matthew Hashim": 3,
               "Chi-Heng Yang": 1,
@@ -6058,9 +6153,11 @@
               "Noah Abdellatif": 1,
               "Zara Ahmad-Post": 1,
               "Joseph Chen": 1,
-              "Steven Ullman": 1,
+              "Steven Ullman": 2,
               "Cade Dacosta": 2,
-              "Sagar Samtani": 1
+              "Sagar Samtani": 1,
+              "Kayla Redwing": 1,
+              "Jizell Quijada": 1
             }
           },
           "Mason Wagner": {
@@ -6189,7 +6286,7 @@
             }
           },
           "Steven Ullman": {
-            "count": 3,
+            "count": 4,
             "years": [
               2025,
               2026
@@ -6197,13 +6294,15 @@
             "venues": {
               "SIG Services": 1,
               "ICIS TREO": 1,
-              "IEEE CARS": 1
+              "IEEE CARS": 1,
+              "WISP": 1
             },
             "coauthors": {
-              "Benjamin M. Ampel": 3,
-              "Hsinchun Chen": 1,
+              "Benjamin M. Ampel": 4,
+              "Hsinchun Chen": 2,
               "Joseph Chen": 1,
-              "Raul Reyes": 1
+              "Raul Reyes": 1,
+              "Jizell Quijada": 1
             }
           },
           "Chengjun Zhang": {
@@ -6395,6 +6494,19 @@
               "Matthew Hashim": 2
             }
           },
+          "Kayla Redwing": {
+            "count": 1,
+            "years": [
+              2026
+            ],
+            "venues": {
+              "WISP": 1
+            },
+            "coauthors": {
+              "Benjamin M. Ampel": 1,
+              "Hsinchun Chen": 1
+            }
+          },
           "Amrita George": {
             "count": 1,
             "years": [
@@ -6550,6 +6662,20 @@
               "Benjamin M. Ampel": 2
             }
           },
+          "Jizell Quijada": {
+            "count": 1,
+            "years": [
+              2026
+            ],
+            "venues": {
+              "WISP": 1
+            },
+            "coauthors": {
+              "Benjamin M. Ampel": 1,
+              "Hsinchun Chen": 1,
+              "Steven Ullman": 1
+            }
+          },
           "Manish Dhakal": {
             "count": 1,
             "years": [
@@ -6565,7 +6691,7 @@
             }
           }
         },
-        "maxCount": 8
+        "maxCount": 10
       }
     }
   }

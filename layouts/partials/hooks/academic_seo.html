@@ -13,10 +13,19 @@
 
   {{/* Resolve author folder usernames (e.g. "admin") to full display names. */}}
   {{ $authors := slice }}
+  {{ $authorObjs := slice }}
+  {{ $ownerName := "" }}{{ with site.GetPage "/authors/admin" }}{{ $ownerName = .Title }}{{ end }}
   {{ range $page.Params.authors }}
     {{ $name := . }}
     {{ with $.Site.GetPage (printf "/authors/%s" .) }}{{ $name = .Title }}{{ end }}
     {{ $authors = $authors | append $name }}
+    {{/* The site owner (listed as "admin" or by full name) points at the home page's Person node, so every paper joins
+       the same entity (affiliation, ORCID, Scholar) for search and AI answer engines; co-authors stay plain names. */}}
+    {{ if or (eq . "admin") (and $ownerName (eq $name $ownerName)) }}
+      {{ $authorObjs = $authorObjs | append (dict "@type" "Person" "@id" (printf "%s#person" site.BaseURL) "name" $name "url" site.BaseURL) }}
+    {{ else }}
+      {{ $authorObjs = $authorObjs | append (dict "@type" "Person" "name" $name) }}
+    {{ end }}
   {{ end }}
 
   {{ $venue := $page.Params.publication | default $page.Params.publication_short | default "" }}
@@ -56,8 +65,6 @@
   {{ with $pdf }}<meta name="citation_pdf_url" content="{{ . }}">{{ end }}
 
   {{/* ---------- schema.org ScholarlyArticle JSON-LD ---------- */}}
-  {{ $authorObjs := slice }}
-  {{ range $authors }}{{ $authorObjs = $authorObjs | append (dict "@type" "Person" "name" .) }}{{ end }}
   {{ $sameAs := slice }}
   {{ if $doiPending }}{{ with $page.Params.url_source }}{{ $sameAs = slice . }}{{ end }}
   {{ else }}{{ with $doi }}{{ $sameAs = slice (printf "https://doi.org/%s" .) }}{{ end }}{{ end }}
