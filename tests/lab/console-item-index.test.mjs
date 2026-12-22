@@ -35,23 +35,38 @@ for (const p of people) {
   for (const i of [0, 4, 40, 75, 76, 80]) { sel.value = String(i); sel.dispatchEvent(new window.Event('change')); assert.match(doc.querySelector('#rp-stats').textContent, new RegExp(`row-${i}(\\D|$)`), `trace ${i} is shown with row ${i}`); } }
 assert.deepEqual(optionsOf([{ session: 1, trial_index: 1, item_id: 'b' }, { session: 1, trial_index: 0, item_id: 'a' }], [0, 1].map(index => ({ session: 1, index, events: [] }))),
   ['Session 1, trial 0: a', 'Session 1, trial 1: b'], 'types without item_index still pair on trial_index');
+for (const item_index of ['', null, undefined])   // a blank item number is a missing one; 0 is a number
+  assert.deepEqual(optionsOf([{ session: 1, trial_index: 1, item_index, item_id: 'b' }, { session: 1, trial_index: 5, item_index: 0, item_id: 'a' }], [0, 1].map(index => ({ session: 1, index, events: [] }))),
+    ['Session 1, trial 0: a', 'Session 1, trial 1: b'], `item_index ${item_index} falls back to trial_index`);
 console.log('replay: every smishing trace is shown with its own row; other types unchanged');
 
 // ---------- figures ----------
-const sec = doc.getElementById('figures'), used = [], errors = [], $ = id => sec.querySelector('#' + id);
+const sec = doc.getElementById('figures'), errors = [], $ = id => sec.querySelector('#' + id); let used = [];
 const until = async (f, what) => { for (let i = 0; i < 200; i++) { if (f()) return; await new Promise(r => setTimeout(r, 5)); } assert.fail(`timed out: ${what} ${errors.join('; ')}`); };
-window.LabFigures.mountTab(sec, { esc, studyId: 'smish', day: () => 'day', saveFile() {}, err: m => { if (m) errors.push(m); },
+const load = async group => { window.LabFigures.mountTab(sec, { esc, studyId: 'smish', day: () => 'day', saveFile() {}, err: m => { if (m) errors.push(m); },
   prepare: rec => { used.push(rec); return window.LabReplay.prepare(rec); },
-  getJSON: async u => (u === 'codes' ? people.map(p => ({ code: p.code, test: false })) : json(people.find(p => u.endsWith(p.code)).raw)),
-  rowsFor: async codes => people.filter(p => codes.includes(p.code)).flatMap(p => p.rows) });
-$('fg-load').click(); await until(() => !$('fg-load').disabled, 'load');
-const items = [...$('fg-item').options].map(o => o.value), shared = people[0].stored.slice(4, 76).map(t => t.item.id).filter(id => people[1].stored.some(t => t.item && t.item.id === id && !t.practice));
+  getJSON: async u => (u === 'codes' ? group.map(p => ({ code: p.code, test: false })) : json(group.find(p => u.endsWith(p.code)).raw)),
+  rowsFor: async codes => group.filter(p => codes.includes(p.code)).flatMap(p => p.rows) });
+  $('fg-load').click(); await until(() => !$('fg-load').disabled, 'load'); return [...$('fg-item').options].map(o => o.value); };
+// The click x of every trace a side-by-side figure of one item reads, by participant.
+const figure = async (item, group) => {
+  used = []; $('fg-item').value = item; assert.equal($('fg-item').value, item, `${item} is offered`); $('fg-item').dispatchEvent(new window.Event('change'));
+  for (const p of group) { const b = sec.querySelector(`[data-code="${p.code}"]`); if (!b.checked) b.click(); }
+  $('fg-make').click(); await until(() => !$('fg-make').disabled, 'figure');
+  return used.map(r => r.events.find(e => e.type === 'click').x - 1000);
+};
+const items = await load(people), shared = people[0].stored.slice(4, 76).map(t => t.item.id).filter(id => people[1].stored.some(t => t.item && t.item.id === id && !t.practice));
 assert(shared.length, 'both saw some of the same messages'); assert(shared.every(id => items.includes(id)), 'items are listed by message');
 // A message the two saw at different points, so a presentation position could not stand in for it.
 const at = (p, id) => p.stored.findIndex(t => t.kind !== 'comp' && t.item.id === id), id = shared.find(x => at(people[0], x) !== at(people[1], x));
-$('fg-item').value = id; $('fg-item').dispatchEvent(new window.Event('change'));
-for (const p of people) { const b = sec.querySelector(`[data-code="${p.code}"]`); if (!b.checked) b.click(); }
-$('fg-make').click(); await until(() => used.length >= 2, 'traces read');
-assert.deepEqual(used.map(r => r.events.find(e => e.type === 'click').x - 1000), people.map(p => at(p, id)), 'each trail comes from the trial that showed the message');
-console.log('figures: smishing items are messages, and each trail comes from the right trial');
+assert.deepEqual(await figure(id, people), people.map(p => at(p, id)), 'each trail comes from the trial that showed the message');
+const practice = people[0].stored[0].item.id; assert.equal(people[0].stored[0].practice, true);
+assert.deepEqual(await figure(practice, people), people.map(p => at(p, practice)), 'practice messages too');
+for (const i of [76, 80]) assert.deepEqual(await figure(`Session 1, trial ${i}`, people), [i, i], 'comprehension screens are separate items with their own traces');
+// Another type: trial_index is the stored number, and there is no item_index.
+const other = ['O1', 'O2'].map((code, n) => ({ code, rows: [0, 1, 2].map(i => ({ code, session: 1, trial_index: i, condition: 'c', item_id: 'q' + (i + n) % 3 })),
+  raw: [0, 1, 2].map(index => ({ session: 1, index, events: [{ t: 1, type: 'item_begin' }, { t: 2, type: 'click', x: 1000 + index, y: 5 }] })) }));
+assert.deepEqual(await load(other), ['q0', 'q1', 'q2']);
+assert.deepEqual(await figure('q0', other), [0, 2], 'other types still pair on trial_index, 0 included');
+console.log('figures: smishing items are messages, and each trail comes from the right trial, practice and comprehension included; other types unchanged');
 window.close();

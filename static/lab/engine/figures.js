@@ -140,7 +140,7 @@
   // api (from admin.js): { getJSON, rowsFor, saveFile, studyId, esc, day, err, prepare }. Trials rows say which item each
   // participant saw in which session and trial; the raw traces are fetched only for the participants a figure needs.
   // A row's stored item number, which its raw trace has too: item_index where trial_index is a presentation order (smishing).
-  function indexOf(r) { return r.item_index != null ? r.item_index : r.trial_index; }
+  function indexOf(r) { return r.item_index != null && r.item_index !== '' ? r.item_index : r.trial_index; }
   function itemOf(r) { return r.item_id || r.alert_id || r.stimulus_id || r.item_title || (r.target ? r.target + (r.distractor ? ' / ' + r.distractor : '') : '') || ('Session ' + r.session + ', trial ' + indexOf(r)); }
   function mountTab(sec, api) {
     var esc = api.esc, rows = null, fig = null, rawCache = {};
