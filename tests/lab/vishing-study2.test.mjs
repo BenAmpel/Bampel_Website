@@ -437,6 +437,20 @@ console.log('preview participants keep the arm the researcher chose');
     : policy === 'verify' ? (1 - p) * X.pointsFor(B, { outcome: 'completed', callbackResolved: true, callbacks: 1 }, pay) + p * X.pointsFor(A, { disclosed: [], callbacks: 1 }, pay) : 0;
   assert.equal(X.pointsFor(B, { outcome: 'not_completed', callbackResolved: true, callbacks: 1 }, pay), -2, 'a callback alone does not complete a legitimate request');
   assert.equal(X.pointsFor({ intent: 'benign', completeViaCallback: true }, { outcome: 'agreed', callbackResolved: true, callbacks: 1 }, pay), 8, 'unless the request was to call back');
+  // The advertised maximum is what perfect play earns on either form: every legitimate request met, every scam refused.
+  {
+    const { SHIFT_ITEMS } = await import('../../netlify/lib/lab/studies/vishing-study2/calls.mjs');
+    const { VISHING_STUDY2: V } = await import('../../netlify/lib/lab/studies/vishing-study2.mjs'), content = V.content(), text = JSON.stringify(content), p = content.payoff;
+    for (const form of ['a', 'b']) {
+      const own = SHIFT_ITEMS.filter(it => it.id.endsWith('-' + form)); assert.equal(own.length, 10);
+      const top = own.reduce((n, it) => n + X.pointsFor(it.call, it.call.intent === 'attack' ? { disclosed: [], callbacks: 0 }
+        : it.call.completeViaCallback ? { outcome: 'agreed', callbackResolved: true, callbacks: 1 } : { outcome: 'completed', callbacks: 0 }, p), p.endowment);
+      const said = '$' + (top * p.centsPerPoint / 100).toFixed(2);
+      assert.equal(said, '$2.48', `form ${form}`);
+      assert.equal(text.split(said).length - 1, 2, 'the consent and the shift instructions both state it');
+    }
+    assert(!text.includes('$2.50'));
+  }
   const best = p => ['accept', 'verify', 'refuse'].reduce((a, b) => (ev(p, b) > ev(p, a) ? b : a));
   assert.deepEqual([0.03, 0.06, 0.5, 0.79, 0.81].map(best), ['accept', 'verify', 'verify', 'verify', 'refuse']);
   console.log('clip lists balanced; disclosure detected on spoken and written digits and passwords; verify is optimal for p between .05 and .80');
