@@ -12,7 +12,7 @@ import { dqColumns } from './quality.mjs';
 import { participantMeasures, surveyMeasures } from './measures.mjs';
 
 export const WIDE_FIRST = ['code', 'condition', 'test', 'label', 'self_signup', 'consented', 'sessions_completed', 'total_sessions', 'finished', 'screened_out', 'returned', 'panel_study', 'panel_sessions'];
-const SKIP = new Set(['code', 'condition', 'test', 'label', 'self_signup', 'session', 'trial_index', 'item_index', 'item_id', 'item_title', 'item_kind', 'alert_id', 'content_version',
+const SKIP = new Set(['code', 'condition', 'assigned_condition', 'test', 'label', 'self_signup', 'session', 'trial_index', 'item_index', 'item_id', 'item_title', 'item_kind', 'alert_id', 'content_version',
   'received_at', 'session_started_at', 'session_completed_at', 'days_since_prev_session', 'cb_row', 'cb_sequence']);
 const NAME = /^[a-z][a-z0-9_]{0,40}$/;
 export const slug = s => String(s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40) || 'x';

@@ -54,8 +54,18 @@ assert(join('trial_index').filter(({ t }) => main.includes(t)).every(({ t, e }) 
 assert(!Object.keys(wideRows(S, await E.exportRecords(S, [p.code]))[0]).some(k => /item_index/.test(k)));
 console.log('join: item_index pairs all 81 rows with their own log; trial_index unchanged');
 
+// condition is the trial's warning; assigned_condition is the participant's cell, which the surveys and wide files call condition.
+assert(trials.every(t => t.assigned_condition === CELLS[0]), 'every row, comprehension included, names the assigned cell');
+assert.equal(new Set(main.map(t => t.condition)).size, 6, 'condition still varies within the participant');
+{ const [w] = wideRows(S, await E.exportRecords(S, [p.code]));
+  assert.equal(w.condition, CELLS[0]); assert(Object.keys(w).some(k => /_condition$/.test(k)), 'the wide file keeps each trial\'s warning condition');
+  assert(!Object.keys(w).some(k => /assigned_condition/.test(k)), 'and does not repeat the cell on every trial'); }
+console.log('condition: the warning per trial, and the assigned cell in its own column');
+
 // ---------- codebook ----------
-const book = buildCodebook(S, await C.getContent(S.store, type)).filter(x => x.file === 'trials');
-for (const col of ['trial_index', 'item_index']) assert.equal(book.filter(x => x.column === col).length, 1, `${col} is defined once`);
+const full = buildCodebook(S, await C.getContent(S.store, type)), book = full.filter(x => x.file === 'trials');
+for (const col of ['trial_index', 'item_index', 'condition', 'assigned_condition']) assert.equal(book.filter(x => x.column === col).length, 1, `${col} is defined once`);
 assert.match(book.find(x => x.column === 'trial_index').label, /1-72/); assert.match(book.find(x => x.column === 'item_index').label, /raw events/i);
-console.log('codebook: both columns defined, once each');
+assert.equal(book.find(x => x.column === 'condition').values, 'C1; C2; C3; C4; C5; C5p');
+for (const x of [book.find(x => x.column === 'assigned_condition'), full.find(x => x.file === 'surveys' && x.column === 'condition'), full.find(x => x.file === 'wide' && x.column === 'condition')]) assert.equal(x.values, CELLS.join('; '), `${x.file} ${x.column} lists the cells`);
+console.log('codebook: each column defined once, with its own values');

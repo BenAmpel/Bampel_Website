@@ -13,7 +13,7 @@ Trials CSV: one row per item (alert, scenario) answered. Surveys CSV: one row pe
 | Column | Meaning |
 |---|---|
 | `code` | Study ID (`P-…` for email sign-in, `VC-…` for pilot codes). Not the email. |
-| `condition` | `ai_first`, `evidence_first`, or `control` |
+| `condition` | `ai_first`, `evidence_first`, or `control` (smishing studies differ, see their table) |
 | `test` | 1 = test or pilot participant (exclude from analysis) |
 | `label` | Enrollment label (class, pilot, `self-signup`, `self-test`) |
 | `self_signup` | 1 = signed up themselves with an allowed email domain |
@@ -246,7 +246,8 @@ One row per message (4 practice + 72 main) and per warning-comprehension screen 
 | `att2_pass` | binary | ATT2 answered Disagree (2). |
 | `stimulus_id` | category | Message shown (bank ID). |
 | `true_label` | binary | 1 = smishing, 0 = legitimate (set by the researcher, never shown). |
-| `condition` | category | Warning condition for this message. Values: C1; C2; C3; C4; C5; C5p. |
+| `condition` | category | Warning condition of this message or comprehension screen; varies within participant. The participant's assigned cell is in `assigned_condition`. Values: C1; C2; C3; C4; C5; C5p. |
+| `assigned_condition` | category | Cell the participant was assigned to: age stratum (y = 18-44, o = 45+), stimulus block and Latin-square arm (for example `y-B2`). The same value as `condition` in the surveys and wide CSVs. |
 | `is_practice` | binary | 1 = one of the 4 practice messages (exclude from analysis). |
 | `trial_index` | integer | Position among the 72 main messages (1-72), in the order shown; blank for practice messages and comprehension screens. Not the `trial_index` of the raw events CSV: join on `item_index`. |
 | `item_index` | integer | Stored item number within the session (0 = first item, practice and comprehension screens included). Joins to `trial_index` in the raw events CSV, with `code` and `session`. |
