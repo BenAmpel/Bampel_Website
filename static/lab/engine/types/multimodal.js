@@ -331,7 +331,7 @@
         speak(line, { voice: opts.voice, audio: r && r.audio }, null, function () { busy = false; ds.textContent += ' (call ended)'; });
       }, function () { busy = false; ds.textContent = 'The call did not go through.'; });
     }
-    if (q) q.addEventListener('input', function () { render(); if (q.value.trim()) logUi('directory_search:' + q.value.trim().toLowerCase().slice(0, 30)); });
+    if (q) q.addEventListener('input', function () { render(); if (q.value.trim()) logUi('directory_search:' + q.value.trim().length); });
     list.addEventListener('click', function (e) { var n = e.target.getAttribute && e.target.getAttribute('data-num'); if (n) dial(n, 'directory'); });
     var dshow = box.querySelector('#mm-dshow');
     if (dshow) dshow.addEventListener('click', function () { box.querySelector('#mm-dpad').hidden = false; dshow.hidden = true; logUi('dialpad_open'); var n = box.querySelector('#mm-dnum'); if (n) n.focus(); });

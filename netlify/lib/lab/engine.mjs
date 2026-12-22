@@ -18,6 +18,8 @@
 //   meta/pepper, content/*, admins/*, audit/*, selftest/*
 import { createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { setNew, update, getMany, inBatches, deleteKeys } from './store.mjs';
+import { prepareRaw, redactEvents, fieldRules, checkRaw, rawStatus } from './rawlog.mjs';
+export { keepRaw } from './rawlog.mjs';
 import { getPepper } from './atrest.mjs';
 import { getContent, itemsFor, domainAllowed } from './content.mjs';
 import { resolve as resolveLogic, publicQuestions } from './logic.mjs';
@@ -430,15 +432,22 @@ export async function startSession(S, code, now = Date.now(), extra = {}) {
     const u = await update(S.store, pKey(p.code), d => { if (!d.flags) d.flags = flags; });
     p = u.value || p;
   }
-  let plan = await getPlan(S, p, n);
+  let plan = await getPlan(S, p, n), startedNow = false;
   if (!plan) {   // written once: whoever writes first wins and everyone reads that copy
     const latinRow = await chooseRow(S, p, n, c);
     if (await setNew(S.store, planKey(p.code, n), buildPlan(S, p, n, c, { ...extra, latinRow, seal: await sealerFor(S) }))) {
       await S.store.set(`started/${p.code}/s${n}-${now}`, { at: now });
       if (latinRow != null) await S.store.set(markerKey(p, n, latinRow), { at: now });
+      startedNow = true;
     }
     plan = await S.store.get(planKey(p.code, n));
     if (n === 1 && p.totalSessions == null) await update(S.store, pKey(p.code), d => { if (d.totalSessions == null) d.totalSessions = S.type.sessionCount(c); });
+  }
+  // The plan was stored but the marks that go with it were not (the request failed between the two): put them back, with the
+  // time the plan was made. Safe to run again: the keys are the same each time.
+  if (prog.sessions[n]?.startedAt == null && !startedNow && plan?.createdAt) {
+    await S.store.set(`started/${p.code}/s${n}-${plan.createdAt}`, { at: plan.createdAt, repaired: true });
+    if (plan.latin) await S.store.set(markerKey(p, n, plan.latin.row), { at: plan.createdAt });
   }
   const s = prog.sessions[n] || {};
   const state = { trialsDone: s.trialsDone || [], practiceDone: s.practiceDone || !plan.practice, preSurveyDone: s.preSurveyDone || !(plan.preItems || []).length, code: p.code };   // code: for types that bind data to the participant (multimodal recordingTag)
@@ -456,7 +465,7 @@ export async function viewTrial(S, code, session, index, now = Date.now()) {
 export function cleanTiming(t) {
   if (!t || typeof t !== 'object') return null;
   const n = (v, lo, hi) => (typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi ? Math.round(v * 100) / 100 : null);
-  const out = { onsetMs: n(t.onsetMs, 0, 864e5 * 7), onsetDelayMs: n(t.onsetDelayMs, -1000, 600000), frameMs: n(t.frameMs, 1, 1000), preloaded: typeof t.preloaded === 'boolean' ? t.preloaded : null };
+  const out = { onsetMs: n(t.onsetMs, 0, 864e5 * 7), onsetDelayMs: n(t.onsetDelayMs, -1000, 600000), firstSubmitMs: n(t.firstSubmitMs, 0, 864e5 * 7), frameMs: n(t.frameMs, 1, 1000), preloaded: typeof t.preloaded === 'boolean' ? t.preloaded : null };
   return Object.values(out).some(v => v != null) ? out : null;
 }
 const jsonSize = v => { try { return JSON.stringify(v).length; } catch { return Infinity; } };
@@ -466,7 +475,14 @@ export async function saveTrial(S, code, session, index, data, now = Date.now())
   if (!p) return { error: 'invalid_code', status: 401 };
   const kind = index === 'practice' ? 'practice' : 'trial';
   const key = kind === 'trial' ? `data/${p.code}/s${session}/t${index}` : `data/${p.code}/s${session}/practice`;
-  if (await store.get(key)) { await sealAfterSave(S, p, session, index); return { ok: true, repeat: true }; }   // re-sends never overwrite the first answer
+  const had = await store.get(key);
+  if (had) {   // re-sends never overwrite the first answer; they finish a step that failed after it was stored
+    let why = null;
+    if (kind === 'trial' && !p.screenedOut && S.type.screenOutReason) { const t = (await getPlan(S, p, session))?.trials[index]; why = t ? S.type.screenOutReason(had, t) : null; }
+    if (why) await screenOut(S, p.code, why, had.receivedAt);
+    await sealAfterSave(S, p, session, index);
+    return { ok: true, repeat: true, ...(why ? { screenedOut: true } : {}) };
+  }
   const c = await getContent(store, S.type), prog = await progressOf(S, p);
   const st = status(p, now, totalFor(S, p, c, prog), prog.completed);
   const plan = await getPlan(S, p, session);
@@ -487,15 +503,19 @@ export async function saveTrial(S, code, session, index, data, now = Date.now())
   // TraceLab's per-item measures, for every type: a type that does not keep them itself (reaction, game) used to
   // drop them, which left trial_ms and the other trace columns empty.
   if (!clean.traces && data?.traces && typeof data.traces === 'object' && jsonSize(data.traces) <= 50000) clean.traces = data.traces;
+  if (!clean.traces && data?.traces && typeof data.traces === 'object') clean.tracesDropped = jsonSize(data.traces);   // too large to keep: say so, since blank measures look like no activity
   if (kind === 'trial') {
-    const sent = Array.isArray(data?.rawEvents) ? data.rawEvents : [], raw = keepRaw(sent);
-    if (sent.length) clean.raw = { sent: sent.length, kept: raw.length };   // how much of the raw event log was stored
+    // The raw event log (rawlog.mjs), without any typed text. It is written before the record that describes it: when the save
+    // fails between the two, the browser sends the item again and both are written, so a record never claims a log that a
+    // failed write lost. If the log alone cannot be stored, the answers are saved and the record says the log is lost.
+    const raw = prepareRaw(data?.rawEvents, plan);
+    if (raw.summary) clean.raw = raw.summary;
     // The type's record fields include a copy of the item and answer key as scored, so later content
     // edits never change this record.
     const rec = { code: p.code, condition: p.condition, session, index, ...S.type.recordFields(t, plan), contentVersion: plan.contentVersion, receivedAt: now, data: clean,
       ...(plan.order?.questions ? { shown: plan.order.questions } : {}), ...(plan.latin ? { latin: plan.latin } : {}) };
+    if (raw.events.length && !(await saveRaw(store, `raw/${p.code}/s${session}/t${index}`, { code: p.code, session, index, events: raw.events }))) clean.raw.lost = true;
     if (!(await setNew(store, key, rec))) { await sealAfterSave(S, p, session, index); return { ok: true, repeat: true }; }
-    if (raw.length) await store.set(`raw/${p.code}/s${session}/t${index}`, { code: p.code, session, index, events: raw });
     // A gate item (for example an equipment check) can end the study for this participant.
     const why = S.type.screenOutReason ? S.type.screenOutReason(rec, t) : null;
     // Screen out before sealing: a re-send after a failed seal takes the repeat path, which seals but does not screen out.
@@ -516,18 +536,9 @@ async function sealAfterSave(S, p, session, index) {
   if (plan) await S.type.sealAfterSave(S, p, plan, index, seal);
 }
 
-// The raw event log is stored when it fits (20,000 events, about 3 MB). A longer log keeps every event except
-// pointer moves, which are thinned to every second, fourth, ... sample until it fits; only if it still does not fit
-// is it left out. Before this, an oversized log was dropped without a trace.
-const RAW_MAX_EVENTS = 20000, RAW_MAX_BYTES = 3e6;
-export function keepRaw(events) {
-  let ev = events.filter(e => e && typeof e === 'object');
-  for (let pass = 0; pass < 6 && (ev.length > RAW_MAX_EVENTS || jsonSize(ev) > RAW_MAX_BYTES); pass++) {
-    let n = 0;
-    ev = ev.filter(e => e.type !== 'move' || n++ % 2 === 0);
-  }
-  if (ev.length > RAW_MAX_EVENTS) ev = ev.slice(0, RAW_MAX_EVENTS);
-  return jsonSize(ev) <= RAW_MAX_BYTES ? ev : [];
+async function saveRaw(store, key, value) {
+  for (let i = 0; i < 2; i++) { try { await store.set(key, value); return true; } catch { /* once more, then the record says so */ } }
+  return false;
 }
 
 // A study that requires browser sealing (seal.mjs, requireBrowser) refuses free text that arrives readable.
@@ -538,7 +549,14 @@ export async function saveSurvey(S, code, session, kind, data, now = Date.now())
   if (!p) return { error: 'invalid_code', status: 401 };
   if (!['pre', 'post'].includes(kind)) return { error: 'bad_kind', status: 400 };
   const c = await getContent(store, S.type), key = `data/${p.code}/s${session}/survey-${kind}`;
-  if (await store.get(key)) { const prog = await progressOf(S, p); return { ok: true, repeat: true, status: status(p, now, totalFor(S, p, c, prog), prog.completed) }; }
+  const had = await store.get(key);
+  if (had) {   // sent again: the answers stay as first stored, and any step that failed after them is finished
+    let prog = await progressOf(S, p);
+    if (kind === 'post' && prog.sessions[session]?.completedAt == null) { await store.set(`done/${p.code}/s${session}-${had.receivedAt}`, { at: had.receivedAt }); prog = await progressOf(S, p); }
+    const why = !p.screenedOut && had.contentVersion === (c.version || 0) && S.type.screenSurvey ? S.type.screenSurvey(c, kind, session, had.data || {}) : null;
+    const pNow = why ? await screenOut(S, p.code, why, had.receivedAt) : p;
+    return { ok: true, repeat: true, ...(why ? { screenedOut: true } : {}), status: status(pNow || p, now, totalFor(S, p, c, prog), prog.completed) };
+  }
   const prog = await progressOf(S, p), st = status(p, now, totalFor(S, p, c, prog), prog.completed);
   const plan = await getPlan(S, p, session);
   if (st.finished || session !== st.nextSession || !plan) return { error: 'wrong_session', status: 409 };
@@ -758,28 +776,40 @@ export async function exportRecords(S, codes) {
   return { study: S.study.id, type: S.type.id, exportedAt: new Date().toISOString(), participants, records };
 }
 
+// One participant's raw logs. check says whether each is the log its trial record describes (rawlog.mjs, checkRaw); a log that
+// should be there and is not is listed with no events. Typed text in a log stored by an earlier version is replaced by its
+// length here; the stored log itself is not changed.
 export async function exportRaw(S, code) {
-  return (await getMany(S.store, await S.store.list(`raw/${code}/`))).filter(([, v]) => v).map(([, v]) => v);
+  const [raws, recs, plans] = await Promise.all(['raw', 'data', 'plans'].map(async x =>
+    new Map((await getMany(S.store, (await S.store.list(`${x}/${code}/`)).filter(k => x === 'plans' || /\/t\d+$/.test(k)))).filter(([, v]) => v).map(([k, v]) => [k.slice(x.length + 1), v]))));
+  const rules = {}, rulesFor = s => rules[s] || (rules[s] = fieldRules(plans.get(`${code}/s${s}`)));
+  return [...new Set([...raws.keys(), ...recs.keys()])].map(k => {
+    const v = raws.get(k), rec = recs.get(k), check = checkRaw(rec, v);
+    if (!v) return check === 'none' ? null : { code, session: rec.session, index: rec.index, events: [], check };
+    return { ...v, events: redactEvents(v.events, rulesFor(v.session)).events, check };
+  }).filter(Boolean);
 }
 
 // The raw TraceLab events as one row per event, for analysis software that wants a table rather than JSON lines.
 // t_ms counts from the trial's start (its item_begin event). Columns every event can have come first; anything else
 // an event carries goes into details as JSON. Definitions: static/lab/CODEBOOK.md ("Raw events CSV").
-export const EVENT_COLUMNS = ['code', 'session', 'trial_index', 't_ms', 'type', 'target', 'x', 'y', 'pointer', 'key', 'field', 'value', 'ms', 'details'];
-const EVENT_OWN = new Set(['t', 'type', 'item', 'target', 'x', 'y', 'pt', 'k', 'field', 'value', 'dwell', 'hold', 'ms']);
+export const EVENT_COLUMNS = ['code', 'session', 'trial_index', 't_ms', 'type', 'target', 'x', 'y', 'pointer', 'key', 'field', 'value', 'ms', 'details', 'seq', 'log_check'];
+const EVENT_OWN = new Set(['t', 'type', 'item', 'target', 'x', 'y', 'pt', 'k', 'field', 'value', 'dwell', 'hold', 'ms', 'n']);
 export async function rawEventRows(S, code) {
   const recs = (await exportRaw(S, code)).sort((a, b) => (a.session - b.session) || (a.index - b.index));
   const rows = [];
   for (const r of recs) {
     const ev = Array.isArray(r.events) ? r.events.filter(e => e && typeof e.t === 'number') : [];
     const begin = ev.find(e => e.type === 'item_begin'), t0 = begin ? begin.t : ev.length ? ev[0].t : 0;
+    // A log that should be there and is not still gets a row, so its absence is visible in the file.
+    if (!ev.length) rows.push({ ...Object.fromEntries(EVENT_COLUMNS.map(c => [c, ''])), code: r.code, session: r.session, trial_index: r.index, type: 'log_' + (r.check === 'lost' ? 'lost' : 'missing'), log_check: r.check });
     for (const e of ev) {
       const rest = Object.fromEntries(Object.entries(e).filter(([k]) => !EVENT_OWN.has(k)));
       const ms = e.dwell ?? e.hold ?? e.ms;
       rows.push({ code: r.code, session: r.session, trial_index: r.index, t_ms: Math.round((e.t - t0) * 10) / 10, type: String(e.type || ''),
         target: e.target ?? '', x: e.x ?? '', y: e.y ?? '', pointer: e.pt ?? '', key: e.k ?? '', field: e.field ?? '',
         value: e.value == null ? '' : typeof e.value === 'object' ? JSON.stringify(e.value) : e.value, ms: ms ?? '',
-        details: Object.keys(rest).length ? JSON.stringify(rest) : '' });
+        details: Object.keys(rest).length ? JSON.stringify(rest) : '', seq: e.n ?? '', log_check: r.check });
     }
   }
   return rows;
@@ -795,8 +825,8 @@ export function trialRow(S, r, p) {
     session: r.session, trial_index: r.index,
     ...S.type.trialRow(r),
     trial_ms: d.traces?.durationMs ?? '', mouse_path_px: d.traces?.mousePathPx ?? '', idle_ms: d.traces?.idleMs ?? '', hidden_ms: d.traces?.hiddenMs ?? '',
-    ...traceColumns(d.traces, d.raw),
-    onset_ms: d.timing?.onsetMs ?? '', onset_delay_ms: d.timing?.onsetDelayMs ?? '', frame_ms: d.timing?.frameMs ?? '', preloaded: d.timing?.preloaded == null ? '' : d.timing.preloaded ? 1 : 0,
+    ...traceColumns(d.traces, d.raw), traces_dropped: d.tracesDropped ? 1 : d.traces ? 0 : '',
+    onset_ms: d.timing?.onsetMs ?? '', onset_delay_ms: d.timing?.onsetDelayMs ?? '', first_submit_ms: d.timing?.firstSubmitMs ?? '', frame_ms: d.timing?.frameMs ?? '', preloaded: d.timing?.preloaded == null ? '' : d.timing.preloaded ? 1 : 0,
     fullscreen: d.fullscreen ? (d.fullscreen.atOnset ? 1 : 0) : '', fullscreen_exits: d.fullscreen ? d.fullscreen.exitsMs.length : '', fullscreen_exit_ms: d.fullscreen ? d.fullscreen.exitsMs.join('|') : '',
     views: s.views?.[r.index] ?? '', viewport_w: d.viewport?.w ?? '', viewport_h: d.viewport?.h ?? '',
     received_at: r.receivedAt ? new Date(r.receivedAt).toISOString() : '',
@@ -818,6 +848,7 @@ function traceColumns(tr, raw) {
     keystrokes: v('keystrokes'), deletions: v('deletions'), paste_count: v('pastes'), key_interval_ms: v('keyIntervalMedianMs'), key_hold_ms: v('keyHoldMedianMs'), typing_pauses: v('typingPauses'),
     key_interval_cv: v('keyIntervalCv'), scripted_events: 'untrustedInputs' in t ? (t.untrustedInputs || 0) + (t.unpressedClicks || 0) : '',
     trace_version: t.traceVersion || (tr ? '0.1.0' : ''), raw_events: raw ? raw.kept : '', raw_events_sent: raw ? raw.sent : '',
+    raw_status: rawStatus(raw), raw_missing: raw?.seq ? raw.seq.missing : '', item_started_at: raw?.startedAt ? new Date(raw.startedAt).toISOString() : '', clock_diff_ms: raw?.clockDiffMs ?? '',
     save_retries: 'saveRetries' in t ? t.saveRetries : ''
   };
 }
@@ -861,7 +892,7 @@ export async function deleteParticipant(S, id) {
   // Hook: a study type may hold more keys for this participant (the economic game: matching, moves, payments).
   const extra = S.type.purgeParticipant ? await S.type.purgeParticipant(S, p) : [];
   for (const [, pl] of await getMany(store, keys.filter(k => k.startsWith('plans/')))) if (pl && pl.latin) extra.push(markerKey(p, pl.session, pl.latin.row));   // frees the Latin-square row
-  await deleteKeys(store, keys.concat(extra, [`consent/${p.code}`, `cond/${p.condition}/${p.code}`, `cond-test/${p.condition}/${p.code}`, contactKey(p.code)]));
+  await deleteKeys(store, keys.concat(extra, [`consent/${p.code}`, `cond/${p.condition}/${p.code}`, `cond-test/${p.condition}/${p.code}`, contactKey(p.code), `screenout/${p.code}`]));
   await store.delete(pKey(p.code));
   return { ok: true, code: p.code, condition: p.condition, test: !!p.test, extraKeys: extra, records: keys.filter(k => k.startsWith('data/')).length };
 }

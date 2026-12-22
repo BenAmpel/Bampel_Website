@@ -7,8 +7,16 @@
 import { deleteKeys } from './store.mjs';
 
 const MUTABLE = [/^participants\//, /^content\/current$/, /^meta\//, /^admins\//];
-export const PREFIXES = ['participants/', 'consent/', 'plans/', 'started/', 'done/', 'views/', 'data/', 'raw/', 'contact/', 'cond/', 'cond-test/', 'content/', 'admins/', 'audit/', 'meta/', 'g/', 'calls/', 'callbacks/', 'files/', 'chats/', 'chatstt/', 'chattts/', 'chaterr/', 'chatopen/'];   // participant audio (audio/) is never copied: it is deleted on the IRB's schedule
+export const PREFIXES = ['participants/', 'consent/', 'plans/', 'started/', 'done/', 'views/', 'data/', 'raw/', 'contact/', 'cond/', 'cond-test/', 'content/', 'admins/', 'audit/', 'meta/', 'g/', 'calls/', 'callbacks/', 'files/', 'chats/', 'chatstt/', 'chattts/', 'chaterr/', 'chatopen/', 'screenout/', 'lock/'];   // participant audio (audio/) is never copied: it is deleted on the IRB's schedule
 const STATE = 'state/backup';
+// Written once, then rewritten while (or just after) the participant's session runs: data-quality counts, which grow, and
+// conversations, which are sealed once the item is stored. A copy made in between is out of date, and for a conversation it
+// is readable, so these are copied again for participants active since shortly before the last complete run (at most two days
+// back). The time is read from key names already listed (started/, views/, done/). They go last, so they never hold up new
+// answers or participant records in a large study that is still catching up.
+const REWRITTEN = /^(?:data\/([^/]+)\/s\d+\/dq$|(?:chats|chatstt|calls)\/([^/]+)\/)/;
+const RECENT_MS = 2 * 86400000, MARGIN_MS = 6 * 3600000;   // the margin covers an item that stays open for hours
+const recentCodes = (keys, since) => new Set(keys.map(k => k.match(/^(?:started|views|done)\/([^/]+)\/.*?(\d{12,})(?:-[0-9a-z]+)?$/)).filter(m => m && Number(m[2]) > since).map(m => m[1]));
 
 // The lab registry (researcher accounts with their password hashes and authenticator secrets, the studies list, the account activity log) is
 // mirrored the same way into 'lab-registry-backup'. Not copied: the session secret, links, sign-in counters, and revocation keys, which are
@@ -28,23 +36,25 @@ export async function runBackup(main, backup, { budgetMs = 20000, now = Date.now
   const [mainKeys, mirrorKeys] = await Promise.all([main, backup].map(async (store, i) =>
     (await Promise.all(prefixes.map(p => store.list((i ? 'm/' : '') + p)))).flat()));
   const have = new Set(mirrorKeys.map(k => k.slice(2)));
-  const todo = mainKeys.filter(k => !have.has(k)).concat(mainKeys.filter(k => have.has(k) && mutable.some(re => re.test(k))));
+  const prev = (await backup.get(STATE)) || {};
+  const recent = recentCodes(mainKeys, Math.max(now - RECENT_MS, (prev.lastCompleteAt || 0) - MARGIN_MS)), again = k => { const m = k.match(REWRITTEN); return !!m && recent.has(m[1] || m[2]); };
+  const todo = mainKeys.filter(k => !have.has(k)).concat(mainKeys.filter(k => have.has(k) && mutable.some(re => re.test(k))), mainKeys.filter(k => have.has(k) && again(k)));
   const stopAt = Math.max(t0 + budgetMs, Date.now() + Math.min(budgetMs, MIN_COPY_MS));
-  let next = 0, copied = 0, failed = 0;
+  let next = 0, copied = 0, failed = 0, gone = 0;
   const worker = async () => {
     while (next < todo.length && Date.now() < stopAt) {
       const k = todo[next++];
       try {
         const v = await main.get(k);
-        if (v != null) { await backup.set('m/' + k, v); have.add(k); }   // null: deleted since it was listed
+        if (v == null) { gone++; continue; }   // deleted since it was listed; if it was not, the next run lists and copies it
+        await backup.set('m/' + k, v); have.add(k);
         copied++;
       } catch { failed++; }
     }
   };
   await Promise.all(Array.from({ length: Math.min(COPY_AT_ONCE, todo.length) }, worker));
-  const done = copied === todo.length;
-  const state = { lastRunAt: now, complete: done, copied, pending: todo.length - copied, failed, keysInStudy: mainKeys.length, keysInMirror: have.size, ms: Date.now() - t0 };
-  const prev = (await backup.get(STATE)) || {};
+  const done = copied + gone === todo.length;
+  const state = { lastRunAt: now, complete: done, copied, pending: todo.length - copied - gone, failed, gone, keysInStudy: mainKeys.length, keysInMirror: have.size, ms: Date.now() - t0 };
   await backup.set(STATE, { ...prev, ...state, lastCompleteAt: done ? now : prev.lastCompleteAt || null });
   return state;
 }
@@ -71,7 +81,7 @@ export async function backupStatus(backup) {
 // Removes a participant from the mirror (a withdrawal or test cleanup must not leave copies behind).
 export async function purgeParticipant(backup, code, condition, extraKeys = []) {
   const keys = (await Promise.all(['data', 'raw', 'plans', 'started', 'done', 'views', 'g/p'].map(p => backup.list(`m/${p}/${code}/`)))).flat()
-    .concat([`m/participants/${code}`, `m/contact/${code}`, `m/consent/${code}`, `m/cond/${condition}/${code}`, `m/cond-test/${condition}/${code}`]).concat(extraKeys.map(k => 'm/' + k));
+    .concat([`m/participants/${code}`, `m/contact/${code}`, `m/consent/${code}`, `m/screenout/${code}`, `m/cond/${condition}/${code}`, `m/cond-test/${condition}/${code}`]).concat(extraKeys.map(k => 'm/' + k));
   await deleteKeys(backup, keys);
   return keys.length;
 }

@@ -102,7 +102,7 @@
         ['No input', has(row.no_input_ms) ? secs(Number(row.no_input_ms)) : '—'],
         ['Clicks', cur.clicks.length], ['Keys', cur.keys.length], ['Pointer', row.pointer_type || '—'],
         ['Hidden', has(row.hidden_ms) ? secs(Number(row.hidden_ms)) : '0 s'],
-        ['Events', cur.ev.length + (Number(row.raw_events_sent) > cur.ev.length ? ' of ' + row.raw_events_sent + ' (thinned)' : '')]
+        ['Events', cur.ev.length + (Number(row.raw_events_sent) > cur.ev.length ? ' of ' + row.raw_events_sent + (row.raw_status === 'cut' ? ' (cut)' : ' (thinned)') : '')]
       ];
       if (cur.scripted.length) chips.push(['Scripted input', cur.scripted.length, 'bad']);
       if (cur.reopened) chips.push(['Save retried', 'yes', 'warn']);
@@ -155,7 +155,7 @@
       cur.hovers.forEach(function (h) { bar(5, h[0], h[1], 'rp-m-hover', 'Over ' + h[2] + ' for ' + secs(h[1] - h[0])); });
       cur.away.forEach(function (a) { bar(6, a[0], a[1], 'rp-m-away', a[2] + ' for ' + secs(a[1] - a[0])); });
       cur.media.forEach(function (m) { dot(7, m.rt, 'rp-m-media', m.type.replace('media_', '') + (m.at != null ? ' at ' + m.at + ' s of the clip' : '') + ' (' + secs(m.rt) + ')'); });
-      cur.answers.forEach(function (a) { titled(el('path', { d: 'M' + x(a.rt) + ' ' + (lane(8) - 6) + ' l6 6 l-6 6 l-6 -6 z', class: 'rp-m-answer' }, tl), a.field + ' = ' + JSON.stringify(a.value) + ' at ' + secs(a.rt)); });
+      cur.answers.forEach(function (a) { titled(el('path', { d: 'M' + x(a.rt) + ' ' + (lane(8) - 6) + ' l6 6 l-6 6 l-6 -6 z', class: 'rp-m-answer' }, tl), a.field + (a.value === undefined ? ' (typed, ' + (a.len || 0) + ' characters)' : ' = ' + JSON.stringify(a.value)) + ' at ' + secs(a.rt)); });
       cur.scripted.forEach(function (s) { dot(9, s.rt, 'rp-m-scripted', 'Scripted ' + s.event + ' at ' + secs(s.rt)); });
       parts.head = el('line', { y1: 4, y2: H - 12, class: 'rp-head-line' }, tl);
     }

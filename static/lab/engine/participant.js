@@ -627,7 +627,7 @@
   // Screened out (a screening rule or failed check, or the study was full when they arrived): no further sessions,
   // and the panel's screened-out code. The page says "study full" when that is the reason.
   function showScreenedOut() {
-    progress.textContent = ''; S.lab = null;
+    progress.textContent = ''; stopTrace();
     api('handoff', { token: S.token, panelId: store(panelKey) || undefined }).then(function (r) {
       var full = r && r.reason === 'quota_full';
       show('<h1>' + Th(full ? 'full_title' : 'screenout_title') + '</h1>' + Tp(full ? 'full_body' : 'screenout_body') + '<div id="handoff" aria-live="polite"></div>');
@@ -635,7 +635,7 @@
     });
   }
   function showReturned() {
-    progress.textContent = ''; S.lab = null;
+    progress.textContent = ''; stopTrace();
     show('<h1>' + Th('returned_title') + '</h1>' + Tp('returned_body') + '<div id="handoff" aria-live="polite"></div>');
     handoff();
   }
@@ -679,7 +679,7 @@
       if (r.error) return showLogin(ERR[r.error] || ERR.server_error);
       S.plan = r;
       dqStart(r.session);
-      if (!S.lab && window.TraceLab) { S.lab = TraceLab.create({ study: studyId, version: '3.0.0', sink: { type: 'local' }, mouseSampleMs: 50 }); S.lab.start(); }
+      if (!S.lab && window.TraceLab) { S.lab = TraceLab.create({ study: studyId, version: '3.0.0', sink: { type: 'local' }, mouseSampleMs: 50, load: dqLoad }); S.lab.start(); }
       measureFrames();
       runChecks(r.session, function () { if (env().preload) return preloadPlan(S.plan, 0); next(); });
     });
@@ -917,10 +917,12 @@
     }
     startTrial(trial, index);
   }
+  function stopTrace() { if (S.lab) S.lab.stop(); S.lab = null; }   // also takes its listeners off the page
   function startTrial(trial, index) {
     var p = S.plan, isPractice = index === 'practice';
     if (!isPractice) api('view', { token: S.token, session: p.session, index: index });   // a reload re-shows it; the server counts views
-    var t0 = performance.now(), answerLog = [], onset = null, fsAtOnset = null;
+    var t0 = performance.now(), answerLog = [], onset = null, fsAtOnset = null, firstSubmit = null;
+    window.scrollTo(0, 0);   // before the item begins, so the jump from the page before is not measured as the participant's scrolling
     if (S.lab) { S.lab.events.length = 0; S.lab.beginItem(isPractice ? 'practice' : 't' + index, stage); }
     var ctx = {
       trial: trial, index: index, isPractice: isPractice, plan: p, content: S.content,
@@ -938,11 +940,18 @@
           onset = ts; fsAtOnset = !!(document.fullscreenElement || document.webkitFullscreenElement);
         });
       },
-      record: function (name, value) { answerLog.push({ atMs: ctx.ms(), name: name, value: value }); if (S.lab) S.lab.recordAnswer(name, value); },
+      // typed: the answer is typed text (a type says so, or the question on screen is a text or number box). TraceLab then
+      // logs its length only; the server removes the text as well (netlify/lib/lab/rawlog.mjs).
+      record: function (name, value, typed) {
+        answerLog.push({ atMs: ctx.ms(), name: name, value: value });
+        if (S.lab) S.lab.recordAnswer(name, value, typed || Array.prototype.some.call(stage.querySelectorAll('textarea, input.num, input.line'), function (el) { return el.name === name; }));
+      },
       submit: function (fields, onError) {
+        // A retry after a failed save sends a later rtMs (it includes the wait), so the first press is kept as well.
+        if (firstSubmit == null) firstSubmit = performance.now() - t0;
         var feats = S.lab ? S.lab.endItem({}) : null, raw = S.lab ? S.lab.events.splice(0) : [];
         var data = Object.assign({}, fields, { answerLog: answerLog, traces: feats ? feats.features : null, rawEvents: raw, viewport: { w: window.innerWidth, h: window.innerHeight },
-          timing: { onsetMs: onset, onsetDelayMs: onset != null ? onset - t0 : null, frameMs: S.frameMs, preloaded: env().preload ? !!S.preloaded : null },
+          timing: { onsetMs: onset, onsetDelayMs: onset != null ? onset - t0 : null, firstSubmitMs: firstSubmit, frameMs: S.frameMs, preloaded: env().preload ? !!S.preloaded : null },
           fullscreen: env().fullscreen ? { atOnset: fsAtOnset, exitsMs: (S.fsExits || []).filter(function (x) { return x >= t0; }).map(function (x) { return x - t0; }) } : undefined });
         var sendsDevice = !!(S.lab && !S.deviceSent[p.session] && !isPractice);
         if (sendsDevice) data.device = S.lab.device;
@@ -1015,7 +1024,7 @@
     });
   }
   function showDone(st) {
-    progress.textContent = ''; S.lab = null;
+    progress.textContent = ''; stopTrace();
     if (st && st.screenedOut) return showScreenedOut();
     if (st && st.finished) return showFinished(st);
     // One sitting split into sessions (for example screening, then the study): go straight on to the next one.
@@ -1039,6 +1048,7 @@
   if (document.addEventListener) {
     document.addEventListener('keydown', function (e) {
       if (!isTextBox(e.target) || e.key == null || (e.key.length !== 1 && e.key !== 'Backspace')) return;
+      if (e.repeat) return;   // a key held down is one press, not fast typing
       var now = performance.now(); DQ.keys++; if (lastKey && now - lastKey < 30) DQ.fastKeys++; lastKey = now; keyBudget += 1;
     }, true);
     document.addEventListener('paste', function (e) {
@@ -1064,7 +1074,10 @@
     DQ_COUNTS.forEach(function (k) { d[k] = DQ[k] - (dqBase.session === session ? dqBase[k] || 0 : 0); });
     var s = session + JSON.stringify(d);
     if (s === dqSent) return;
-    dqSent = s; post('dq', { token: S.token, session: session, data: d });   // best effort: no retry, never blocks the page
+    dqSent = s;
+    // Never blocks the page. A report that did not arrive is sent again with the next one.
+    var again = function () { if (dqSent === s) dqSent = ''; }, sent = post('dq', { token: S.token, session: session, data: d });
+    if (sent && sent.then) sent.then(function (r) { if (r && r.error) again(); }, again);
   }
 
   // ---------- what study types get ----------
