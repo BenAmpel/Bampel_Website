@@ -22,7 +22,7 @@
   }
   function titled(node, text) { var t = document.createElementNS(NS, 'title'); t.textContent = text; node.appendChild(t); return node; }
   function secs(ms) { return (ms / 1000).toFixed(ms < 10000 ? 2 : 1) + ' s'; }
-  function itemName(r) { return r.item_id || r.alert_id || r.item_title || (r.target ? r.target + (r.distractor ? ' / ' + r.distractor : '') : '') || ''; }
+  function itemName(r) { return r.item_id || r.alert_id || r.stimulus_id || r.item_title || (r.target ? r.target + (r.distractor ? ' / ' + r.distractor : '') : '') || ''; }
 
   // Pair begin/end events into spans: [start, end, label]. An open span ends at the end of the trial.
   function spans(ev, open, close, keyOf, end) {
@@ -63,7 +63,8 @@
 
   function open(box, opts) {
     var esc = opts.esc, raw = (opts.raw || []).slice().sort(function (a, b) { return (a.session - b.session) || (a.index - b.index); });
-    var rows = {}; (opts.rows || []).forEach(function (r) { rows[r.session + ':' + r.trial_index] = r; });
+    // item_index: the stored number, on rows whose trial_index is a presentation order (smishing).
+    var rows = {}; (opts.rows || []).forEach(function (r) { rows[r.session + ':' + (r.item_index != null && r.item_index !== '' ? r.item_index : r.trial_index)] = r; });
     if (!raw.length) { box.innerHTML = '<div class="rp-head"><h2>Replay: <code>' + esc(opts.code) + '</code></h2><button type="button" class="secondary small" data-rp="close">Close</button></div><p class="muted">No behavior traces are stored for this participant yet (traces are saved with each finished trial).</p>'; wireClose(); return; }
     box.innerHTML = '<div class="rp-head"><h2>Replay: <code>' + esc(opts.code) + '</code></h2><div class="row">' +
         (opts.save ? '<button type="button" class="secondary small" data-rp="png">Save image</button><button type="button" class="secondary small" data-rp="video">Save video</button>' : '') +
