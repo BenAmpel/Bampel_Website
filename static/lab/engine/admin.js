@@ -728,7 +728,7 @@
   // A plugin's subtabs: a list, or a function of the content (the Builder tab shows only for studies it can draw).
   function pluginSubs() { return (typeof plugin.subtabs === 'function' ? plugin.subtabs(draft || {}) : plugin.subtabs) || []; }
   // The side list is drawn in the order a participant meets it. subs() keeps its order; only the drawing is grouped.
-  var GROUP = { consent: 'before', pre: 'before', post: 'after', text: 'throughout', environment: 'delivery', order: 'delivery' };
+  var GROUP = { consent: 'before', pre: 'before', post: 'after', text: 'throughout', environment: 'delivery', measures: 'delivery', order: 'delivery' };
   function subGroups() {
     var list = subs();
     return ['before', 'study', 'after', 'throughout', 'delivery'].map(function (g) {
@@ -739,7 +739,7 @@
   }
   // The default section: the study type's first section (Builder on builder studies); with none, the first one drawn.
   function firstSub() { var f = subs()[0][0]; return GROUP[f] ? subGroups()[0][1][0][0] : f; }
-  function subs() { return pluginSubs().concat([['pre', 'Start-of-session survey'], ['post', 'End-of-session survey'], ['consent', 'Sign-up & consent'], ['environment', 'Devices & timing']].concat(me && /^(multimodal|vignettes)$/.test(me.study.type) ? [['order', 'Block order']] : []).concat([['text', 'Screen text']])); }
+  function subs() { return pluginSubs().concat([['pre', 'Start-of-session survey'], ['post', 'End-of-session survey'], ['consent', 'Sign-up & consent'], ['environment', 'Devices & timing'], ['measures', 'Behavior measures']].concat(me && /^(multimodal|vignettes)$/.test(me.study.type) ? [['order', 'Block order']] : []).concat([['text', 'Screen text']])); }
   // The rows of a Williams design (as netlify/lib/lab/latin.mjs builds them), for the preview on the Block order tab.
   function williams(n) {
     var first = [0], k, rows = [], r;
@@ -752,7 +752,7 @@
     if (draft && !force) return renderEditor();
     Promise.all([getJSON('content'), getJSON('content-history'), getJSON('participants')]).then(function (res) {
       var c = res[0];
-      META = { text: c._textFields, type: c._meta || {}, conditions: c._conditions || [], rules: c._surveyRules || [], qtypes: c._questionTypes || Object.keys(QTYPE_LABEL), presets: c._panelPresets || [], languages: c._languages || null };
+      META = { text: c._textFields, type: c._meta || {}, conditions: c._conditions || [], rules: c._surveyRules || [], qtypes: c._questionTypes || Object.keys(QTYPE_LABEL), presets: c._panelPresets || [], languages: c._languages || null, measures: c._measures || [] };
       Object.keys(c).forEach(function (k) { if (k[0] === '_') delete c[k]; });
       A.locked = !!c.locked; delete c.locked;   // the structure lock (a builder study with real participants), not part of the content
       saved = c; draft = clone(saved); A.draft = draft; setDirty(false);
@@ -1045,6 +1045,19 @@
           return '<details class="vcard"' + (i === 0 ? ' open' : '') + '><summary>Session ' + (i + 1) + ': ' + rows.length + ' orders of ' + units.length + ' ' + (blocks ? 'blocks' : 'items') + '</summary><div class="table-wrap"><table><tr><th>Order</th><th>Shown as</th></tr>' +
             rows.slice(0, 24).map(function (r, k) { return '<tr><td>' + (k + 1) + '</td><td class="wrap-cell">' + r.map(function (x) { return esc(units[x]); }).join(' → ') + '</td></tr>'; }).join('') + '</table></div></details>';
         }).join('');
+    } else if (sub === 'measures') {
+      var bm = draft.measures || (draft.measures = {});
+      if (!bm.on) bm.on = {};
+      if (!bm.consent) bm.consent = {};
+      h = '<p class="muted">Extra measures of how people work through the study. All are off unless you turn them on here. Each one you turn on adds a line to the consent page and <code>m_</code> columns to the exports. Turning one on may need an IRB amendment first; the change does not touch your IRB-approved box.</p>' +
+        (META.measures || []).map(function (m) {
+          var on = bm.on[m.key] === true;
+          return checkbox('data-path="measures.on.' + m.key + '" data-bool="1"', on, '<strong>' + esc(m.label) + '</strong>') +
+            '<p class="muted">' + esc(m.help) + (m.key === 'attention' ? ' <em>Page times are kept only for participants who agree after you turn it on. The rest is worked out at export from saved answers, for all participants.</em>' : m.needsConsent ? ' <em>Made only for participants who agree after you turn it on.</em>' : ' <em>Worked out at export from data the study already keeps, for all participants, earlier ones included.</em>') + '</p>' +
+            (on ? field('Line on the consent page', area('measures.consent.' + m.key, bm.consent[m.key] || m.consent, 2)) : '') +
+            (on && m.threshold ? field('Fastest believable answer to an item, in ms (' + m.threshold.lo + ' to ' + m.threshold.hi + ')', num('measures.minAnswerMs', bm.minAnswerMs != null ? bm.minAnswerMs : m.threshold.def, m.threshold.lo, m.threshold.hi)) : '');
+        }).join('') +
+        '<p class="muted">These switches control the summaries, not the event log: every study already records mouse movement, key timing (never which letter), pastes and time away from the page. Turning a measure off hides its columns; summaries already stored are kept and come back if you turn it on again. The codebook download describes each column.</p>';
     } else if (sub === 'environment') {
       var ev = draft.environment || (draft.environment = { preload: false });
       h = '<h3 style="margin:0 0 8px">Devices and browsers</h3>' +

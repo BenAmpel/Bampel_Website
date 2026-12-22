@@ -5,6 +5,8 @@
 // privacy, participants), a section of Edit study (sub), and a control to focus. Wording is for researchers, not developers.
 // facts: { sealed, unsealedOk, keyRequired, conditions: [id], previewed: { [condition]: at }, selfTest: { version, conds: { [condition]: { at, passed, failed } } } | null }
 
+import { CATALOG, enabledMeasures } from './measures.mjs';
+
 // A bracket that marks text to be replaced: [PHONE], [DATA FREEZE DATE], [Insert name]. Not a link ([text](url)).
 const PLACEHOLDER_RE = /\[(?:[A-Z][A-Z0-9 /&.'-]{1,60}|(?:insert|replace|todo|tbd|fill in|your)[^\]\n]{0,80})\](?!\()/g;
 // A marker the lab's own templates put where the IRB-approved consent text goes: [Draft. ...], [DRAFT placeholder: ...], [Paste ...].
@@ -19,6 +21,7 @@ function participantText(c) {
   for (const p of Array.isArray(consent.paragraphs) ? consent.paragraphs : []) out.push([p, { tab: 'content', sub: 'consent' }]);
   out.push([consent.agreeLabel, { tab: 'content', sub: 'consent' }]);
   if (consent.recording) out.push([consent.recording.label, { tab: 'content', sub: 'consent' }]);
+  for (const k of Object.keys(c.measures?.consent || {})) out.push([c.measures.consent[k], { tab: 'content', sub: 'measures' }]);
   for (const v of Object.values(c.text || {})) out.push([v, { tab: 'content', sub: 'text' }]);
   for (const kind of ['pre', 'post']) for (const q of (c.survey && c.survey[kind]) || []) out.push([q && q.text, { tab: 'content', sub: kind }]);
   if (c.chat) { out.push([c.chat.scenario, { tab: 'content', sub: 'chat' }]); out.push([c.chat.opening, { tab: 'content', sub: 'chat' }]); }
@@ -54,6 +57,12 @@ export function launchChecklist(S, c, facts = {}) {
     consent.approved === true ? `You confirmed that the IRB approved this consent text${protocol ? ` (protocol ${protocol})` : ''}.`
       : 'Tick the IRB-approved box once your IRB has approved this consent text. Until then, participants see a banner that says it is a draft.',
     { tab: 'content', sub: 'consent', focus: 'irb' });
+
+  // Optional behavior measures: the consent text changes with them, so the approval above has to cover them.
+  const on = CATALOG.filter(m => enabledMeasures(c, S.type.id).includes(m.key));
+  if (on.length) add('behavior_measures', false, 'recommended', 'Behavior measures covered by the IRB approval',
+    `This study has ${plural(on.length, 'behavior measure', 'behavior measures')} turned on (${on.map(m => m.label.toLowerCase()).join(', ')}), and the consent page shows a line for each. Check that your approved protocol and consent text cover them. This reminder stays while any is on.`,
+    { tab: 'content', sub: 'measures' });
 
   // Study key, or the owner's choice to run without one.
   const noKey = facts.unsealedOk === true && facts.keyRequired !== true;

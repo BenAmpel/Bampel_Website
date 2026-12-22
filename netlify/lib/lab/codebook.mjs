@@ -8,6 +8,7 @@ import { csvCell } from './engine.mjs';
 import { itemsFor } from './content.mjs';
 import { platformInfo } from './version.mjs';
 import { DQ_CODEBOOK } from './quality.mjs';
+import { CAPTURED_COLUMNS, measureCodebook } from './measures.mjs';
 
 const SHARED_ID = [
   ['code', 'id', 'Study ID: a keyed hash of the email or panel ID (P-...), or a pilot access code. Never the email or panel ID.'],
@@ -68,12 +69,12 @@ const SHARED_TRIAL_TAIL = [
 // frame), device, full-screen, session and data-quality columns stay: they are analysis variables, not traces.
 export const TRACE_COLUMNS = new Set(['trial_ms', 'mouse_path_px', 'idle_ms', 'hidden_ms', 'first_interaction_ms', 'no_input_ms', 'longest_no_input_ms', 'clicks',
   'pointer_type', 'scroll_px', 'window_blurs', 'keystrokes', 'deletions', 'paste_count', 'key_interval_ms', 'key_hold_ms', 'typing_pauses', 'key_interval_cv',
-  'scripted_events', 'trace_version', 'raw_events', 'raw_events_sent', 'raw_status', 'raw_missing', 'traces_dropped', 'item_started_at', 'clock_diff_ms', 'save_retries']);
+  'scripted_events', 'trace_version', 'raw_events', 'raw_events_sent', 'raw_status', 'raw_missing', 'traces_dropped', 'item_started_at', 'clock_diff_ms', 'save_retries', ...CAPTURED_COLUMNS]);
 // Rows without those columns. Wide rows name trial measures s{n}_{item}_{measure}; start- and end-of-session survey
 // columns (s{n}_pre_..., s{n}_post_...) are answers and always stay, whatever the question is called.
 export function dropTraces(rows, kind) {
   const isTrace = kind === 'wide'
-    ? k => /^s\d+_/.test(k) && !/^s\d+_(pre|post)_/.test(k) && [...TRACE_COLUMNS].some(m => k.endsWith('_' + m))
+    ? k => (/^s\d+_/.test(k) && !/^s\d+_(pre|post)_/.test(k) && [...TRACE_COLUMNS].some(m => k.endsWith('_' + m))) || /^s\d+_(pre|post)_m_(page_ms|ms_per_question)$/.test(k)
     : k => TRACE_COLUMNS.has(k);
   return rows.map(r => Object.fromEntries(Object.entries(r).filter(([k]) => !isTrace(k))));
 }
@@ -319,6 +320,9 @@ export function buildCodebook(S, c) {
       ['cb_sequence', 'list', `The session's ${units} in the order shown, as their positions in the design (> separated; 2>1>3 = the second ${units.slice(0, -1)} first).`]], 'engine');
   }
 
+  const measures = file => { for (const { row, applies } of measureCodebook(file, c, typeId)) add(file, [row], 'behavior measure', applies); };   // only the ones that are on
+  measures('trials');
+
   // ----- surveys CSV -----
   add('surveys', SHARED_ID.map(r => (r[0] === 'condition' ? [r[0], r[1], r[2], condValues] : r)), 'engine');
   add('surveys', SHARED_SURVEY, 'engine');
@@ -337,6 +341,8 @@ export function buildCodebook(S, c) {
     }
   }
   orderEntries('surveys', (c.survey.pre || []).concat(c.survey.post || []), v => v, out);
+
+  measures('surveys');
 
   // ----- wide CSV (one row per participant; column patterns, see wide.mjs) -----
   add('wide', [
@@ -359,6 +365,7 @@ export function buildCodebook(S, c) {
     ['s{n}_quiz_percent', 'number', 'quiz_points / quiz_possible x 100.'], ['s{n}_quiz_to_grade', 'integer', 'Short-text answers waiting to be graded by hand.'],
     ['s{n}_quiz_late', 'integer', 'Answers that arrived after the time limit (scored 0).'], ['s{n}_quiz_unanswered', 'integer', 'Questions left without an answer.']
   ], 'quiz');
+  measures('wide');
   return out;
 }
 

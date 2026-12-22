@@ -8,6 +8,7 @@
 import { EXTRA_TYPES, simulateExtra } from './questiontypes.mjs';
 import * as E from './engine.mjs';
 import { getContent } from './content.mjs';
+import { enabledMeasures } from './measures.mjs';
 import { evalDisplay, orderItems } from './logic.mjs';
 
 function parseCsv(text) {
@@ -67,7 +68,7 @@ export async function runSelfTest(S, { condition, code, keep = false, budgetMs =
       const lg = await E.login(S, { code });
       ok(lg.token && await E.verifyToken(S, lg.token) === code, 'Sign-in token issued and accepted');
       ok((await E.startSession(S, code)).error === 'no_consent', 'Sessions are blocked before consent');
-      await E.consent(S, code, true);
+      await E.consent(S, code, true, Date.now(), { measures: enabledMeasures(c, S.type.id) });
       st.stage = 'sessions';
     }
     while (st.stage === 'sessions') {
@@ -131,8 +132,8 @@ async function verify(S, c, st, ok) {
   for (let s = 1; s <= nS; s++) plans[s] = await S.store.get(`plans/${code}/s${s}`);
   // One read of this participant's records; both CSVs are built from it exactly as the exports are.
   const full = await E.exportRecords(S, [code]), person = full.participants[0];
-  const trialsText = E.toCsv(full.records.filter(x => /\/t\d+$/.test(x.key)).map(x => E.trialRow(S, x, person)), E.FIRST_COLUMNS);
-  const surveysText = E.toCsv(full.records.filter(x => /\/survey-(pre|post)$/.test(x.key)).map(x => E.surveyRow(x, person)), E.FIRST_COLUMNS.slice(0, 6));
+  const trialsText = E.toCsv(full.records.filter(x => /\/t\d+$/.test(x.key)).map(x => E.trialRow(S, x, person, c)), E.FIRST_COLUMNS);
+  const surveysText = E.toCsv(full.records.filter(x => /\/survey-(pre|post)$/.test(x.key)).map(x => E.surveyRow(x, person, S, c)), E.FIRST_COLUMNS.slice(0, 6));
   const trialsCsv = parseCsv(trialsText), surveysCsv = parseCsv(surveysText);
   const nTrials = Object.values(plans).reduce((n, p) => n + (p ? p.trials.length : 0), 0);
   ok(trialsCsv.length === nTrials, `Trials CSV has ${nTrials} rows (got ${trialsCsv.length})`);

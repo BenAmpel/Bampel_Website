@@ -106,7 +106,7 @@ export async function integrityReport(S, c, { includeTest = false, now = Date.no
   const recs = { records: all.records.filter(r => keep.has(r.code)), participants: all.participants.filter(p => keep.has(p.code)) };
   const wide = Object.fromEntries(wideRows(S, recs, c).map(w => [w.code, w]));
   const byCode = Object.fromEntries(recs.participants.map(p => [p.code, p]));
-  const trials = S.type.exportTrials ? [] : recs.records.filter(r => /\/t\d+$/.test(r.key)).map(r => ({ r, row: E.trialRow(S, r, byCode[r.code]) }));
+  const trials = S.type.exportTrials ? [] : recs.records.filter(r => /\/t\d+$/.test(r.key)).map(r => ({ r, row: E.trialRow(S, r, byCode[r.code], c) }));
   const stats = itemStats(trials);
   const people = recs.participants.map(p => {
     const mine = trials.filter(t => t.r.code === p.code), w = wide[p.code] || {};

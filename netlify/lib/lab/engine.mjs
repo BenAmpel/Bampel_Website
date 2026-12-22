@@ -29,6 +29,7 @@ import { recordPanelMeta } from './recruit.mjs';
 import { randomizeQuestions, orderColumns } from './order.mjs';
 import { quotaState } from './quota.mjs';
 import { cleanFullscreen } from './envcheck.mjs';
+import { activeMeasures, captureSurvey, captureTrial, consentedMeasures, surveyMeasures, trialMeasures } from './measures.mjs';
 import { chooseRow, applyRow, markerKey, latinColumns } from './latin.mjs';
 import { EXTRA_TYPES, cleanExtra } from './questiontypes.mjs';
 import { failureCount, recordFailure } from './limits.mjs';
@@ -365,12 +366,13 @@ export async function resume(S, pid, now = Date.now()) {
 // opts.recording: the separate consent to have the voice recorded (studies that turn it on). Kept on the
 // participant record, so it holds for later sessions; a participant who said no types instead of speaking.
 export async function consent(S, code, agree, now = Date.now(), opts = {}) {
-  const rec = (await getContent(S.store, S.type)).consent.recording;   // only asked (and kept) when the study records
+  const c = await getContent(S.store, S.type), rec = c.consent.recording;   // only asked (and kept) when the study records
   const recording = typeof opts.recording === 'boolean' && rec && rec.enabled ? opts.recording : undefined;
   if (agree && rec && rec.enabled && rec.required && recording !== true) return { error: 'recording_required', status: 400 };
-  if (agree) await setNew(S.store, `consent/${code}`, { at: now, ...(recording !== undefined ? { recording } : {}) });
+  const measures = agree ? consentedMeasures(c, S.type.id, opts.measures) : [];   // optional behavior measures whose lines were shown
+  if (agree) await setNew(S.store, `consent/${code}`, { at: now, ...(recording !== undefined ? { recording } : {}), ...(measures.length ? { measures } : {}) });
   const u = await update(S.store, pKey(code), d => {
-    if (agree) { d.consentedAt = d.consentedAt || now; if (recording !== undefined && d.recordingConsent === undefined) d.recordingConsent = recording; }
+    if (agree) { d.consentedAt = d.consentedAt || now; if (recording !== undefined && d.recordingConsent === undefined) d.recordingConsent = recording; if (measures.length && d.consentedAt === now) d.measures = measures; }
     else d.declinedAt = now;
   });
   if (u.error) return u.error === 'not_found' ? { error: 'invalid_code', status: 401 } : u;
@@ -451,7 +453,8 @@ export async function startSession(S, code, now = Date.now(), extra = {}) {
   }
   const s = prog.sessions[n] || {};
   const state = { trialsDone: s.trialsDone || [], practiceDone: s.practiceDone || !plan.practice, preSurveyDone: s.preSurveyDone || !(plan.preItems || []).length, code: p.code };   // code: for types that bind data to the participant (multimodal recordingTag)
-  return { ...publicPlan(S, plan, state), contentVersion: plan.contentVersion };
+  const measures = activeMeasures(c, S.type.id, p);   // the measures this browser should make (only paragraph and page times need it)
+  return { ...publicPlan(S, plan, state), contentVersion: plan.contentVersion, ...(measures.length ? { measures } : {}) };
 }
 
 export async function viewTrial(S, code, session, index, now = Date.now()) {
@@ -510,6 +513,9 @@ export async function saveTrial(S, code, session, index, data, now = Date.now())
     // failed write lost. If the log alone cannot be stored, the answers are saved and the record says the log is lost.
     const raw = prepareRaw(data?.rawEvents, plan);
     if (raw.summary) clean.raw = raw.summary;
+    const active = activeMeasures(await getContent(store, S.type), S.type.id, p);   // optional measures (measures.mjs): on, and agreed to
+    const m = active.length ? captureTrial(active, data) : null;
+    if (m) clean.m = m;
     // The type's record fields include a copy of the item and answer key as scored, so later content
     // edits never change this record.
     const rec = { code: p.code, condition: p.condition, session, index, ...S.type.recordFields(t, plan), contentVersion: plan.contentVersion, receivedAt: now, data: clean,
@@ -544,7 +550,7 @@ async function saveRaw(store, key, value) {
 // A study that requires browser sealing (seal.mjs, requireBrowser) refuses free text that arrives readable.
 const SEAL_REQUIRED = { error: 'seal_required', status: 400, hint: 'This study accepts answers only when they are encrypted in your browser. Please use a current version of Chrome, Edge, Firefox, or Safari.' };
 
-export async function saveSurvey(S, code, session, kind, data, now = Date.now()) {
+export async function saveSurvey(S, code, session, kind, data, now = Date.now(), extra = {}) {
   const store = S.store, p = await loadParticipant(S, code);
   if (!p) return { error: 'invalid_code', status: 401 };
   if (!['pre', 'post'].includes(kind)) return { error: 'bad_kind', status: 400 };
@@ -565,8 +571,9 @@ export async function saveSurvey(S, code, session, kind, data, now = Date.now())
   const answers = cleanAnswers(data, items, { condition: p.condition, embedded: plan.embedded, seal });
   if (seal && seal.requireBrowser && seal.plainText) return SEAL_REQUIRED;
   const sealed = seal && (seal.fromBrowser || seal.sealedHere) ? { sealed: seal.counts() } : {};
+  const m = captureSurvey(activeMeasures(c, S.type.id, p), extra.pages);
   const created = await setNew(store, key, { code: p.code, condition: p.condition, session, kind, contentVersion: plan.contentVersion, receivedAt: now, ...(plan.order?.[kind] ? { shown: plan.order[kind] } : {}),
-    ...(plan.embedded && Object.keys(plan.embedded).length ? { embedded: plan.embedded } : {}), ...sealed, data: answers });
+    ...(plan.embedded && Object.keys(plan.embedded).length ? { embedded: plan.embedded } : {}), ...sealed, ...(m ? { m } : {}), data: answers });
   if (created && kind === 'post') await store.set(`done/${p.code}/s${session}-${now}`, { at: now });
   // Screening questions (for example eligibility): the type's rules decide whether these answers end the study.
   const why = created && S.type.screenSurvey ? S.type.screenSurvey(c, kind, session, (await store.get(key))?.data || {}) : null;
@@ -818,7 +825,7 @@ export async function rawEventRows(S, code) {
 // One analysis row per trial: shared columns, then the type's measures. Definitions: static/lab/CODEBOOK.md.
 // condition: the arm the record was made under. A builder study that assigns at session 2 or later records session-1
 // rows before the arm exists; those take the participant's arm once it is known, so filtering on condition keeps them.
-export function trialRow(S, r, p) {
+export function trialRow(S, r, p, c = null) {
   const d = r.data || {}, s = p?.sessions?.[r.session] || {}, prev = (p?.completed || []).find(x => x.session === r.session - 1);
   return {
     code: r.code, condition: r.condition || p?.condition || '', test: p?.test ? 1 : 0, label: p?.label || '', self_signup: p?.selfSignup ? 1 : 0,
@@ -834,7 +841,8 @@ export function trialRow(S, r, p) {
     days_since_prev_session: prev && s.startedAt ? ((s.startedAt - prev.completedAt) / 864e5).toFixed(2) : '',
     content_version: r.contentVersion ?? 0,
     ...orderColumns(r.shown),   // the order the item's questions and options were shown in, when shuffled
-    ...latinColumns(r.latin)   // the Latin-square row and block order of this session
+    ...latinColumns(r.latin),   // the Latin-square row and block order of this session
+    ...trialMeasures(S.type.id, r, c)   // optional behavior measures (none while they are off)
   };
 }
 
@@ -853,21 +861,21 @@ function traceColumns(tr, raw) {
   };
 }
 
-export function surveyRow(r, p) {
+export function surveyRow(r, p, S = null, c = null) {
   const row = { code: r.code, condition: r.condition || p?.condition || '', test: p?.test ? 1 : 0, label: p?.label || '', self_signup: p?.selfSignup ? 1 : 0,
     session: r.session, survey: r.kind, content_version: r.contentVersion ?? 0, received_at: r.receivedAt ? new Date(r.receivedAt).toISOString() : '' };
   for (const [k, v] of Object.entries(r.embedded || {})) if (/^[a-z][a-z0-9_]{0,40}$/.test(k)) row[`ed_${k}`] = v;   // embedded data (URL parameters, constants)
   for (const [k, v] of Object.entries(r.data || {})) if (/^[a-z][a-z0-9_]{0,40}$/.test(k)) row[k in row ? `q_${k}` : k] = v;
-  return Object.assign(row, orderColumns(r.shown, row));
+  return Object.assign(row, orderColumns(r.shown, row), S ? surveyMeasures(S.type.id, r, c) : {});
 }
 
 export async function exportRows(S, kind, codes) {
-  const { records, participants } = await exportRecords(S, codes);
+  const { records, participants } = await exportRecords(S, codes), c = await getContent(S.store, S.type);
   const byCode = Object.fromEntries(participants.map(p => [p.code, p]));
-  if (kind === 'surveys') return records.filter(r => /\/survey-(pre|post)$/.test(r.key)).map(r => surveyRow(r, byCode[r.code]));
+  if (kind === 'surveys') return records.filter(r => /\/survey-(pre|post)$/.test(r.key)).map(r => surveyRow(r, byCode[r.code], S, c));
   // Hook: a study type may build its own trial rows (the economic game writes one row per round and stage).
   if (S.type.exportTrials) return S.type.exportTrials(S, records.filter(r => /\/t\d+$/.test(r.key)), byCode, codes);
-  return records.filter(r => /\/t\d+$/.test(r.key)).map(r => trialRow(S, r, byCode[r.code]));
+  return records.filter(r => /\/t\d+$/.test(r.key)).map(r => trialRow(S, r, byCode[r.code], c));
 }
 
 // CSV cells: quoted when needed; text a spreadsheet would run as a formula is neutralized.

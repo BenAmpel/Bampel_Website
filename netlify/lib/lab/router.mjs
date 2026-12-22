@@ -25,6 +25,7 @@ import { buildCodebook, codebookCsv, codebookMarkdown, dropTraces } from './code
 import { wideRows, WIDE_FIRST } from './wide.mjs';
 import { integrityReport } from './integrity.mjs';
 import { saveChecks, LANGUAGES } from './envcheck.mjs';
+import { catalogFor } from './measures.mjs';
 import { saveDq } from './quality.mjs';
 import { buildBundle } from './bundle.mjs';
 import { failureCount, recordFailure, clientIp } from './limits.mjs';
@@ -114,7 +115,7 @@ export async function handle(req, { getStore, env, now, fetch: fetchImpl = globa
       const idx = body.index === 'practice' ? 'practice' : Number(body.index);
       switch (route) {
         case 'resume': return reply(await E.resume(S, pid));
-        case 'consent': return reply(await E.consent(S, pid, body.agree === true, Date.now(), { recording: typeof body.recording === 'boolean' ? body.recording : undefined }));
+        case 'consent': return reply(await E.consent(S, pid, body.agree === true, Date.now(), { recording: typeof body.recording === 'boolean' ? body.recording : undefined, measures: body.measures }));
         case 'session': {
           const r = await E.startSession(S, pid, Date.now(), { embedded: body.embedded });
           // setup checks already saved for this session (a reload goes straight on)
@@ -123,7 +124,7 @@ export async function handle(req, { getStore, env, now, fetch: fetchImpl = globa
         }
         case 'view': return reply(await E.viewTrial(S, pid, Number(body.session), idx));
         case 'trial': return reply(await E.saveTrial(S, pid, Number(body.session), idx, body.data));
-        case 'survey': return reply(await E.saveSurvey(S, pid, Number(body.session), body.kind, body.data));
+        case 'survey': return reply(await E.saveSurvey(S, pid, Number(body.session), body.kind, body.data, Date.now(), { pages: body.pages }));
         case 'dq': return reply(await saveDq(S, E, pid, Number(body.session), body.data));   // data-quality signals (quality.mjs)
         case 'checks': return reply(await saveChecks(S, E, pid, Number(body.session), body.data, (await content.getContent(S.store, type)).environment));   // setup checks (envcheck.mjs)
         case 'withdraw': { const r = await recruit.markReturned(S, pid); if (r.error) return reply(r); }   // then the returned code, as for handoff
@@ -210,7 +211,7 @@ export async function handle(req, { getStore, env, now, fetch: fetchImpl = globa
         case 'records': return json(await E.exportRecords(S, codes.length ? codes : ['none']));
         case 'raw': return json(codes.length === 1 ? await E.exportRaw(S, codes[0]) : { error: 'one_code' });
         case 'content': return json({ ...c, ...(admin.can(who.role, 'editor') ? {} : { enrollment: redactedEnrollment(c.enrollment) }), ...(type.structureOf && await S.store.get('lock/structure') ? { locked: true } : {}), _textFields: content.textFieldsFor(type), _meta: type.editorMeta ? type.editorMeta() : {}, _type: type.id,
-          _conditions: type.conditionsOf(c), _surveyRules: type.surveyRules || [], _questionTypes: content.QUESTION_TYPES, _panelPresets: recruit.presetList(), _languages: LANGUAGES });
+          _conditions: type.conditionsOf(c), _surveyRules: type.surveyRules || [], _questionTypes: content.QUESTION_TYPES, _panelPresets: recruit.presetList(), _languages: LANGUAGES, _measures: catalogFor(type.id) });
         case 'content-history': return json(await content.contentHistory(S.store));
         case 'team': return json(await admin.listMembers(S.store));
         case 'seal': {
