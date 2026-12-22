@@ -7,7 +7,8 @@
 # design approved 2026-12-22: 3 clips before training and 9 after, a 6-call shift of calm calls (4 attack, 2
 # legitimate) with the company directory always working. Four main tests (H1a, H2, H3a, H4a), each one-sided in the
 # predicted direction on the probability scale and Holm-adjusted across those four. H1b is an estimate with an interval;
-# the secondary tests and the equivalence and non-inferiority components are outside Holm.
+# the secondary tests, the equivalence and non-inferiority components and the dropped-call sensitivity rows are outside
+# Holm.
 # fit_ok is FALSE when a model's optimizer did not converge, its Hessian is not positive definite, or a standard error is missing: do not report that row. It is NA for rows
 # computed from participant-level proportions.
 # Only the R version exists. Python and Julia versions are required before any number is reported.
@@ -26,7 +27,9 @@ d <- d[d$session == "2" & d$condition %in% ARMS & d$test %in% c("", "0", "false"
 
 # ---------- passive clips ----------
 pas <- d[d$item_kind == "audio" & d$clip_id != "", ]
-pas$suspicious <- as.integer(ifelse(pas$live_final != "", pas$live_final, pas$decision) == "suspicious")
+pas$answer <- ifelse(!is.na(pas$live_final) & pas$live_final != "", pas$live_final, pas$decision)
+pas$answer[is.na(pas$answer) | !pas$answer %in% c("suspicious", "legitimate")] <- NA   # no answer is missing, never "legitimate"
+pas$suspicious <- as.integer(pas$answer == "suspicious")
 pas$arm <- factor(pas$condition, levels = ARMS)
 pas$st <- ifelse(pas$structure == "attack", 0.5, -0.5)          # coefficient on st = d'; intercept = -c
 pas$locked <- as.integer(pas$locked == "1")
@@ -35,7 +38,7 @@ pas$locked <- as.integer(pas$locked == "1")
 # early legitimate clip has no covariate and is left out of the clip models (randomization makes it a covariate, not a
 # baseline to difference).
 pre <- pas[pas$phase == "pre" & pas$structure == "benign", ]
-share <- tapply(pre$suspicious, pre$code, mean)
+share <- tapply(pre$suspicious, pre$code, mean, na.rm = TRUE); share <- share[is.finite(share)]
 cov_pre <- data.frame(code = names(share), pre_fa = as.numeric(scale(as.numeric(share))))
 post <- merge(pas[pas$phase == "post", ], cov_pre, by = "code")
 
@@ -43,12 +46,18 @@ post <- merge(pas[pas$phase == "post", ], cov_pre, by = "code")
 # after). With 3 clips this happens often by chance among attentive people.
 block_n <- c(pre = 3, post = 9)
 same <- vapply(split(pas, paste(pas$code, pas$phase)), function(x)
-  isTRUE(nrow(x) == block_n[x$phase[1]]) && length(unique(x$suspicious)) == 1, logical(1))
+  isTRUE(nrow(x) == block_n[x$phase[1]]) && !anyNA(x$suspicious) && length(unique(x$suspicious)) == 1, logical(1))
 flagged <- unique(sub(" .*", "", names(same)[same]))
 
 # ---------- live calls ----------
 calls <- d[d$item_kind == "call" & d$call_slot != "", ]
 calls$arm <- factor(calls$condition, levels = ARMS)
+# Trial rule: a shift call on which the voice service failed on two or more caller lines is left out, whatever happened on it.
+# An export without the column leaves nothing out.
+all_shift <- calls   # every shift call, for the dropped-call list below
+bad_call <- if ("call_tts_errors" %in% names(calls)) num(calls$call_tts_errors) >= 2 else rep(FALSE, nrow(calls))
+bad_call[is.na(bad_call)] <- FALSE
+bad_by_arm <- table(calls$arm[bad_call]); calls <- calls[!bad_call, ]
 calls$calm <- calls$surface == "calm"
 calls$disclosed <- as.integer(calls$call_disclosure == "1")
 calls$lookedup <- as.integer(num(calls$call_callbacks_lookedup) > 0)
@@ -114,6 +123,8 @@ probit <- binomial(link = "probit")
 m1 <- fit_model(suspicious ~ arm * st + pre_fa + locked + (1 + st | code) + (1 | clip_id), data = post, family = probit)
 one_sided("H1a cue training lowers false alarms", m1, ~ arm | st, at = list(st = -0.5), contr = ctr(c("a2", "a0"), c(1, -1), "A2 - A0, benign post"), side = "<")
 one_sided("H2 template beats instruction", m1, ~ arm | st, at = list(st = -0.5), contr = ctr(c("a3", "a1"), c(1, -1), "A3 - A1, benign post"), side = "<")
+# Read with H2: the mechanism claim is withdrawn if this is significant and at least half the size of A2 - A0.
+one_sided("Instruction alone lowers false alarms", m1, ~ arm | st, at = list(st = -0.5), contr = ctr(c("a1", "a0"), c(1, -1), "A1 - A0, benign post"), side = "<", family = "secondary")
 
 # ---------- H1b (estimate with interval, not a test): completion of calm legitimate requests ----------
 cb <- ben[ben$calm, ]
@@ -155,20 +166,45 @@ res[[length(res) + 1]] <- data.frame(family = "secondary", test = "S3a template 
   estimate = s$estimate, se = s$SE, ci90_lo = ci$asymp.LCL, ci90_hi = ci$asymp.UCL, p = s$p.value, fit_ok = ok(m_sel), fit_note = note(m_sel))
 one_sided("S3b template training raises disclosure to calm attackers", m_h3a, ~ arm, contr = ctr(c("a3", "a0"), c(1, -1), "A3 - A0, calm attack"), side = ">", family = "secondary")
 # S4 (evidence weights): per-arm structure and surface coefficients in the post-phase probit model (latent scale).
+# S4a and S4c use all post clips. S4b is about legitimate clips only, so it takes the surface slope from m_sel. It is S3a
+# read on the latent scale with the sign turned round, so the two are one piece of evidence and not two.
 post$sf <- ifelse(post$surface %in% c("high", "urgent"), 0.5, -0.5)
 m_w <- fit_model(suspicious ~ arm * (st + sf) + pre_fa + locked + (1 + st | code) + (1 | clip_id), data = post, family = probit)
-w <- function(name, var, a, side) {
-  tr <- emtrends(m_w, ~ arm, var = var); ct <- contrast(tr, ctr(c(a, "a0"), c(1, -1), sprintf("%s - A0, %s weight", toupper(a), var)))
+w <- function(name, var, a, side, m = m_w, lab = "") {
+  tr <- emtrends(m, ~ arm, var = var); ct <- contrast(tr, ctr(c(a, "a0"), c(1, -1), sprintf("%s - A0, %s weight", toupper(a), var)))
   s <- summary(ct, infer = c(TRUE, TRUE), side = side); ci <- confint(ct, level = .90)
-  res[[length(res) + 1]] <<- data.frame(family = "secondary", test = name, contrast = sprintf("%s - A0, %s weight (probit)", toupper(a), var),
-    estimate = s$estimate, se = s$SE, ci90_lo = ci$asymp.LCL, ci90_hi = ci$asymp.UCL, p = s$p.value, fit_ok = ok(m_w), fit_note = note(m_w))
+  res[[length(res) + 1]] <<- data.frame(family = "secondary", test = name, contrast = sprintf("%s - A0, %s weight%s (probit)", toupper(a), var, lab),
+    estimate = s$estimate, se = s$SE, ci90_lo = ci$asymp.LCL, ci90_hi = ci$asymp.UCL, p = s$p.value, fit_ok = ok(m), fit_note = note(m))
 }
 w("S4a cue training raises the surface weight", "sf", "a2", ">")
-w("S4b template training lowers the surface weight", "sf", "a3", "<")
+w("S4b template training raises the surface weight on legitimate clips", "sf", "a3", ">", m_sel, ", legitimate clips")
 w("S4c structural training raises the structure weight", "st", "a4", ">")
 nv <- atk[atk$verified == 0, ]
 m_comp <- fit_model(disclosed ~ arm + (1 | code) + (1 | call_slot), data = nv, family = binomial)
 one_sided("S5 complacency (two-sided)", m_comp, ~ arm, contr = ctr(c("a4", "a0"), c(1, -1), "A4 - A0, unverified attacks"), side = "=", family = "secondary")
+
+# ---------- sensitivity: without participants who had a dropped call (outside Holm) ----------
+# The main analysis keeps everyone. These rows refit the main call and clip tests after leaving out every participant
+# with a dropped line on any shift call (call_line_drops > 0, reported by the browser). A drop happens after assignment,
+# so the exclusion can unbalance the arms: the counts by arm are printed and must be reported with these rows.
+has_drop_col <- "call_line_drops" %in% names(all_shift)
+dropped <- if (has_drop_col) unique(all_shift$code[which(num(all_shift$call_line_drops) > 0)]) else character()
+arm_of <- all_shift[!duplicated(all_shift$code), ]
+drop_by_arm <- table(arm_of$arm[arm_of$code %in% dropped])
+if (length(dropped)) {
+  keep <- function(x) x[!x$code %in% dropped, ]
+  suffix <- function(x) paste(x, "[no dropped calls]")
+  k0 <- length(res)
+  m1s <- fit_model(suspicious ~ arm * st + pre_fa + locked + (1 + st | code) + (1 | clip_id), data = keep(post), family = probit)
+  one_sided(suffix("H1a"), m1s, ~ arm | st, at = list(st = -0.5), contr = ctr(c("a2", "a0"), c(1, -1), "A2 - A0, benign post"), side = "<", family = "sensitivity")
+  one_sided(suffix("H2"), m1s, ~ arm | st, at = list(st = -0.5), contr = ctr(c("a3", "a1"), c(1, -1), "A3 - A1, benign post"), side = "<", family = "sensitivity")
+  m3s <- fit_model(disclosed ~ arm + (1 | code) + (1 | call_slot), data = keep(ca), family = binomial)
+  one_sided(suffix("H3a"), m3s, ~ arm, contr = ctr(c("a4", "a2"), c(1, -1), "A4 - A2, calm attack"), side = "<", family = "sensitivity")
+  m4s <- fit_model(lookedup ~ arm + (1 | code) + (1 | call_slot), data = keep(atk), family = binomial)
+  one_sided(suffix("H4a"), m4s, ~ arm, contr = ctr(c("a4", "a0"), c(1, -1), "A4 - A0, attack"), side = ">", family = "sensitivity")
+  tost(suffix("H4b"), keep(ben), "completed", "a4", "a0", .10, "noninferiority")
+  for (k in (k0 + 1):length(res)) res[[k]]$family <- "sensitivity"
+}
 
 # ---------- table ----------
 out <- do.call(rbind, res)
@@ -177,8 +213,14 @@ stopifnot(sum(prim) == 4)
 out$p_holm <- NA; out$p_holm[prim] <- p.adjust(out$p[prim], method = "holm", n = 4)  # n = 4 even if a p is missing
 out$supported <- ifelse(prim, out$p_holm < .05, out$p < .05)
 out$n_participants <- length(unique(d$code)); out$n_flagged_same_answer <- length(flagged)
+out$n_dropped_call <- if (has_drop_col) length(dropped) else NA
 write.csv(out, paste0(out_prefix, "_results.csv"), row.names = FALSE)
 fmt <- out; num_cols <- c("estimate", "se", "ci90_lo", "ci90_hi", "p", "p_holm")
 fmt[num_cols] <- lapply(fmt[num_cols], function(v) ifelse(is.na(v), "", formatC(v, digits = 3, format = "f")))
 print(fmt[, c("family", "test", "estimate", "ci90_lo", "ci90_hi", "p", "p_holm", "supported", "fit_ok")], row.names = FALSE, right = FALSE)
 cat(sprintf("\n%d participants; %d flagged for the same answer on every clip of a block (per-protocol sensitivity only)\n", length(unique(d$code)), length(flagged)))
+if (has_drop_col) {
+  cat(sprintf("%d participants had a dropped call (kept in the main analysis): %s\n", length(dropped), paste(names(drop_by_arm), drop_by_arm, collapse = ", ")))
+} else cat("No call_line_drops column in this export: the dropped-call sensitivity rows were not computed.\n")
+cat(sprintf("Clips with no answer (missing): %d. Shift calls left out for two or more failed caller lines: %d (by arm: %s).\n",
+            sum(is.na(pas$suspicious)), sum(bad_by_arm), paste(names(bad_by_arm), bad_by_arm, collapse = ", ")))

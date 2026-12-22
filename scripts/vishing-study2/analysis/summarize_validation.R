@@ -17,7 +17,7 @@ truth <- c(
   "H4b structural training does not lower legitimate completion" = 0, "Pooled: cue and template training lower false alarms" = -0.075,
   "S2 locking shrinks cue training's false-alarm reduction" = 0.05, "S3a template training's reduction is larger on calm legitimate clips" = 0,
   "S3b template training raises disclosure to calm attackers" = 0.05, "S4a cue training raises the surface weight" = 0,
-  "S4b template training lowers the surface weight" = 0, "S4c structural training raises the structure weight" = NA, "S5 complacency (two-sided)" = NA)
+  "S4b template training raises the surface weight on legitimate clips" = 0, "S4c structural training raises the structure weight" = NA, "S5 complacency (two-sided)" = NA)
 read_all <- function(prefix) {
   f <- list.files(dir, pattern = paste0("^", prefix, "-.*_results\\.csv$"), full.names = TRUE)
   if (!length(f)) return(NULL)
@@ -26,7 +26,7 @@ read_all <- function(prefix) {
 pl <- read_all("planted"); nu <- read_all("null")
 if (!is.null(pl)) {
   s <- do.call(rbind, lapply(split(pl, factor(pl$test, levels = unique(pl$test))), function(x) {
-    t <- truth[x$test[1]]
+    t <- unname(truth[x$test[1]])   # rows not listed above (the sensitivity rows) have no planted value
     data.frame(test = x$test[1], runs = nrow(x), planted = t, mean_est = mean(x$estimate), sd_est = sd(x$estimate),
                ci90_covers = if (is.na(t)) NA else mean(x$ci90_lo <= t & t <= x$ci90_hi), supported = mean(x$supported), bad_fits = sum(x$fit_ok %in% FALSE))
   }))

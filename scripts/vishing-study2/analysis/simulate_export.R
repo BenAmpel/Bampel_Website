@@ -115,5 +115,12 @@ for (a in arms) for (i in seq_len(n_arm)) {
 }
 df <- as.data.frame(matrix("", nrow = length(rows), ncol = length(cols), dimnames = list(NULL, cols)), stringsAsFactors = FALSE)
 for (nm in cols) { vals <- vapply(rows, function(r) if (is.null(r[[nm]])) "" else as.character(r[[nm]]), ""); df[[nm]] <- vals }
+# Optional fifth argument: the chance that a shift call drops its line. Drawn after everything else, so the rest of the
+# file is the same with or without it.
+if (length(args) >= 5) {
+  df$call_line_drops <- ""
+  k <- df$item_kind == "call"
+  df$call_line_drops[k] <- rbinom(sum(k), 1, as.numeric(args[5]))
+}
 write.csv(df, out, row.names = FALSE)
 cat(sprintf("wrote %s: %d rows (%d participants)\n", out, nrow(df), n_arm * length(arms)))
