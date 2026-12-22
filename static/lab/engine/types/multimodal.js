@@ -575,7 +575,7 @@
     if (call.gate && call.gate.retryOf) {
       ui.call('gate/status', { session: plan.session, index: ctx.index }).then(function (r) {
         if (r && r.passed) return ctx.submit({ answers: {}, call: { answered: false }, rtMs: 0 }, function (err) { ui.show(ui.errorBox(err)); });
-        ui.show('<h2>' + esc(it.title) + '</h2><p>' + (r && r.outage ? 'Our speech service had a problem on that call. That was not your fault.' : 'We could not hear you on that call. Please check that your microphone is on.') + ' Please try the practice call once more, and speak your reply out loud.</p><div class="actions"><button id="ph-again">Try again</button></div>');
+        ui.show('<h2>' + esc(it.title) + '</h2><p>' + (r && r.dropped ? 'The line dropped on that call. That was not your fault.' : r && r.outage ? 'Our speech service had a problem on that call. That was not your fault.' : 'We could not hear you on that call. Please check that your microphone is on.') + ' Please try the practice call once more, and speak your reply out loud.</p><div class="actions"><button id="ph-again">Try again</button></div>');
         document.getElementById('ph-again').addEventListener('click', ringNow);
       });
     } else ringNow();
@@ -724,7 +724,10 @@
       listening = true; talk.classList.add('rec'); talk.textContent = ui.T('call_listening');
       try { recog.start(); } catch (e) { listening = false; }
     }
+    // A turn that still failed after the page's own resend: our line, not the participant. The count goes with the call, so
+    // a practice call lost this way never screens anyone out.
     function failed() {
+      st.lineDrops = (st.lineDrops || 0) + 1;
       var s = document.getElementById('ph-status'); if (s) s.textContent = 'The line dropped. You can continue.';
       st.endedBy = st.endedBy || 'caller'; setTimeout(function () { hangUp(true); }, 1200);
     }
@@ -770,7 +773,7 @@
         Promise.all([st.recording || Promise.resolve({ ok: false }), st.hangupSent || Promise.resolve()]).then(function (done) {   // the server scores the call from its turns
           var recErr = done[0] && done[0].error;
           ctx.submit({ answers: set.answers, decision: state.decision, decisionMs: state.decisionMs, trajectory: state.trajectory, mtInput: state.mtInput, rtMs: Math.round(now() - st.t0),
-            call: { answered: st.answered, ringMs: st.ringMs, durationMs: st.durationMs || 0, holdMs: Math.round(st.holdMs), typedTurns: st.typed, spokenTurns: st.spoken, interruptions: st.interruptions || 0, captions: st.captions, directoryOpened: st.directoryOpened, endedBy: st.endedBy, latencies: st.latencies, recordingError: recErr || undefined },
+            call: { answered: st.answered, ringMs: st.ringMs, durationMs: st.durationMs || 0, holdMs: Math.round(st.holdMs), typedTurns: st.typed, spokenTurns: st.spoken, interruptions: st.interruptions || 0, captions: st.captions, directoryOpened: st.directoryOpened, endedBy: st.endedBy, latencies: st.latencies, lineDrops: st.lineDrops || 0, recordingError: recErr || undefined },
             uiEvents: takeUiLog() },
             function (err) { submit.disabled = false; msg.innerHTML = ui.errorBox(err); });
         });
