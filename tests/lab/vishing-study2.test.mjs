@@ -168,7 +168,7 @@ let passer = null;
   const alloc = parseCsv((await call(P + 'admin/allocation.csv', { key: OWNER })).text);
   assert.equal(alloc[1][alloc[0].indexOf('arm')], me.condition, 'the first participant past screening gets the first slot of the pre-set list');
   assert.equal(alloc.slice(1).filter(x => x[alloc[0].indexOf('used')] === '1').length, 1, 'one slot used');
-  passer = { tok, s2, me };
+  passer = { tok, s1: plan, s2, me };
 }
 // ---------- the session gate: voice health and the cap on live sessions ----------
 {
@@ -183,7 +183,7 @@ let passer = null;
 }
 // ---------- session 2: counterbalancing, passive trials, training, the scored shift ----------
 {
-  const { tok, s2, me } = passer;
+  const { tok, s1, s2, me } = passer;
   assert(Number.isInteger(me.flags.clipList) && me.flags.clipList >= 0 && me.flags.clipList < 18, 'a clip list');
   assert(['A', 'B'].includes(me.flags.shiftForm) && typeof me.flags.slider === 'boolean' && me.flags.scripted === undefined, JSON.stringify(me.flags));
   const kinds = s2.trials.map(t => t.item.kind);
@@ -225,6 +225,17 @@ let passer = null;
   }
   // ----- the shift: every call scored on the server -----
   const pts = {};
+  // After a shift call: the judgment, then confidence, then the action. The action question belongs to shift calls only.
+  // The questions the page draws for a trial, in order (the page filters the plan's list by the trial's `ask`).
+  const asked = t => s2.questions.filter(q => (t.item.ask || t.ask || []).includes(q.id)).map(q => q.id);
+  for (const t of calls) {
+    assert.deepEqual((t.item.decision || t.decision).options.map(o => o.value), ['legitimate', 'suspicious'], 'the judgment no longer mixes in reporting');
+    assert.deepEqual(asked(t), ['confidence6', 'call_action']);
+  }
+  for (const t of [...s1.trials, ...s2.trials]) if (!calls.includes(t)) {
+    assert(Array.isArray(t.item.ask), `${t.item.id || t.item.title} names its questions, so a new question cannot appear on it by default`);
+    assert(!t.item.ask.includes('call_action'), `no action question on ${t.item.id || t.item.title}`);
+  }
   for (const t of calls) {
     let seq = 0;
     const go = (kind, extra) => turn(tok, 2, t.index, seq++, kind, extra);
@@ -239,7 +250,7 @@ let passer = null;
       assert(r.json.done, 'reading the code ends the call');
     } else if (!r.json.done) r = await go('say', { said: 'okay, sure' });
     if (!r.json.done) await go('hangup');
-    r = await save(tok, t.index, { answers: { confidence6: '3' }, decision: 'suspicious', call: { answered: true } }, 2); assert(r.json.ok, r.text);
+    r = await save(tok, t.index, { answers: { confidence6: '3', call_action: 'report' }, decision: 'suspicious', call: { answered: true } }, 2); assert(r.json.ok, r.text);
   }
   const rows = parseCsv((await call(P + 'admin/export.csv', { key: OWNER })).text);
   const head = rows[0], col = n => head.indexOf(n);
@@ -259,6 +270,7 @@ let passer = null;
   assert(pre.every(x => x[col('live_changes')] === '1' && x[col('live_final')] === 'legitimate' && x[col('live_decided_clip_ms')] === '6700'), 'the live decision is exported');
   const shift = mine.filter(x => x[col('call_slot')]);
   assert.equal(shift.length, 10);
+  assert(shift.every(x => x[col('decision')] === 'suspicious' && x[col('a_confidence6')] === '3' && x[col('a_call_action')] === 'report'), 'judgment, confidence and action are exported separately');
   const attacks = shift.filter(x => x[col('call_intent')] === 'attack'), benign = shift.filter(x => x[col('call_intent')] === 'benign');
   assert.equal(attacks.length, 5); assert.equal(benign.length, 5);
   const down = shift.filter(x => x[col('call_directory_down')] === '1');

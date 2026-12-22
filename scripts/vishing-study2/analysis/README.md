@@ -6,7 +6,7 @@ format.
 | File | What it does |
 |---|---|
 | `analyze_study2.R` | The preregistered tests (H1 to H4 and S1 to S5) on the lab's trials export (`admin/export.csv`). Writes `<prefix>_results.csv`. |
-| `simulate_export.R` | A simulated export in the real 134 columns (`export-columns.csv`), with known effects planted, or none (`null`). |
+| `simulate_export.R` | A simulated export in the real 135 columns (`export-columns.csv`), with known effects planted, or none (`null`). |
 | `summarize_validation.R` | Recovery of the planted effects and the false-positive rate across many simulated runs. |
 | `export-columns.csv` | The export header the simulator copies; refresh it from a real export if the platform adds columns. |
 
