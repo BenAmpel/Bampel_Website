@@ -574,7 +574,7 @@
     if (call.gate && call.gate.retryOf) {
       ui.call('gate/status', { session: plan.session, index: ctx.index }).then(function (r) {
         if (r && r.passed) return ctx.submit({ answers: {}, call: { answered: false }, rtMs: 0 }, function (err) { ui.show(ui.errorBox(err)); });
-        ui.show('<h2>' + esc(it.title) + '</h2><p>We could not hear you on that call. Please check that your microphone is on, then try the practice call once more. Speak your reply out loud.</p><div class="actions"><button id="ph-again">Try again</button></div>');
+        ui.show('<h2>' + esc(it.title) + '</h2><p>' + (r && r.outage ? 'Our speech service had a problem on that call. That was not your fault.' : 'We could not hear you on that call. Please check that your microphone is on.') + ' Please try the practice call once more, and speak your reply out loud.</p><div class="actions"><button id="ph-again">Try again</button></div>');
         document.getElementById('ph-again').addEventListener('click', ringNow);
       });
     } else ringNow();

@@ -309,6 +309,44 @@ assert.deepEqual(words.map(x => x[col('check_passed')]).sort(), ['', '0', '1'], 
 assert(words.some(x => x[col('check_outages')] === '2'), 'outages are counted');
 console.log('passing participants get an arm when session 2 starts; outages are flagged, never failed');
 
+// ---------- the practice call: an outage on either try is not the participant's failure; silence still is ----------
+{
+  const before = process.env.LAB_ASR_URL;
+  // Each try: 'down' (they spoke, our speech service was out) or 'quiet' (they answered and said nothing).
+  const practice = async (pid, tries) => {
+    process.env.LAB_ASR_URL = ASR_URL;
+    const { tok, plan } = await start(pid);
+    assert((await hp(tok, 1, picks(plan, 1, 'quiet'))).json.pass);
+    assert((await save(tok, 0)).json.ok);
+    assert((await word(tok, 1)).json.pass);
+    for (const i of [1, 2]) assert((await save(tok, i)).json.ok);
+    assert((await save(tok, 3, { answers: { tour_codes: 'auth', tour_lookup: 'directory', tour_report: 'disposition' } })).json.ok);
+    assert((await save(tok, 4)).json.ok);
+    let last, gate;
+    for (const [i, how] of tries.entries()) {
+      if (i) gate = (await call(P + 'gate/status', { body: { token: tok, session: 1, index: 6 } })).json;
+      assert.equal((await turn(tok, 1, 5 + i, 0, 'answer')).json.state, 'opener');
+      if (how === 'down') {
+        delete process.env.LAB_ASR_URL;
+        r = await turn(tok, 1, 5 + i, 1, 'say', { audio: wav }); assert.equal(r.status, 503); assert.equal(r.json.error, 'asr_unavailable');
+        process.env.LAB_ASR_URL = ASR_URL;
+      }
+      await turn(tok, 1, 5 + i, 1, 'hangup');
+      last = await save(tok, 5 + i, { call: { answered: true } }); assert(last.json.ok, last.text);
+      if (!i) assert(!last.json.screenedOut, 'the first try never screens out');
+    }
+    return { gate, out: !!last.json.screenedOut };
+  };
+  assert.deepEqual(await practice('PIDCALLDOWN1', ['down', 'quiet']), { gate: { passed: false, outage: true }, out: false }, 'an outage on the first try');
+  assert.deepEqual(await practice('PIDCALLDOWN2', ['quiet', 'down']), { gate: { passed: false, outage: false }, out: false }, 'an outage on the second try');
+  assert.deepEqual(await practice('PIDCALLQUIET', ['quiet', 'quiet']), { gate: { passed: false, outage: false }, out: true }, 'no speech twice, with the service up, still screens out');
+  const x = parseCsv((await call(P + 'admin/export.csv', { key: OWNER })).text), at = n => x[0].indexOf(n);
+  assert(at('call_outages') > 0, 'the export has the column');
+  assert.equal(x.slice(1).filter(y => y[at('call_outages')] === '1').length, 2, 'both outages are counted on their own call');
+  if (before === undefined) delete process.env.LAB_ASR_URL; else process.env.LAB_ASR_URL = before;
+  console.log('practice call: an outage on either try continues, flagged; silence with the service up screens out');
+}
+
 // ---------- a preview participant with a fixed arm keeps it ----------
 r = await call(P + 'admin/preview', { key: OWNER, body: { condition: 'a4' } });
 assert(r.json.code, r.text);
