@@ -90,7 +90,12 @@ for (const [f, ok] of [[{}, false], [{ sealed: true }, true], [{ unsealedOk: tru
   c.enrollment.panel.screenOutCode = 'FULL3333'; assert.equal(byId(launchChecklist(S('vignettes'), c, facts)).panel_codes.ok, true);
   c.enrollment.panel.completionCode = ''; c.enrollment.panel.completionUrl = 'https://panel.example/done'; c.enrollment.panel.screenOutCode = ''; c.enrollment.panel.screenOutUrl = 'https://panel.example/out';
   assert.equal(byId(launchChecklist(S('vignettes'), c, facts)).panel_codes.ok, true, 'the older links count');
-  c.enrollment.panel.enabled = false; assert.equal(byId(launchChecklist(S('vignettes'), c, facts)).panel_codes, undefined);
+  // The returned code is asked for only where people can stop on any step.
+  const back = () => byId(launchChecklist(S('vignettes'), c, facts)).panel_return_code;
+  assert.equal(back(), undefined); c.design = { ...c.design, stopAnywhere: true };
+  assert.equal(back().ok, false); assert.equal(back().level, 'recommended');
+  c.enrollment.panel.returnCode = 'BACK4444'; assert.equal(back().ok, true); assert(!/BACK4444/.test(back().detail));
+  c.enrollment.panel.enabled = false; assert.equal(byId(launchChecklist(S('vignettes'), c, facts)).panel_codes, undefined); assert.equal(back(), undefined);
 }
 
 // Previews, self-test (per condition, on this content version), sample size, minutes.

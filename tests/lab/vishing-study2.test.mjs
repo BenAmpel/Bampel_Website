@@ -53,6 +53,13 @@ const markers = async () => { const out = []; for await (const page of store.lis
 const pub = (await call(P + 'content')).json;
 assert.equal(pub.continuous, true); assert.equal(pub.panel.param, 'PROLIFIC_PID'); assert.equal(pub.consent.approved, false, 'draft consent shows the banner');
 assert(!(await call(P + 'content')).text.includes('"harbor"'), 'check words never reach the browser');
+// "I want to stop taking part" is on every step here, and leaving early still brings the debriefing.
+assert.equal(pub.stopAnywhere, true);
+assert(/leaving early/.test(pub.text.returned_body) && pub.text.returned_body.length > 200, 'the early-exit page carries the debriefing');
+{
+  const it = (await call(P + 'admin/checklist', { key: OWNER })).json.items.find(i => i.id === 'panel_return_code');
+  assert(it && !it.ok && it.level === 'recommended', 'no returned code yet, so the checklist says so');
+}
 
 const ELIGIBLE = { elig_age: 'yes', elig_state: 'georgia', elig_equipment: 'yes', elig_quiet: 'yes', future_contact: 'no' };
 async function start(pid, eligibility = ELIGIBLE) {

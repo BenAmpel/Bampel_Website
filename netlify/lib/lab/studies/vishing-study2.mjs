@@ -119,6 +119,7 @@ export const VISHING_STUDY2 = {
         { id: 'a3', label: 'A3: Legitimate template' }, { id: 'a4', label: 'A4: Structural rule plus verification' }
       ],
       assignAtSession: 2, continuous: true, practice: false, noSoundCheck: true,
+      stopAnywhere: true,   // "I want to stop taking part" on every step, calls included (2026-12-21)
       // Permuted blocks of 10 (each arm twice per block), fixed in advance by the seed (decided 2026-10-22). The list is
       // exported for the preregistration from the console: admin/allocation.csv. Do not change the seed after launch.
       randomization: { method: 'blocks', blockSize: 10, seed: 'vishing-study2-v1' },
@@ -166,7 +167,6 @@ export const VISHING_STUDY2 = {
     // Callers speak their scripted lines only (decided 2026-10-22): no language model rephrases them, so no
     // participant words leave the lab and there is no scripted-versus-LLM pilot split.
     debrief: { title: 'About this study', body: DEBRIEF },
-    text: { returned_body: EXIT_DEBRIEF },
     items: [
       item('check-headphones', 'Headphone check', 'check', { check: { test: 'headphones', trials: 3, pass: 2, attempts: 2 } }),
       item('check-word', 'Microphone check', 'check', { check: { test: 'word', attempts: 2, words: WORDS } }),
@@ -224,6 +224,7 @@ export const VISHING_STUDY2 = {
       post: POST
     },
     text: {
+      returned_body: EXIT_DEBRIEF,   // one text block only: a second one in this object silently replaces the first
       progress_trial: 'Step {i} of {n}',
       instr_intro: 'The next part has a few short steps. Take each one as it comes.',
       screenout_body: 'Unfortunately you are not able to take part in this study. Please return to Prolific using the button below. Thank you for your time.'

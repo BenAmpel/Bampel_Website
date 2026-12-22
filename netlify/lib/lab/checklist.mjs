@@ -95,6 +95,11 @@ export function launchChecklist(S, c, facts = {}) {
       missing.length ? `Online panel is on, but there is no ${missing.join(' and no ')} yet. Participants who finish or are screened out would have nothing to enter.`
         : 'Participants get a code or a link back to the panel when they finish or are screened out.',
       { tab: 'content', sub: 'consent', focus: 'panel' });
+    // Studies with the stop link on every step send people back to the panel part-way; without this code they get no button.
+    if (c.design?.stopAnywhere) add('panel_return_code', !!pn.returnCode, 'recommended', 'Panel returned code set',
+      pn.returnCode ? 'Participants who stop early get a code or a link back to the panel.'
+        : 'There is no returned code yet. Participants who stop early would have no button back to the panel.',
+      { tab: 'content', sub: 'consent', focus: 'panel' });
   }
 
   // Every condition tried once as a participant.

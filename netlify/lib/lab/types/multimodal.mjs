@@ -733,7 +733,7 @@ export default {
       armOnly: { pre: armOnly(c.survey && c.survey.pre), post: armOnly(c.survey && c.survey.post) },
       randomization: [r.method || null, r.blockSize ?? null, r.seed ?? null] };
   },
-  publicContent: c => ({ continuous: !!c.design?.continuous, noSoundCheck: !!c.design?.noSoundCheck, debrief: c.debrief && c.debrief.body ? { title: c.debrief.title || 'About this study', body: c.debrief.body } : null }),
+  publicContent: c => ({ continuous: !!c.design?.continuous, noSoundCheck: !!c.design?.noSoundCheck, stopAnywhere: !!c.design?.stopAnywhere, debrief: c.debrief && c.debrief.body ? { title: c.debrief.title || 'About this study', body: c.debrief.body } : null }),
   // Engine hooks: eligibility answers (start-of-session survey) and failed equipment checks end the study.
   screenSurvey(c, kind, session, answers) {
     if (kind !== 'pre') return null;
