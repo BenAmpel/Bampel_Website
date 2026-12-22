@@ -324,6 +324,30 @@ console.log('preview participants keep the arm the researcher chose');
     const pairs = [...l.pre, ...l.post].map(id => meta.get(id).pair).filter(Boolean);
     assert.equal(new Set(pairs).size, pairs.length, 'no list holds both members of a matched pair');
   }
+  // Leaked cues: no single surface feature may sort attack from legitimate calls. For each rule, a listener who knew the
+  // best answer for every value of the feature would get `sorted` calls right (half the calls is chance).
+  const sorted = (ids, rule) => {
+    const by = {};
+    for (const id of ids) { const v = String(rule(CLIPS.find(c => c.id === id))); (by[v] = by[v] || { attack: 0, benign: 0 })[meta.get(id).structure]++; }
+    return Object.values(by).reduce((n, x) => n + Math.max(x.attack, x.benign), 0);
+  };
+  const phases = LISTS.flatMap(l => [l.pre, l.post]);
+  const worst = rule => Math.max(...phases.map(ids => sorted(ids, rule)));
+  const RULES = {   // rule: the most calls of 12 it may sort (requestKind is left out: it is the manipulation)
+    'request position': [c => c.meta.requestPosition, 6],
+    'surface': [c => c.meta.surface, 6],
+    'topic': [c => c.meta.topic, 6]
+  };
+  for (const [name, [rule, max]] of Object.entries(RULES)) assert(worst(rule) <= max, `leaked cue: "${name}" alone sorts ${worst(rule)} of 12 calls`);
+  // About six organizations share the 12 calls of a phase, so this one is balanced over the participant's whole list.
+  for (const l of LISTS) assert.equal(sorted([...l.pre, ...l.post], c => c.meta.organization), 12, 'leaked cue: the organization sorts more than half of a list');
+  // Known leaks that only new recordings can fix. The assertion is that the leak is STILL there: when the clips are
+  // re-recorded this fails, and the rule moves up into RULES.
+  const KNOWN_LEAKS = { 'asks a question': c => c.text.includes('?') };
+  for (const [name, rule] of Object.entries(KNOWN_LEAKS)) {
+    assert(worst(rule) > 8, `"${name}" no longer sorts the calls: move it from KNOWN_LEAKS to RULES`);
+    console.log(`KNOWN LEAK, needs new recordings: "${name}" sorts up to ${worst(rule)} of 12 calls in a phase`);
+  }
   const X = await import('../../netlify/lib/lab/types/multimodal-study.mjs');
   // An attack whose ask is not a secret: its own loss phrases count as giving it ('action'); agreeing alone does not.
   const lossRe = "\\b(go ahead and (change|update) (it|them)|i'?ll (call|ring) you (at|on) that number)\\b";
