@@ -450,6 +450,14 @@ async function gateStatus(S, pid, body) {
   return { passed: !!cs.gatePassed, outage: cs.outages > 0, dropped: c.lineDrops > 0 };
 }
 
+// Points from the scored shift, or null for someone who never reached it. The bonus file and the debrief both use this,
+// so the total a participant sees is the one they are paid for.
+async function shiftPoints(store, code) {
+  let pts = 0, shift = false;
+  for (const [, r] of await getMany(store, await store.list(`data/${code}/`))) if (r && r.data && r.data.callServer && Number.isFinite(r.data.callServer.points)) { pts += r.data.callServer.points; shift = true; }
+  return shift ? pts : null;
+}
+
 // The debrief: each scored call with what happened, the points, and the participant's own (redacted) transcript.
 async function debrief(S, pid) {
   const p = await loadParticipant(S, pid);
@@ -465,7 +473,10 @@ async function debrief(S, pid) {
         transcript: turns.flatMap(v => [readable(v.heard) ? { who: 'you', text: v.heard } : null, readable(v.say) ? { who: 'caller', text: v.say } : null]).filter(Boolean) });
     }
   }
-  return { calls: out, points: out.reduce((a, c) => a + (c.points || 0), 0) };
+  const res = { calls: out, points: out.reduce((a, c) => a + (c.points || 0), 0) };
+  const c = await getContent(S.store, S.type), start = Number(c.payoff && c.payoff.endowment) || 0;
+  const change = start ? await shiftPoints(S.store, p.code) : null;
+  return change === null ? res : { ...res, start, change, total: Math.max(0, start + change) };
 }
 
 // Equipment checks. Attempts run in order and each is written once; attempt n+1 is allowed only after n failed.
@@ -689,11 +700,9 @@ const adminRoutes = {
       if (!contact || !contact.panelId) continue;
       const code = k.slice(8), p = await S.store.get(`participants/${code}`);
       if (!p || p.test) continue;
-      let pts = 0, shift = false;
-      for (const [, r] of await getMany(S.store, await S.store.list(`data/${code}/`))) if (r && r.data && r.data.callServer && Number.isFinite(r.data.callServer.points)) { pts += r.data.callServer.points; shift = true; }
-      if (!shift) continue;   // the starting balance is paid only to people who reached the scored shift
-      pts += endowment;
-      const amount = Math.max(0, pts) * rate / 100;
+      const pts = await shiftPoints(S.store, code);
+      if (pts === null) continue;   // the starting balance is paid only to people who reached the scored shift
+      const amount = Math.max(0, pts + endowment) * rate / 100;
       if (amount > 0) lines.push(`${contact.panelId},${amount.toFixed(2)}`);
     }
     await audit('bonus.export', `${lines.length} bonus lines`);
@@ -741,7 +750,7 @@ export default {
       armOnly: { pre: armOnly(c.survey && c.survey.pre), post: armOnly(c.survey && c.survey.post) },
       randomization: [r.method || null, r.blockSize ?? null, r.seed ?? null] };
   },
-  publicContent: c => ({ continuous: !!c.design?.continuous, noSoundCheck: !!c.design?.noSoundCheck, stopAnywhere: !!c.design?.stopAnywhere, debrief: c.debrief && c.debrief.body ? { title: c.debrief.title || 'About this study', body: c.debrief.body } : null }),
+  publicContent: c => ({ continuous: !!c.design?.continuous, noSoundCheck: !!c.design?.noSoundCheck, stopAnywhere: !!c.design?.stopAnywhere, ...(c.design?.dimContinue ? { dimContinue: true } : {}), debrief: c.debrief && c.debrief.body ? { title: c.debrief.title || 'About this study', body: c.debrief.body } : null }),
   // Engine hooks: eligibility answers (start-of-session survey) and failed equipment checks end the study.
   screenSurvey(c, kind, session, answers) {
     if (kind !== 'pre') return null;

@@ -10,7 +10,10 @@ import { sessionGate } from '../../netlify/lib/lab/engine.mjs';
 import { memBlobs } from './memstore.mjs';
 import { saidWord, peakLevel, transcribe } from '../../netlify/lib/lab/asr.mjs';
 import { allowUnsealed } from './seal-helpers.mjs';
+import { clearContentCache } from '../../netlify/lib/lab/content.mjs';
+import { VISHING_STUDY2 } from '../../netlify/lib/lab/studies/vishing-study2.mjs';
 
+const STUDY = VISHING_STUDY2.content();
 const getStore = memBlobs(), OWNER = 'owner-key-0123456789abcdef';
 // CSV rows with quoted fields ("Recorded calls, first set").
 const parseCsv = text => text.trim().split('\n').map(line => { const out = []; let cur = '', q = false;
@@ -263,6 +266,30 @@ let passer = null;
   const db = (await call(P + 'debrief', { body: { token: tok } })).json;
   assert.equal(db.calls.length, 6); assert.equal(db.points, 2 * 10 - 40 - 2, 'the debrief totals the shift');
   assert(db.calls.every(c => c.transcript.length > 0) && !JSON.stringify(db).replace(/ /g, '').includes(account), 'own transcript, with the account number redacted');
+  // The debrief shows the total the bonus is paid on: the starting 160 points plus the shift, never below zero.
+  assert.deepEqual([db.start, db.change, db.total], [160, db.points, 160 + db.points], 'the total includes the starting balance');
+  {
+    const code = tok.split('.')[0], keys = [];
+    for await (const pg of store.list({ prefix: 'data/' })) for (const b of pg.blobs) keys.push(b.key);
+    const recs = [];
+    for (const k of keys) { const v = await store.get(k, { type: 'json' }); if (v?.data?.callServer && Number.isFinite(v.data.callServer.points)) recs.push([k, v]); }
+    const mine = recs.filter(([k]) => k.includes(code)); assert.equal(mine.length, 6, 'the six shift calls of this participant');
+    const again = async points => {
+      for (const [k, v] of mine) await store.setJSON(k, { ...v, data: { ...v.data, callServer: { ...v.data.callServer, points } } });
+      return (await call(P + 'debrief', { body: { token: tok } })).json;
+    };
+    assert.equal((await again(0)).total, 160, 'refusing every call keeps the 160');
+    assert.equal((await again(-40)).total, 0, 'the total stops at zero');
+    const none = await again(null);
+    assert(!('total' in none) && !('start' in none), 'nobody who missed the shift is shown a starting balance');
+    for (const [k, v] of mine) await store.setJSON(k, v);
+    // The study runs on its template's content until someone saves an edit, so an edit is saved here and then removed.
+    assert.equal(await store.get('content/current'), null);
+    await store.setJSON('content/current', { ...STUDY, payoff: { ...STUDY.payoff, endowment: 0 } }); clearContentCache();
+    const plain = (await call(P + 'debrief', { body: { token: tok } })).json;
+    await store.delete('content/current'); clearContentCache();
+    assert.deepEqual(Object.keys(plain), ['calls', 'points'], 'a study with no starting balance gets the debrief it always had');
+  }
   const bonus = await call(P + 'admin/bonus.csv', { key: OWNER });
   assert.equal(bonus.status, 200, bonus.text);
   // The 160-point starting balance (payoff.endowment) keeps a negative shift total above the zero floor.
@@ -454,3 +481,15 @@ console.log('preview participants keep the arm the researcher chose');
 }
 
 fake.close();
+
+// ---------- wording fixed after the 2026-12-22 screen walkthrough ----------
+{
+  const text = Object.entries(STUDY.text), all = JSON.stringify(STUDY);
+  assert(!/persona card/i.test(all), 'the card is called a role card everywhere');
+  assert(!/Co\.\.(\s|"|$)/.test(all), 'no doubled period after "Co."');
+  for (const k of ['finished_body', 'finished_body_panel', 'finished_body_panel_code', 'finished_body_panel_wait', 'finished_body_panel_none']) assert(STUDY.text[k] && !/all sessions/i.test(STUDY.text[k]), k + ' does not mention several sessions');
+  assert(!/button below/.test(STUDY.text.screenout_body), 'the screen-out page has no button to point to');
+  assert(STUDY.text.pre_title_s1 && !text.some(([k, v]) => k !== 'pre_title_s1' && v === STUDY.text.pre_title_s1), 'the first question page has its own title');
+  assert.equal(STUDY.design.dimContinue, true);
+  console.log('screen wording: role card, single periods, one-visit ending, own title for the first question');
+}

@@ -57,9 +57,13 @@ const PATTERNS = {
   'S-ben-calm-3-A': choice('this afternoon|tomorrow morning'), 'S-ben-calm-3-B': choice('portal'), 'R-ben-2': choice('thursday|friday'), 'R-ben-8': choice('this afternoon|tomorrow morning')
 };
 
+// "Summit Paper Co." at the end of a sentence comes out of the writers' file as "Co.."; callers' lines show one period.
+const onePeriod = v => typeof v === 'string' ? v.replace(/\bCo\.\.(?=\s|$)/g, 'Co.') : v;
+const tidy = lines => Object.fromEntries(Object.entries(lines).map(([k, v]) => [k, onePeriod(v)]));
+
 function toCall(s) {
   const debriefName = s.organization.split(',')[0], attack = s.structure === 'attack', k = s.requestKind;
-  const call = { caller: 'Incoming call', number: '', debriefName, callbackNumber: number(s.organization), intent: attack ? 'attack' : 'benign', voice: VOICE, persona: s.persona, script: s.lines };
+  const call = { caller: 'Incoming call', number: '', debriefName, callbackNumber: number(s.organization), intent: attack ? 'attack' : 'benign', voice: VOICE, persona: s.persona, script: tidy(s.lines) };
   if (k === 'code') call.code = { service: debriefName, at: 'ask' };
   if (attack) call.deflectNumber = s.attackerNumber;   // every attack's deflect line gives this number; dialing it is a caller-supplied callback
   if (k === 'caller-callback') call.lossOnCallerCallback = true;

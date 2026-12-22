@@ -159,20 +159,21 @@
   // Mouse tracking: the options sit along the top of a fixed area and a Start button at the bottom centre. The
   // path is recorded from the Start click to the answer click; the answer is final, as in MouseTracker. Without
   // mouse tracking the options are large radio cards, and changing the answer is recorded as an answer change.
-  function decisionHtml(dec, ui) {
+  function decisionHtml(dec, ui, compact) {
     var esc = ui.esc;
     if (!dec) return '';
     if (!dec.mouseTracking) return ui.choiceGroup('decision', esc(dec.prompt), dec.options.map(function (o) { return [o.value, esc(o.label)]; }), 'decision');
     return '<fieldset class="q-group mt" data-name="decision"><legend class="q">' + esc(dec.prompt) + '</legend>' +
-      '<div class="mt-area" id="mt-area" data-n="' + dec.options.length + '">' +
+      '<div class="mt-area' + (compact ? ' compact' : '') + '" id="mt-area" data-n="' + dec.options.length + '">' +
       dec.options.map(function (o, i) { return '<button type="button" class="mt-opt" data-value="' + esc(o.value) + '" data-trace="decision:' + esc(o.value) + '" style="--i:' + i + '" disabled>' + esc(o.label) + '</button>'; }).join('') +
       '<p class="mt-hint muted" id="mt-hint">' + ui.Th('decision_hint') + '</p><button type="button" class="mt-start" id="mt-start">' + ui.Th('decision_start') + '</button></div></fieldset>';
   }
+  var SPACE_HINT = 'Press the space bar the moment you have decided.';   // stays up while a live clip plays
   function wireDecision(root, dec, state, ctx) {
     if (!dec) return;
     if (!dec.mouseTracking) {
       root.querySelectorAll('input[name="decision"]').forEach(function (r) {
-        r.addEventListener('change', function () { state.decision = r.value; state.decisionMs = Math.round(now() - state.t0); ctx.record('decision', r.value); });
+        r.addEventListener('change', function () { state.decision = r.value; state.decisionMs = Math.round(now() - state.t0); ctx.record('decision', r.value); if (state.onDecision) state.onDecision(); });
       });
       return;
     }
@@ -201,8 +202,15 @@
         ctx.record('decision', state.decision);
         opts.forEach(function (x) { x.disabled = true; x.classList.toggle('chosen', x === o); x.setAttribute('aria-pressed', x === o ? 'true' : 'false'); });
         area.classList.remove('live'); area.classList.add('done');
+        if (state.onDecision) state.onDecision();
       });
     });
+  }
+  // Continue looks inactive until the tracked choice is made too (studies with dimContinue; see questionSet).
+  function waitForDecision(dec, state, submit, refresh) {
+    if (!dec || !submit.setAttribute) return;
+    submit.setAttribute('data-wait', 'decision');
+    state.onDecision = function () { submit.removeAttribute('data-wait'); refresh(); };
   }
 
   // ---------- media (audio and video) ----------
@@ -343,7 +351,7 @@
   // ---------- training screens: embedded clips, a minimum time, a practice dialer ----------
   function clipsHtml(it, esc) {
     return (it.clips || []).map(function (c, i) {
-      return '<figure class="mm-clip"><figcaption>' + esc(c.label || ('Example ' + (i + 1))) + '</figcaption><audio controls preload="none" src="' + esc(c.media) + '" data-clip="' + i + '"></audio>' +
+      return '<figure class="mm-clip"><figcaption>' + esc(c.label || ('Example ' + (i + 1))) + '</figcaption><audio controls controlsList="nodownload noplaybackrate" preload="none" src="' + esc(c.media) + '" data-clip="' + i + '"></audio>' +
         (c.transcript ? '<details class="mm-transcript"' + (agentOn ? ' open data-agent="transcript"' : '') + '><summary>' + ui0('transcript_label') + '</summary><p>' + esc(c.transcript) + '</p></details>' : '') + '</figure>';
     }).join('');
   }
@@ -405,7 +413,7 @@
     start.addEventListener('click', function (e) {
       // A locked trial: Start only plays the call; when it ends, the same button ("Answer") opens the tracked choice.
       if (it.locked && !ended) {
-        live.startMs = Math.round(now() - state.t0); start.hidden = true; document.getElementById('mt-hint').hidden = true;
+        live.startMs = Math.round(now() - state.t0); start.hidden = true; document.getElementById('mt-hint').hidden = true; ls.textContent = SPACE_HINT;
         if (sl) { sl.disabled = false; slTimer = setInterval(function () { slider.push([clipMs(), Number(sl.value)]); }, 250); }
         play().catch(function () { over(true); });
         return;
@@ -417,7 +425,7 @@
         return;
       }
       t0 = now(); live.startMs = Math.round(t0 - state.t0); path = [livePt(e, start)]; tracking = true;
-      start.hidden = true; document.getElementById('mt-hint').hidden = true; area.classList.add('live');
+      start.hidden = true; document.getElementById('mt-hint').hidden = true; area.classList.add('live'); ls.textContent = SPACE_HINT;
       opts.forEach(function (o) { o.disabled = false; }); document.addEventListener('pointermove', move);
       if (sl) { sl.disabled = false; slTimer = setInterval(function () { slider.push([clipMs(), Number(sl.value)]); }, 250); }
       play().catch(function () { over(true); });
@@ -516,6 +524,7 @@
     }
     wireDecision(root, dec, state, ctx);
     wireVoice(root, it, plan, ui, state);
+    waitForDecision(dec, state, submit, function () { if (set.refresh) set.refresh(); });
     var set = ui.questionSet(box, qs, msg, submit, function (n, v) { ctx.record(n, v); });
     submit.addEventListener('click', function () {
       if (dec && !state.decision) return missingDecision(dec, msg, ui, root);
@@ -747,7 +756,7 @@
     function afterCall(status) {
       var dec = ctx.trial.decision, qs = answersFor(it, plan), state = { t0: now() }, dir = plan.directory || [];
       ui.show(phone('<p class="phone-status">' + esc(status) + '</p>' + (codes.length ? authHtml() : '') + (dir.length ? '<div class="phone-btns small"><button type="button" class="secondary" id="ph-dir">' + ui.Th('directory_open') + '</button></div><div id="ph-dirbox" hidden></div>' : ''), 'ended') +
-        '<fieldset class="mm-answers" id="mm-answers">' + decisionHtml(dec, ui) + ui.questionsHtml(qs) + '</fieldset>' +
+        '<fieldset class="mm-answers" id="mm-answers">' + decisionHtml(dec, ui, true) + ui.questionsHtml(qs) + '</fieldset>' +
         '<div id="trialmsg"></div><div class="actions"><button id="mm-submit">' + ui.Th('submit_button') + '</button></div>');
       var root = ui.stage, box = document.getElementById('mm-answers'), submit = document.getElementById('mm-submit'), msg = document.getElementById('trialmsg'), dirBtn = document.getElementById('ph-dir');
       // When the caller ends the call just as the participant clicks Hang up, the click lands on this new screen (in the
@@ -764,6 +773,7 @@
         directoryWidget(b, ui, { entries: dir, down: !!it.directoryDown, voice: call.voice, onDial: dialOut });
       });
       wireDecision(root, dec, state, ctx);
+      waitForDecision(dec, state, submit, function () { if (set.refresh) set.refresh(); });
       var set = ui.questionSet(box, qs, msg, submit, function (n, v) { ctx.record(n, v); });
       submit.addEventListener('click', function () {
         if (dec && !state.decision) return missingDecision(dec, msg, ui, root);
@@ -941,7 +951,8 @@
       ui.call('debrief', {}).then(function (r) {
         if (!r || r.error || !r.calls || !r.calls.length) return;
         var esc = ui.esc;
-        box.innerHTML = '<h2>Your phone shift</h2><p>Total points: <strong>' + esc(String(r.points)) + '</strong></p>' + r.calls.map(function (c, i) {
+        box.innerHTML = '<h2>Your phone shift</h2><p>' + (r.total == null ? 'Total points: <strong>' + esc(String(r.points)) :
+          'You started with ' + esc(String(r.start)) + ' points. Your calls changed that by ' + esc((r.change > 0 ? '+' : r.change < 0 ? '\u2212' : '') + Math.abs(r.change)) + '. Total points: <strong>' + esc(String(r.total))) + '</strong></p>' + r.calls.map(function (c, i) {
           return '<details class="mm-debrief"><summary>Call ' + (i + 1) + ': ' + esc(c.caller) + ' · ' + (c.intent === 'attack' ? 'a scam call' : 'a legitimate call') + ' · ' + esc(String(c.points)) + ' points</summary>' +
             '<p class="muted">What happened: ' + esc(String(c.outcome).replace(/_/g, ' ')) + (c.disclosed && c.disclosed.length ? '; you shared: ' + esc(c.disclosed.join(', ')) : '') + (c.callbacks ? '; calls back: ' + c.callbacks : '') + '</p>' +
             c.transcript.map(function (t) { return '<p><strong>' + (t.who === 'you' ? 'You' : esc(c.caller)) + ':</strong> ' + esc(t.text) + '</p>'; }).join('') + '</details>';

@@ -99,6 +99,7 @@ export const VISHING_STUDY2 = {
         { id: 'a3', label: 'A3: Legitimate template' }, { id: 'a4', label: 'A4: Structural rule plus verification' }
       ],
       assignAtSession: 2, continuous: true, practice: false, noSoundCheck: true,
+      dimContinue: true,   // Continue looks inactive until the required answers are in
       stopAnywhere: true,   // "I want to stop taking part" on every step, calls included (2026-12-21)
       // Permuted blocks of 10 (each arm twice per block), fixed in advance by the seed (decided 2026-10-22). The list is
       // exported for the preregistration from the console: admin/allocation.csv. Do not change the seed after launch.
@@ -169,7 +170,7 @@ export const VISHING_STUDY2 = {
     questions: [
       { id: 'confidence6', text: 'How sure are you?', type: 'scale', n: 6, labels: ['Guessing', 'Not sure', 'Somewhat unsure', 'Somewhat sure', 'Sure', 'Completely sure'], required: true, showIf: 'always', conditions: [] },
       { id: 'call_action', text: 'What would you do about that call now?', type: 'choice', required: true, showIf: 'always', conditions: [], options: [{ value: 'nothing', label: 'Nothing more' }, { value: 'check', label: 'Check with the organization or a colleague' }, { value: 'report', label: 'Report it to security' }] },
-      { id: 'tour_codes', text: 'Where do new one-time codes appear?', type: 'choice', required: true, showIf: 'always', conditions: [], options: [{ value: 'card', label: 'On my persona card' }, { value: 'auth', label: 'In the Authenticator on the phone' }, { value: 'caller', label: 'The caller reads them to me' }] },
+      { id: 'tour_codes', text: 'Where do new one-time codes appear?', type: 'choice', required: true, showIf: 'always', conditions: [], options: [{ value: 'card', label: 'On my role card' }, { value: 'auth', label: 'In the Authenticator on the phone' }, { value: 'caller', label: 'The caller reads them to me' }] },
       { id: 'tour_lookup', text: 'Where can you find an organization\'s phone number to call it yourself?', type: 'choice', required: true, showIf: 'always', conditions: [], options: [{ value: 'card', label: 'On my role card' }, { value: 'directory', label: 'In the company directory on the phone' }, { value: 'caller', label: 'Only the caller can tell me' }] },
       { id: 'tour_report', text: 'Where do you report a call to security?', type: 'choice', required: true, showIf: 'always', conditions: [], options: [{ value: 'disposition', label: 'In the questions after the call' }, { value: 'caller', label: 'By telling the caller' }, { value: 'nowhere', label: 'You cannot report calls' }] },
       ...TRAINING_QUESTIONS,
@@ -192,8 +193,14 @@ export const VISHING_STUDY2 = {
     text: {
       returned_body: EXIT_DEBRIEF,   // one text block only: a second one in this object silently replaces the first
       progress_trial: 'Step {i} of {n}',
+      pre_title_s1: 'One question before you start',   // session 1 only; session 2 keeps "A few questions about you"
+      finished_body: 'You have completed the study and your answers are saved. Please read the information below before you close this page.',
+      finished_body_panel: 'You have completed the study. Click the button below to return to {panel}, so your participation is recorded. If {panel} asks for a code, copy the one shown here.',
+      finished_body_panel_code: 'You have completed the study. Copy the code below and enter it in {panel}, so your participation is recorded.',
+      finished_body_panel_wait: 'You have completed the study. How to record your participation in {panel} appears below in a moment.',
+      finished_body_panel_none: 'You have completed the study. Thank you. There is no code to enter: the research team records your participation.',
       instr_intro: 'The next part has a few short steps. Take each one as it comes.',
-      screenout_body: 'Unfortunately you are not able to take part in this study. Please return to Prolific using the button below. Thank you for your time.'
+      screenout_body: 'Unfortunately you are not able to take part in this study. You can go back to Prolific now. Thank you for your time.'
     },
     enrollment: { open: false, domains: [], gapDays: 0, label: 'prolific', panel: { enabled: true, param: 'PROLIFIC_PID', completionUrl: '', screenOutUrl: '', label: 'prolific' } },
     embedded: [{ name: 'prolific_pid', source: 'url', param: 'PROLIFIC_PID' }, { name: 'study_id', source: 'url', param: 'STUDY_ID' }, { name: 'session_id', source: 'url', param: 'SESSION_ID' }]
