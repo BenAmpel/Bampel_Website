@@ -51,15 +51,15 @@ python starter.py my-study_trials_2026-10-24.csv my-study_wide_2026-10-24.csv</p
 <ol>
 <li><strong>Who is in.</strong> Test and pilot participants (<code>test</code> = 1) are left out. So is anyone with more data-quality flags than you allow (<code>dq_flags</code> in the wide CSV; one by default). Flags are reasons to look, not proof: open the participant's <strong>Replay</strong> in the admin before you exclude them. To try the scripts on pilot data, set <code>include_test</code> to true.</li>
 <li><strong>TraceLab version.</strong> The scripts count trials by <code>trace_version</code>. Records from before October 2026 (<code>0.1.0</code>) counted some behavior measures differently, and those columns are blank for them.</li>
-<li><strong>Outcome and item.</strong> The response time is <code>rt_ms</code>, <code>final_rt_ms</code> (alert triage) or the time on the trial screen; the item is <code>item_id</code>, <code>alert_id</code> or the reaction-time <code>target</code>.</li>
-<li><strong>Model.</strong> Log response time by condition, with random intercepts for participant and item, and a likelihood-ratio test for condition. Effects are reported as ratios of response time. The R script also fits a logistic mixed model when there is a 0/1 outcome such as <code>correct</code>.</li>
+<li><strong>Outcome and item.</strong> The response time is <code>rt_ms</code>, <code>final_rt_ms</code> (alert triage) or the time on the trial screen; the item is <code>item_id</code>, <code>alert_id</code> or the reaction-time <code>target</code>. When <code>save_retries</code> is above 0, <code>rt_ms</code> and <code>trial_ms</code> include a failed save and the wait; use <code>first_submit_ms</code> for those trials.</li>
+<li><strong>Model.</strong> Log response time by condition, with random intercepts for participant and item, and a likelihood-ratio test for condition. Effects are reported as ratios of response time. The R script also fits a logistic mixed model when there is a 0/1 outcome such as <code>correct</code>. In smishing studies, <code>condition</code> is the warning condition of each message; the participant's assigned cell is <code>assigned_condition</code>.</li>
 </ol>
 
 <h2>Checked</h2>
 <p>Both scripts were run on simulated data with a known 20% slower condition and recover it (a ratio near 1.2). The column definitions they rely on are in the study's codebook and in the <a href="/lab/CODEBOOK.md">general codebook</a>.</p>
 
 <h2>Every event</h2>
-<p>For analyses of the behavior traces themselves, the admin's <strong>Raw events as CSV</strong> gives one row per event (pointer moves, clicks, keys by category, scrolling, focus, hidden tab, media, answers), with <code>t_ms</code> counted from the start of each trial.</p>
+<p>For analyses of the behavior traces themselves, the admin's <strong>Raw events as CSV</strong> gives one row per event (pointer moves, clicks, keys by category, scrolling, focus, hidden tab, media, answers), with <code>t_ms</code> counted from the start of each trial. Join it to the trials CSV on <code>code</code>, <code>session</code> and <code>trial_index</code>; in smishing studies, match the trials file's <code>item_index</code> to the events file's <code>trial_index</code>. Check <code>log_check</code> before you use a trial's events. A typed answer appears as its length, not its text.</p>
 </div>
 </main>
 <footer class="labfoot"><p>CCAIR Behavioral Lab, Georgia State University. <a href="/lab/">Back to the lab page</a>.</p></footer>
