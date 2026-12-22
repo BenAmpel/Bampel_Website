@@ -140,7 +140,7 @@ async function verify(S, c, st, ok) {
   if (S.type.checkSession) for (let s = 1; s <= nS; s++) for (const [pass, what] of S.type.checkSession(trialsCsv.filter(x => +x.session === s), s, condition, c)) ok(pass, what);
   let bad = [];
   for (const e of expect.filter(x => x.kind === 'trial')) {
-    const row = trialsCsv.find(x => +x.session === e.session && +x.trial_index === e.index);
+    const row = trialsCsv.find(x => +x.session === e.session && +(x.item_index ?? x.trial_index) === e.index);   // item_index: types whose trial_index is not the stored number
     if (!row) { bad.push(`s${e.session}i${e.index + 1}: missing`); continue; }
     const problems = S.type.checkRow(row, e.sent, plans[e.session].trials[e.index], c);
     if (problems.length) bad.push(`s${e.session}i${e.index + 1}: ${problems.join(', ')}`);
