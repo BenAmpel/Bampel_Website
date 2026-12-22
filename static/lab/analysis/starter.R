@@ -34,7 +34,16 @@ if ("dq_flags" %in% names(wide)) {
   if (length(flagged)) print(wide[wide$code %in% flagged, c("code", grep("^dq_", names(wide), value = TRUE))])
   trials <- trials[!trials$code %in% flagged, ]
 }
-if ("practice" %in% names(trials)) trials <- trials[is.na(trials$practice) | trials$practice == 0, ]   # reaction-time practice
+# Not data: practice trials (practice in reaction-time and game studies, is_practice in smishing studies)
+# and a smishing study's comprehension screens.
+for (col in intersect(c("practice", "is_practice"), names(trials))) trials <- trials[is.na(trials[[col]]) | trials[[col]] == 0, ]
+if ("row_kind" %in% names(trials)) trials <- trials[is.na(trials$row_kind) | trials$row_kind != "comprehension", ]
+# A study can assign the condition at a later session; people who have not reached it have none yet.
+blank <- is.na(trials$condition)
+if (any(blank) && !all(blank)) {
+  cat("Leaving out", sum(blank), "trials from", length(unique(trials$code[blank])), "participants with no condition yet\n")
+  trials <- trials[!blank, ]
+}
 cat("Analysing", nrow(trials), "trials from", length(unique(trials$code)), "participants\n")
 if (!nrow(trials)) stop("No trials left. For pilot data, set include_test <- TRUE.")
 print(table(condition = trials$condition))
@@ -49,7 +58,7 @@ if ("trace_version" %in% names(trials)) print(table(trace_version = trials$trace
 # The response-time column depends on the study type: rt_ms (vignettes, multimodal, reaction), final_rt_ms
 # (alert triage), otherwise the time on the trial screen.
 outcome <- intersect(c("rt_ms", "final_rt_ms", "trial_ms"), names(trials))[1]
-item    <- intersect(c("item_id", "alert_id", "target"), names(trials))[1]
+item    <- intersect(c("item_id", "alert_id", "stimulus_id", "target"), names(trials))[1]
 cat("Response time:", outcome, " Item:", if (is.na(item)) "(none)" else item, "\n")
 trials$rt <- as.numeric(trials[[outcome]])
 trials <- trials[!is.na(trials$rt) & trials$rt > 0, ]
