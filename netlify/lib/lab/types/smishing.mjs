@@ -315,13 +315,15 @@ export default {
   },
 
   // Analysis columns (definitions: static/lab/CODEBOOK.md, "Smishing warning studies"). Names follow analysis_skeleton.R.
+  // trial_index here is the presentation order of the main messages, so item_index carries the stored number, the one the raw
+  // events CSV calls trial_index.
   trialRow(r) {
     const comp = r.kind === 'comp', cd = comp ? (r.data && r.data.comp) || {} : null;
     const blanks = { comp1: '', comp2: '', comp3: '', comp4: '', comp5: '', comprehension_score: '', att2_value: '', att2_pass: '' };
     if (comp) {
       const vals = COMP_ITEMS.map(([id]) => cd[id]), scored = vals.map((v, i) => (v == null ? null : i === 3 ? 8 - v : v));
       const all = scored.every(v => v != null), a2 = r.data && r.data.att2;
-      return { row_kind: 'comprehension', stimulus_id: '', true_label: '', condition: r.cond, is_practice: 0, trial_index: '', age_stratum: r.stratum || '',
+      return { row_kind: 'comprehension', stimulus_id: '', true_label: '', condition: r.cond, is_practice: 0, trial_index: '', item_index: r.index, age_stratum: r.stratum || '',
         stim_block: r.block || '', arm: r.arm ?? '', warning_kind: r.warningKind, fp_exposure_count: r.fpExposure ?? '', provisional_bank: r.provisional ? 1 : 0,
         comp1: vals[0] ?? '', comp2: vals[1] ?? '', comp3: vals[2] ?? '', comp4: vals[3] ?? '', comp5: vals[4] ?? '',
         comprehension_score: all ? (scored.reduce((x, y) => x + y, 0) / 5).toFixed(2) : '',
@@ -334,7 +336,7 @@ export default {
     return {
       row_kind: 'message', ...blanks,
       stimulus_id: r.stimulusId, true_label: r.trueLabel === 'smishing' ? 1 : 0, condition: r.cond, is_practice: r.practice ? 1 : 0,
-      trial_index: r.presentation ?? '', age_stratum: r.stratum || '', stim_block: r.block || '', arm: r.arm ?? '', stim_group: r.group ?? '',
+      trial_index: r.presentation ?? '', item_index: r.index, age_stratum: r.stratum || '', stim_block: r.block || '', arm: r.arm ?? '', stim_group: r.group ?? '',
       alert: r.alert ? 1 : 0, warning_shown: r.warningKind === 'none' ? 0 : 1, warning_kind: r.warningKind, tier_shown: tierShown ? r.tier : '',
       certainty_shown: tierShown ? r.certainty : '', cue_family: r.alert ? (r.cue || '') : '', fp_alert: r.trueLabel === 'benign' && r.warningKind !== 'none' ? 1 : 0,
       mock_page: r.page, visited: Number(visit), engaged: Number(engage), disclosed: Number(disclose),
@@ -352,12 +354,12 @@ export default {
 
   // Self-test: a simulated answer for a trial, and the checks that the exported row matches it.
   simulate(trial, plan, rand) {
-    if (trial.kind === 'comp') return { comp: Object.fromEntries(COMP_ITEMS.map(([id]) => [id, 1 + Math.floor(rand() * 7)])), ...(trial.att2 ? { att2: 2 } : {}), selfTest: true };
+    if (trial.kind === 'comp') return { comp: Object.fromEntries(COMP_ITEMS.map(([id]) => [id, 1 + Math.floor(rand() * 7)])), ...(trial.att2 ? { att2: 2 } : {}), selfTest: true, rawEvents: [{ t: 1, type: 'self_test' }] };
     const tap = rand() < 0.4, ev = [{ e: 'render', ms: 0 }];
     if (tap) { ev.push({ e: 'link_tap', ms: 1500 }, { e: 'mock_view', ms: 1520 }); if (rand() < 0.5) ev.push({ e: 'field_focus', ms: 2500 }, { e: 'field_input', ms: 2600, count: 3 }); ev.push({ e: 'back_to_message', ms: 3000 }); }
     ev.push({ e: 'ignore', ms: tap ? 3200 : 1800 }, { e: 'probe', ms: 4000 }, { e: 'next', ms: 5000 });
     return { events: ev, probe: Math.round(rand() * 100), ...(trial.warning && trial.warning.kind === 'tier' ? { readback: trial.warning.tier } : {}),
-      fieldInputs: ev.filter(e => e.e === 'field_input').length * 3, selfTest: true, ...(trial.att1Before ? { att1: 25 } : {}),
+      fieldInputs: ev.filter(e => e.e === 'field_input').length * 3, selfTest: true, rawEvents: [{ t: 1, type: 'self_test' }], ...(trial.att1Before ? { att1: 25 } : {}),
       ...(trial.index === 0 ? { comprehension: { attempts: 1, passed: true, wrong: 0 } } : {}) };
   },
   checkRow(row, sent) {

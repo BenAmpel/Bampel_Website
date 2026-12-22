@@ -17,7 +17,7 @@ Trials CSV: one row per item (alert, scenario) answered. Surveys CSV: one row pe
 | `test` | 1 = test or pilot participant (exclude from analysis) |
 | `label` | Enrollment label (class, pilot, `self-signup`, `self-test`) |
 | `self_signup` | 1 = signed up themselves with an allowed email domain |
-| `session`, `trial_index` | Session number; position of the alert within the session (0 = first shown) |
+| `session`, `trial_index` | Session number; position of the alert within the session (0 = first shown; smishing studies differ, see their table) |
 | `alert_id`, `family`, `truth` | Alert, its type, and its correct answer as scored |
 | `mode` | What the participant saw: `ai_first`, `evidence_first`, or `none` (no AI on this trial) |
 | `content_version` | Version of the study content the session plan was built from |
@@ -248,7 +248,8 @@ One row per message (4 practice + 72 main) and per warning-comprehension screen 
 | `true_label` | binary | 1 = smishing, 0 = legitimate (set by the researcher, never shown). |
 | `condition` | category | Warning condition for this message. Values: C1; C2; C3; C4; C5; C5p. |
 | `is_practice` | binary | 1 = one of the 4 practice messages (exclude from analysis). |
-| `trial_index` | integer | Position among the 72 main messages (1-72); blank for practice. |
+| `trial_index` | integer | Position among the 72 main messages (1-72), in the order shown; blank for practice messages and comprehension screens. Not the `trial_index` of the raw events CSV: join on `item_index`. |
+| `item_index` | integer | Stored item number within the session (0 = first item, practice and comprehension screens included). Joins to `trial_index` in the raw events CSV, with `code` and `session`. |
 | `age_stratum` | category | Age stratum from the Prolific listing. Values: 18-44; 45+. |
 | `stim_block` | category | Stimulus block (72 messages). Values: A; B. |
 | `arm` | integer | Latin-square arm (1-6). |
@@ -291,7 +292,7 @@ From the admin's **Raw events as CSV**. Every TraceLab event of every trial, in 
 
 | Column | Meaning |
 |---|---|
-| `code`, `session`, `trial_index` | Participant and trial |
+| `code`, `session`, `trial_index` | Participant and trial (the stored item number, 0 = first). Join to the trials CSV on these three; for smishing studies, match this `trial_index` to `item_index` in the trials CSV |
 | `t_ms` | Time from the start of the trial (its `item_begin` event), in ms |
 | `type` | The event: `move`, `down`, `click`, `hover_in`, `hover_out`, `scroll`, `wheel`, `key_down`, `key_up`, `input`, `focus_in`, `focus_out`, `paste`, `copy`, `cut`, `hidden`, `visible`, `window_blur`, `window_focus`, `resize`, `media_*`, `answer`, `scripted`, `item_begin`, `item_end`, `item_reopen` |
 | `target` | What the event was on: a `data-trace` name (`link:<url>`, a panel, a question) or an element id |

@@ -100,7 +100,8 @@ const TYPE_COLUMNS = {
     ['true_label', 'binary', '1 = smishing, 0 = legitimate (set by the researcher, never shown).'],
     ['condition', 'category', 'Warning condition for this message.', 'C1; C2; C3; C4; C5; C5p'],
     ['is_practice', 'binary', '1 = one of the 4 practice messages (exclude from analysis).'],
-    ['trial_index', 'integer', 'Position among the 72 main messages (1-72); blank for practice.'],
+    ['trial_index', 'integer', 'Position among the 72 main messages (1-72), in the order shown; blank for practice messages and comprehension screens. Not the trial_index of the raw events CSV: join on item_index.'],
+    ['item_index', 'integer', 'Stored item number within the session (0 = first item, practice and comprehension screens included). Joins to trial_index in the raw events CSV, with code and session.'],
     ['age_stratum', 'category', 'Age stratum from the Prolific listing.', '18-44; 45+'],
     ['stim_block', 'category', 'Stimulus block (72 messages).', 'A; B'],
     ['arm', 'integer', 'Latin-square arm (1-6).'],
@@ -306,7 +307,7 @@ export function buildCodebook(S, c) {
   const armName = Object.fromEntries((Array.isArray(c?.design?.conditions) ? c.design.conditions : []).filter(x => x && typeof x.label === 'string' && x.label.trim() && x.label.trim() !== x.id).map(x => [x.id, x.label.trim()]));
   const condValues = conds.map(id => armName[id] ? `${id} = ${armName[id]}` : id).join('; ');
   add('trials', SHARED_ID.map(r => (r[0] === 'condition' ? [r[0], r[1], r[2], condValues] : r)), 'engine');
-  add('trials', [['trial_index', 'integer', 'Position of the trial within the session (0 = first shown).']], 'engine');
+  if (!(TYPE_COLUMNS[typeId] || []).some(r => r[0] === 'trial_index')) add('trials', [['trial_index', 'integer', 'Position of the trial within the session (0 = first shown).']], 'engine');
   add('trials', TYPE_COLUMNS[typeId] || [], typeId);
   if (typeId === 'alert-triage') for (const k of [...new Set((c.alerts || []).flatMap(a => (a.panels || []).map(p => p.key)))]) out.push({ file: 'trials', column: `dwell_${k}_ms`, kind: 'ms', values: '', label: `Time the "${k}" panel was open (from opening to closing, including time scrolled out of view).`, applies_to: 'alerts with that panel', source: typeId },
     { file: 'trials', column: `seen_${k}_ms`, kind: 'ms', values: '', label: `Time the "${k}" panel was open and in view (half of it, or half the window, on screen, with the tab visible). Blank for trials recorded before this was measured.`, applies_to: 'alerts with that panel', source: typeId });
