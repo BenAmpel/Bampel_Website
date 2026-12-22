@@ -679,7 +679,7 @@
       if (r.error) return showLogin(ERR[r.error] || ERR.server_error);
       S.plan = r;
       dqStart(r.session);
-      if (!S.lab && window.TraceLab) { S.lab = TraceLab.create({ study: studyId, version: '3.0.0', sink: { type: 'local' }, mouseSampleMs: 50 }); S.lab.start(); }
+      if (!S.lab && window.TraceLab) { S.lab = TraceLab.create({ study: studyId, version: '3.0.0', sink: { type: 'local' }, mouseSampleMs: 50, load: dqLoad }); S.lab.start(); }
       measureFrames();
       runChecks(r.session, function () { if (env().preload) return preloadPlan(S.plan, 0); next(); });
     });
@@ -938,7 +938,12 @@
           onset = ts; fsAtOnset = !!(document.fullscreenElement || document.webkitFullscreenElement);
         });
       },
-      record: function (name, value) { answerLog.push({ atMs: ctx.ms(), name: name, value: value }); if (S.lab) S.lab.recordAnswer(name, value); },
+      // typed: the answer is typed text (a type says so, or the question on screen is a text or number box). TraceLab then
+      // logs its length only; the server removes the text as well (netlify/lib/lab/rawlog.mjs).
+      record: function (name, value, typed) {
+        answerLog.push({ atMs: ctx.ms(), name: name, value: value });
+        if (S.lab) S.lab.recordAnswer(name, value, typed || Array.prototype.some.call(stage.querySelectorAll('textarea, input.num, input.line'), function (el) { return el.name === name; }));
+      },
       submit: function (fields, onError) {
         var feats = S.lab ? S.lab.endItem({}) : null, raw = S.lab ? S.lab.events.splice(0) : [];
         var data = Object.assign({}, fields, { answerLog: answerLog, traces: feats ? feats.features : null, rawEvents: raw, viewport: { w: window.innerWidth, h: window.innerHeight },

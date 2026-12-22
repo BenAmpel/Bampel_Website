@@ -22,6 +22,7 @@ await store.set('raw/AB-1234-5678/s1/t0', { code: 'AB-1234-5678', session: 1, in
   { t: 1400, type: 'key_down', item: 't0', k: 'char', target: '#name', repeat: false }, { t: 1480, type: 'key_up', item: 't0', k: 'char', hold: 80 },
   { t: 1600, type: 'hover_out', item: 't0', target: 'link:https://x.example', dwell: 350 }, { t: 1700, type: 'scroll', item: 't0', target: 'page', y: 120 },
   { t: 1800, type: 'answer', item: 't0', field: 'pick', value: ['a', 'b'] }, null] });
+await store.set('plans/AB-1234-5678/s1', { questions: [{ id: 'pick', type: 'multi', options: [{ value: 'a' }, { value: 'b' }] }] });
 const rows = await rawEventRows({ store }, 'AB-1234-5678');
 assert.deepEqual(rows.map(r => [r.trial_index, r.t_ms, r.type]), [[0, 0, 'item_begin'], [0, 250.3, 'move'], [0, 400, 'key_down'], [0, 480, 'key_up'], [0, 600, 'hover_out'], [0, 700, 'scroll'], [0, 800, 'answer'], [1, 0, 'item_begin'], [1, 200, 'click'], [1, 300, 'answer']], 'trials in order, time from each trial\'s start');
 const by = t => rows.find(r => r.type === t);

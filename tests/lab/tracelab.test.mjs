@@ -10,6 +10,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { prepareRaw, rawStatus } from '../../netlify/lib/lab/rawlog.mjs';
 import { keepRaw, trialRow } from '../../netlify/lib/lab/engine.mjs';
 import triage from '../../netlify/lib/lab/types/alert-triage.mjs';
 import { traceDq, dqColumns } from '../../netlify/lib/lab/quality.mjs';
@@ -110,6 +111,21 @@ assert.equal(lab.reopenItem([]), true, 'a second failed save reopens it again');
 lab.beginItem('t2');
 assert.equal(lab.reopenItem([]), false, 'once the next item has started, the last one stays closed');
 console.log('a failed save reopens the item with its traces and raw events');
+
+// numbered events: a whole item, with a failed save in the middle, arrives as one run of numbers with nothing missing
+lab.endItem({}); lab.events.length = 0; clock = 25000; lab.beginItem('t2b');
+at(25100, doc, 'click', { target: panel, clientX: 1, clientY: 1 });
+lab.recordAnswer('why', 'Zq secret', true); lab.recordAnswer('pick', 'a');
+clock = 26000; lab.endItem({}); lab.reopenItem(lab.events.splice(0));
+at(26500, doc, 'click', { target: panel, clientX: 1, clientY: 1 }); clock = 27000; lab.endItem({});
+const whole = lab.events.splice(0), about = prepareRaw(whole, {}).summary;
+assert.equal(rawStatus(about), 'complete', JSON.stringify(about)); assert.equal(about.seq.missing, 0); assert.equal(about.load, lab.load);
+assert.equal(whole.filter(e => e.type === 'save_failed').length, 1);
+assert(!JSON.stringify(whole).includes('Zq'), 'a typed answer is logged by its length'); assert.equal(whole.find(e => e.field === 'why').len, 9);
+assert.equal(whole.find(e => e.field === 'pick').value, 'a');
+assert.equal(rawStatus(prepareRaw(whole.filter(e => e.type !== 'click'), {}).summary), 'gaps');
+lab.beginItem('t2c');
+console.log('numbered events: complete through a failed save, and a loss shows');
 
 // 0.3.0: scripted input. A script's events carry isTrusted false; the lab's pages only click buttons right after a real press.
 lab.endItem({}); clock = 30000; lab.beginItem('t3');

@@ -137,6 +137,8 @@
     this._scrollPos = {};
     this._keysDown = {};  // key code -> press time, held only in memory to pair a press with its release
     this._focus = null;
+    this._n = 0;
+    this.load = this.opts.load || randomId();   // which page load the events come from
   }
 
   // Throttled streams (scrolling, wheel) are summed on every event but written to the raw log at most once per
@@ -149,7 +151,8 @@
   };
 
   TraceLab.prototype._log = function (type, data) {
-    var ev = Object.assign({ t: round(now() - this.t0, 1), type: type, item: this.current ? this.current.id : null }, data || {});
+    // n numbers the events of this page load without gaps, so a log that lost or repeated some on its way can be told.
+    var ev = Object.assign({ n: this._n++, t: round(now() - this.t0, 1), type: type, item: this.current ? this.current.id : null }, data || {});
     if (this.opts.captureRaw) this.events.push(ev);
     if (this.current) this._accumulate(ev);
     return ev;
@@ -303,7 +306,7 @@
     };
     // A field that already has focus (autofocus) starts its clock with the item.
     this._focus = active && isField(active) ? { id: targetId(active), t: now() } : null;
-    this._log('item_begin', { id: id });
+    this._log('item_begin', { id: id, wall: Date.now(), load: this.load });   // wall: the computer's clock, to place the timer (t) in real time
     return this;
   };
 
@@ -375,9 +378,10 @@
     c.lastInput = t;
   };
 
-  TraceLab.prototype.recordAnswer = function (field, value) {
+  // typed: the answer is typed text. Its raw event keeps the length only, never what was typed.
+  TraceLab.prototype.recordAnswer = function (field, value, typed) {
     if (!this.current) return;
-    var ev = this._log('answer', { field: field, value: value });
+    var ev = this._log('answer', typed ? { field: field, len: String(value == null ? '' : value).length } : { field: field, value: value });
     this.current.answers.push({ t: round(ev.t - this.current.t, 1), field: field, value: value });
   };
 
@@ -456,7 +460,7 @@
         media: c.media
       }
     };
-    this._log('item_end', { id: c.id });
+    this._log('item_end', { id: c.id, wall: Date.now() });
     this.items.push(item);
     this._closed = c;
     this.current = null;
@@ -474,7 +478,7 @@
     this.items.pop();
     if (rawEvents && rawEvents.length) {
       var since = this.events.splice(0);
-      for (var i = rawEvents.length - 1; i >= 0; i--) if (rawEvents[i].type === 'item_end') { rawEvents = rawEvents.slice(0, i); break; }
+      for (var i = rawEvents.length - 1; i >= 0; i--) if (rawEvents[i].type === 'item_end') { rawEvents[i].type = 'save_failed'; break; }   // the item did not end here; the event stays, so its number is not missing
       Array.prototype.push.apply(this.events, rawEvents.concat(since));
     }
     c.reopens = (c.reopens || 0) + 1;
