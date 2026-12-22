@@ -6,7 +6,7 @@
 // facts: { sealed, unsealedOk, keyRequired, conditions: [id], previewed: { [condition]: at }, selfTest: { version, conds: { [condition]: { at, passed, failed } } } | null }
 
 // A bracket that marks text to be replaced: [PHONE], [DATA FREEZE DATE], [Insert name]. Not a link ([text](url)).
-const PLACEHOLDER_RE = /\[(?:[A-Z][A-Z0-9 /&.'-]{1,60}|(?:insert|replace|todo|tbd|fill in|your)[^\]\n]{0,80})\](?!\()/g;
+const PLACEHOLDER_RE = /\[(?:\$?[A-Z][A-Z0-9 _/&.'-]{1,60}|(?:insert|replace|todo|tbd|fill in|your)[^\]\n]{0,80})\](?!\()/g;
 // A marker the lab's own templates put where the IRB-approved consent text goes: [Draft. ...], [DRAFT placeholder: ...], [Paste ...].
 const DRAFT_MARK_RE = /\[\s*(?:draft|paste)\b[^\]]*\]/i;
 

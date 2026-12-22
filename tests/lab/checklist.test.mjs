@@ -60,6 +60,8 @@ for (const [f, ok] of [[{}, false], [{ sealed: true }, true], [{ unsealedOk: tru
   const c = base(); c.consent.paragraphs = ['Contact [EMAIL] or [PHONE] at [DEPARTMENT].'];
   let p = byId(launchChecklist(S('vignettes'), c, facts)).placeholders;
   assert.equal(p.ok, false); assert.match(p.detail, /3 bracketed gaps/); assert.match(p.detail, /\[EMAIL\]/); assert.deepEqual(p.fix, { tab: 'content', sub: 'consent' });
+  c.consent.paragraphs = ['You will receive [$BASE], or [$PARTIAL_PAY] if you leave early.'];
+  assert.match(byId(launchChecklist(S('vignettes'), c, facts)).placeholders.detail, /2 bracketed gaps/, 'an unfilled pay amount is a gap too');
   c.consent.paragraphs = ['Read [the policy](https://example.org/p) first.'];
   assert.equal(byId(launchChecklist(S('vignettes'), c, facts)).placeholders.ok, true, 'a link is not a gap');
   c.survey.pre = [{ id: 'q1', text: 'Your [INSERT QUESTION] here', type: 'text' }];
