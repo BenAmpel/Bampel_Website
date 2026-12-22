@@ -27,7 +27,7 @@ async function setup(typeId, { key = false, content = null } = {}) {
   return { S, store, code, plan };
 }
 const dump = async (store, prefix) => JSON.stringify(await Promise.all((await store.list(prefix)).map(k => store.get(k))));
-const typed = ['Zq', 'Zqxsecret', 'Zqxsecret draft'];   // what a client sends as a person types
+const typed = ['Z~', 'Z~xsecret', 'Z~xsecret draft'];   // what a client sends as a person types. '~' cannot occur in base64 or hex, so encrypted data never matches by chance
 const events = field => [{ t: 10, type: 'item_begin', item: 't0' }, ...typed.map((value, i) => ({ t: 20 + i, type: 'answer', item: 't0', field, value })),
   { t: 40, type: 'answer', item: 't0', field: 'suspicion', value: '4' }, { t: 50, type: 'item_end', item: 't0' }];
 
@@ -37,11 +37,11 @@ for (const key of [false, true]) {
   const r = await E.saveTrial(S, code, 1, 0, { answers: { why: typed[2] }, rtMs: 900, rawEvents: events('why') });
   assert(r.ok, JSON.stringify(r));
   const raw = await dump(store, 'raw/');
-  assert(!raw.includes('Zq'), `typed text is readable in the raw log (key: ${key})`);
+  assert(!raw.includes('Z~'), `typed text is readable in the raw log (key: ${key})`);
   const rows = await E.rawEventRows(S, code);
   assert.deepEqual(rows.filter(x => x.field === 'why').map(x => JSON.parse(x.details).len), typed.map(x => x.length), 'the length of each state is kept');
   assert.equal(rows.find(x => x.field === 'suspicion').value, '4', 'an answer to a closed question is kept');
-  if (key) assert(!(await dump(store, '')).includes('Zq'), 'with a study key no readable copy exists anywhere in the store');
+  if (key) assert(!(await dump(store, '')).includes('Z~'), 'with a study key no readable copy exists anywhere in the store');
 }
 
 // ---------- writes that fail ----------
@@ -112,16 +112,16 @@ const plan = { questions: [{ id: 'why', type: 'text' }, { id: 'age', type: 'numb
   { id: 'm', type: 'matrix', rows: [{ id: 'm1' }], options: [{ value: 'x' }] }], trials: [{ item: { ask: [{ id: 'dup', type: 'text' }, { id: 'dup', type: 'scale' }] } }] };
 const one = (field, value, type = 'answer') => R.redactEvents([{ t: 1, type, field, value }], R.fieldRules(plan)).events[0];
 for (const [f, v] of [['pick', ['a', 'b']], ['r', '42.5'], ['m1', 'x'], ['decision', 'report'], ['ai_shown', true], ['answer', '{"choices":[0,2]}'], ['pick', null]]) assert.deepEqual(one(f, v).value, v, f);
-for (const [f, v, len] of [['why', 'Zq', 2], ['age', '34', 2], ['age', 34, 2], ['pick', ['a', 'Zq'], 10], ['pick', 'Zq', 2], ['r', '4 Zq', 4], ['dup', '4', 1], ['unknown', 'Zq', 2], ['answer', '{"text":"Zq me"}', 5], ['answer', '{"number":"12"}', 2], ['decision', { a: 'Zq' }, 10]]) {
+for (const [f, v, len] of [['why', 'Z~', 2], ['age', '34', 2], ['age', 34, 2], ['pick', ['a', 'Z~'], 10], ['pick', 'Z~', 2], ['r', '4 Z~', 4], ['dup', '4', 1], ['unknown', 'Z~', 2], ['answer', '{"text":"Z~ me"}', 5], ['answer', '{"number":"12"}', 2], ['decision', { a: 'Z~' }, 10]]) {
   assert.equal('value' in one(f, v), false, f); assert.equal(one(f, v).len, len, f + ' ' + JSON.stringify(v)); }
-assert(!JSON.stringify(R.redactEvents([{ t: 1, type: 'key_down', k: 'char', key: 'Zq', note: { a: 'Zq' }, value: 'Zq' }], new Map())).includes('Zq'), 'properties TraceLab does not define are dropped');
+assert(!JSON.stringify(R.redactEvents([{ t: 1, type: 'key_down', k: 'char', key: 'Z~', note: { a: 'Z~' }, value: 'Z~' }], new Map())).includes('Z~'), 'properties TraceLab does not define are dropped');
 
 // ---------- logs stored by an earlier version ----------
 {
   const { S, store, code } = await setup('vignettes');
   await store.set(`raw/${code}/s1/t0`, { code, session: 1, index: 0, events: events('why') });
   const before = await dump(store, 'raw/'), out = JSON.stringify([await E.exportRaw(S, code), await E.rawEventRows(S, code)]);
-  assert(!out.includes('Zq'), 'typed text in an older log does not leave through an export'); assert(out.includes('"value":"4"'));
+  assert(!out.includes('Z~'), 'typed text in an older log does not leave through an export'); assert(out.includes('"value":"4"'));
   assert.equal(await dump(store, 'raw/'), before, 'and the stored log is not changed');
 }
 console.log('raw-integrity ok');
