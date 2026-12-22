@@ -5,7 +5,7 @@
 #
 #   Rscript summarize_validation.R <folder>
 #
-# "supported" is NA for H1b, which is an estimate and not a test. bad_fits counts runs whose model did not converge.
+# "supported" is NA for H1b, which is an estimate and not a test. bad_fits counts runs with fit_ok FALSE.
 # Only the R analysis exists; Python and Julia versions are required before anything is reported.
 args <- commandArgs(trailingOnly = TRUE); dir <- if (length(args)) args[1] else "."
 # Planted values on the probability scale (approximate population averages of simulate_export.R's main scenario;

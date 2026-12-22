@@ -30,9 +30,14 @@ Rscript analyze_study2.R sim.csv sim                # writes sim_results.csv
 Rscript summarize_validation.R <folder of *_results.csv>
 ```
 
-In `<prefix>_results.csv`, `fit_ok` is FALSE when a model did not converge or its Hessian is not positive definite: do not
-report that row. With 9 clips after training (3 of them scams) the `(1 + st | code)` slope is weakly identified, in the
-`m1` model (H1a, H2, pooled) and the S4 model; seen at 80 per arm.
+In `<prefix>_results.csv`, `fit_ok` is FALSE when a model did not converge, its Hessian is not positive definite or a
+standard error is missing: do not report that row. A failing model is first refitted by a preset rule: drop random terms
+whose SD is estimated at zero (the estimates do not change), then reduce `(1 + st | code)` to `(1 | code)`. `fit_note`
+names what was done. Holm always counts four tests, even when a p is missing.
+
+Check on simulated data at 150 per arm (2026-12-22, R only): with no true effects (seeds 2001-2200), at least one main test
+was supported in 12 of 200 sets (6.0%, 95% interval 3.1% to 10.2%). With planted effects (seeds 1001-1040), all four were
+supported in 32 of 40. No set ended with `fit_ok` FALSE. The participant slope was dropped in 40 of 200 and 14 of 40.
 
 Needs R with glmmTMB and emmeans (glmmTMB needs nloptr, which needs NLopt: `brew install nlopt pkg-config`).
 

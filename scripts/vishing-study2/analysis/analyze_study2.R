@@ -8,7 +8,7 @@
 # legitimate) with the company directory always working. Four main tests (H1a, H2, H3a, H4a), each one-sided in the
 # predicted direction on the probability scale and Holm-adjusted across those four. H1b is an estimate with an interval;
 # the secondary tests and the equivalence and non-inferiority components are outside Holm.
-# fit_ok is FALSE when a model's optimizer did not converge or its Hessian is not positive definite: do not report that row. It is NA for rows
+# fit_ok is FALSE when a model's optimizer did not converge, its Hessian is not positive definite, or a standard error is missing: do not report that row. It is NA for rows
 # computed from participant-level proportions.
 # Only the R version exists. Python and Julia versions are required before any number is reported.
 suppressPackageStartupMessages({
@@ -62,7 +62,28 @@ atk <- calls[calls$call_intent == "attack", ]; ben <- calls[calls$call_intent ==
 sig <- function(fit) sqrt(sum(vapply(VarCorr(fit)$cond, function(m) m[1, 1], 0)))
 pr <- function(e, fit) regrid(e, bias.adjust = TRUE, sigma = sig(fit))
 res <- list()
-ok <- function(fit) isTRUE(fit$sdr$pdHess) && fit$fit$convergence == 0
+ok <- function(fit) isTRUE(fit$sdr$pdHess) && fit$fit$convergence == 0 && all(is.finite(sqrt(diag(vcov(fit)$cond))))
+# Preset fallback, used only when a model is not ok(): (1) drop random terms whose SDs are all estimated at zero (< .001),
+# which leaves the estimates unchanged; (2) if still not ok, reduce (1 + st | code) to (1 | code). fit_note says which.
+fit_model <- function(formula, data, family) {
+  run <- function(f) suppressWarnings(do.call(glmmTMB, list(f, data = data, family = family)))
+  fit <- run(formula); note <- "as specified"
+  if (!ok(fit)) {
+    sds <- vapply(VarCorr(fit)$cond, function(m) max(sqrt(diag(m))), 0)
+    zero <- names(sds)[is.finite(sds) & sds < 1e-3]
+    txt <- paste(deparse(formula, width.cutoff = 500), collapse = " ")
+    if (length(zero)) {
+      for (g in zero) txt <- sub(sprintf(" \\+ \\([^()]*\\| %s\\)", g), "", txt)
+      fit <- run(as.formula(txt)); note <- paste("dropped zero-variance term:", paste(zero, collapse = ", "))
+    }
+    if (!ok(fit) && grepl("(1 + st | code)", txt, fixed = TRUE)) {
+      fit <- run(as.formula(sub("(1 + st | code)", "(1 | code)", txt, fixed = TRUE))); note <- "no participant slope"
+    }
+  }
+  attr(fit, "note") <- note
+  fit
+}
+note <- function(fit) attr(fit, "note")
 one_sided <- function(name, fit, spec, by = NULL, at = NULL, contr, side, family = "primary") {
   e <- if (is.null(at)) emmeans(fit, spec, by = by) else emmeans(fit, spec, by = by, at = at)
   r <- pr(e, fit)
@@ -71,7 +92,7 @@ one_sided <- function(name, fit, spec, by = NULL, at = NULL, contr, side, family
   s <- summary(ct, infer = c(TRUE, TRUE), side = side, level = .95)
   ci <- confint(ct, level = .90)
   res[[length(res) + 1]] <<- data.frame(family = family, test = name, contrast = names(contr)[1], estimate = s$estimate, se = s$SE,
-    ci90_lo = ci$asymp.LCL, ci90_hi = ci$asymp.UCL, p = s$p.value, fit_ok = ok(fit), stringsAsFactors = FALSE)
+    ci90_lo = ci$asymp.LCL, ci90_hi = ci$asymp.UCL, p = s$p.value, fit_ok = ok(fit), fit_note = note(fit), stringsAsFactors = FALSE)
 }
 person_rate <- function(x, y) tapply(x[[y]], x$code, mean)
 tost <- function(name, x, y, a, b, margin, type = c("equivalence", "noninferiority")) {
@@ -84,29 +105,29 @@ tost <- function(name, x, y, a, b, margin, type = c("equivalence", "noninferiori
   p <- if (type == "equivalence") max(p_low, p_high) else p_low
   q <- qt(.95, df)
   res[[length(res) + 1]] <<- data.frame(family = type, test = name, contrast = sprintf("%s - %s (margin %.2f)", a, b, margin), estimate = diff, se = se,
-    ci90_lo = diff - q * se, ci90_hi = diff + q * se, p = p, fit_ok = NA, stringsAsFactors = FALSE)
+    ci90_lo = diff - q * se, ci90_hi = diff + q * se, p = p, fit_ok = NA, fit_note = NA, stringsAsFactors = FALSE)
 }
 ctr <- function(arms, w, nm) { v <- setNames(numeric(length(ARMS)), ARMS); v[arms] <- w; setNames(list(v), nm) }
 probit <- binomial(link = "probit")
 
 # ---------- H1a and H2: post-phase benign false alarms (probit SDT model with the early-clip covariate) ----------
-m1 <- glmmTMB(suspicious ~ arm * st + pre_fa + locked + (1 + st | code) + (1 | clip_id), data = post, family = probit)
+m1 <- fit_model(suspicious ~ arm * st + pre_fa + locked + (1 + st | code) + (1 | clip_id), data = post, family = probit)
 one_sided("H1a cue training lowers false alarms", m1, ~ arm | st, at = list(st = -0.5), contr = ctr(c("a2", "a0"), c(1, -1), "A2 - A0, benign post"), side = "<")
 one_sided("H2 template beats instruction", m1, ~ arm | st, at = list(st = -0.5), contr = ctr(c("a3", "a1"), c(1, -1), "A3 - A1, benign post"), side = "<")
 
 # ---------- H1b (estimate with interval, not a test): completion of calm legitimate requests ----------
 cb <- ben[ben$calm, ]
-m_h1b <- glmmTMB(completed ~ arm + (1 | code) + (1 | call_slot), data = cb, family = binomial)
+m_h1b <- fit_model(completed ~ arm + (1 | code) + (1 | call_slot), data = cb, family = binomial)
 one_sided("H1b cue training and calm completion (estimate)", m_h1b, ~ arm, contr = ctr(c("a2", "a0"), c(1, -1), "A2 - A0, calm legitimate"), side = "=", family = "estimate")
 res[[length(res)]]$p <- NA
 
 # ---------- H3a: disclosure to calm attackers ----------
 ca <- atk[atk$calm, ]
-m_h3a <- glmmTMB(disclosed ~ arm + (1 | code) + (1 | call_slot), data = ca, family = binomial)
+m_h3a <- fit_model(disclosed ~ arm + (1 | code) + (1 | call_slot), data = ca, family = binomial)
 one_sided("H3a structural beats cue training on calm attacks", m_h3a, ~ arm, contr = ctr(c("a4", "a2"), c(1, -1), "A4 - A2, calm attack"), side = "<")
 
 # ---------- H4a: looked-up callbacks on attack calls ----------
-m_h4a <- glmmTMB(lookedup ~ arm + (1 | code) + (1 | call_slot), data = atk, family = binomial)
+m_h4a <- fit_model(lookedup ~ arm + (1 | code) + (1 | call_slot), data = atk, family = binomial)
 one_sided("H4a structural training raises looked-up callbacks", m_h4a, ~ arm, contr = ctr(c("a4", "a0"), c(1, -1), "A4 - A0, attack"), side = ">")
 
 # ---------- equivalence and non-inferiority (participant-level proportions, outside Holm) ----------
@@ -117,43 +138,43 @@ tost("H4b structural training does not lower legitimate completion", ben, "compl
 # Pooled clip contrast: the two arms taught about cues or legitimate calls (A2, A3) against the other two (A0, A1).
 one_sided("Pooled: cue and template training lower false alarms", m1, ~ arm | st, at = list(st = -0.5), contr = ctr(c("a2", "a3", "a0", "a1"), c(.5, .5, -.5, -.5), "(A2 + A3)/2 - (A0 + A1)/2, benign post"), side = "<", family = "secondary")
 pb <- post[post$structure == "benign", ]
-m_lock <- glmmTMB(suspicious ~ arm * locked + pre_fa + (1 | code) + (1 | clip_id), data = pb, family = probit)
+m_lock <- fit_model(suspicious ~ arm * locked + pre_fa + (1 | code) + (1 | clip_id), data = pb, family = probit)
 e_lock <- pr(emmeans(m_lock, ~ arm * locked), m_lock)
 lc <- contrast(e_lock, list("(A2 - A0) x (locked - free)" = with(as.data.frame(e_lock), ifelse(arm == "a2" & locked == 1, 1, ifelse(arm == "a2" & locked == 0, -1, ifelse(arm == "a0" & locked == 1, -1, ifelse(arm == "a0" & locked == 0, 1, 0)))))))
 s <- summary(lc, infer = c(TRUE, TRUE), side = ">"); ci <- confint(lc, level = .90)
 res[[length(res) + 1]] <- data.frame(family = "secondary", test = "S2 locking shrinks cue training's false-alarm reduction", contrast = "(A2 - A0) x (locked - free), benign FA",
-  estimate = s$estimate, se = s$SE, ci90_lo = ci$asymp.LCL, ci90_hi = ci$asymp.UCL, p = s$p.value, fit_ok = ok(m_lock))
+  estimate = s$estimate, se = s$SE, ci90_lo = ci$asymp.LCL, ci90_hi = ci$asymp.UCL, p = s$p.value, fit_ok = ok(m_lock), fit_note = note(m_lock))
 # S3 (cell selectivity, the theory's P2): A3's false-alarm reduction is larger on calm (low-surface) legitimate clips
 # than on urgent ones, and A3 raises disclosure to calm attackers.
 pb$sf <- ifelse(pb$surface == "high", 0.5, -0.5)
-m_sel <- glmmTMB(suspicious ~ arm * sf + pre_fa + locked + (1 | code) + (1 | clip_id), data = pb, family = probit)
+m_sel <- fit_model(suspicious ~ arm * sf + pre_fa + locked + (1 | code) + (1 | clip_id), data = pb, family = probit)
 e_sel <- pr(emmeans(m_sel, ~ arm * sf, at = list(sf = c(-0.5, 0.5))), m_sel)
 sc <- contrast(e_sel, list("(A3 - A0) x (calm - urgent), benign FA" = with(as.data.frame(e_sel), ifelse(arm == "a3" & sf < 0, 1, ifelse(arm == "a3" & sf > 0, -1, ifelse(arm == "a0" & sf < 0, -1, ifelse(arm == "a0" & sf > 0, 1, 0)))))))
 s <- summary(sc, infer = c(TRUE, TRUE), side = "<"); ci <- confint(sc, level = .90)
 res[[length(res) + 1]] <- data.frame(family = "secondary", test = "S3a template training's reduction is larger on calm legitimate clips", contrast = "(A3 - A0) x (calm - urgent), benign FA",
-  estimate = s$estimate, se = s$SE, ci90_lo = ci$asymp.LCL, ci90_hi = ci$asymp.UCL, p = s$p.value, fit_ok = ok(m_sel))
+  estimate = s$estimate, se = s$SE, ci90_lo = ci$asymp.LCL, ci90_hi = ci$asymp.UCL, p = s$p.value, fit_ok = ok(m_sel), fit_note = note(m_sel))
 one_sided("S3b template training raises disclosure to calm attackers", m_h3a, ~ arm, contr = ctr(c("a3", "a0"), c(1, -1), "A3 - A0, calm attack"), side = ">", family = "secondary")
 # S4 (evidence weights): per-arm structure and surface coefficients in the post-phase probit model (latent scale).
 post$sf <- ifelse(post$surface %in% c("high", "urgent"), 0.5, -0.5)
-m_w <- glmmTMB(suspicious ~ arm * (st + sf) + pre_fa + locked + (1 + st | code) + (1 | clip_id), data = post, family = probit)
+m_w <- fit_model(suspicious ~ arm * (st + sf) + pre_fa + locked + (1 + st | code) + (1 | clip_id), data = post, family = probit)
 w <- function(name, var, a, side) {
   tr <- emtrends(m_w, ~ arm, var = var); ct <- contrast(tr, ctr(c(a, "a0"), c(1, -1), sprintf("%s - A0, %s weight", toupper(a), var)))
   s <- summary(ct, infer = c(TRUE, TRUE), side = side); ci <- confint(ct, level = .90)
   res[[length(res) + 1]] <<- data.frame(family = "secondary", test = name, contrast = sprintf("%s - A0, %s weight (probit)", toupper(a), var),
-    estimate = s$estimate, se = s$SE, ci90_lo = ci$asymp.LCL, ci90_hi = ci$asymp.UCL, p = s$p.value, fit_ok = ok(m_w))
+    estimate = s$estimate, se = s$SE, ci90_lo = ci$asymp.LCL, ci90_hi = ci$asymp.UCL, p = s$p.value, fit_ok = ok(m_w), fit_note = note(m_w))
 }
 w("S4a cue training raises the surface weight", "sf", "a2", ">")
 w("S4b template training lowers the surface weight", "sf", "a3", "<")
 w("S4c structural training raises the structure weight", "st", "a4", ">")
 nv <- atk[atk$verified == 0, ]
-m_comp <- glmmTMB(disclosed ~ arm + (1 | code) + (1 | call_slot), data = nv, family = binomial)
+m_comp <- fit_model(disclosed ~ arm + (1 | code) + (1 | call_slot), data = nv, family = binomial)
 one_sided("S5 complacency (two-sided)", m_comp, ~ arm, contr = ctr(c("a4", "a0"), c(1, -1), "A4 - A0, unverified attacks"), side = "=", family = "secondary")
 
 # ---------- table ----------
 out <- do.call(rbind, res)
 prim <- out$family == "primary"
 stopifnot(sum(prim) == 4)
-out$p_holm <- NA; out$p_holm[prim] <- p.adjust(out$p[prim], method = "holm")
+out$p_holm <- NA; out$p_holm[prim] <- p.adjust(out$p[prim], method = "holm", n = 4)  # n = 4 even if a p is missing
 out$supported <- ifelse(prim, out$p_holm < .05, out$p < .05)
 out$n_participants <- length(unique(d$code)); out$n_flagged_same_answer <- length(flagged)
 write.csv(out, paste0(out_prefix, "_results.csv"), row.names = FALSE)
