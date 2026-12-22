@@ -399,7 +399,8 @@
     // In agent mode the clip is not played: its words are on screen, and it "ends" a moment after Start.
     function play() { if (agentOn) { setTimeout(function () { el.dispatchEvent(new Event('ended')); }, 1500); return Promise.resolve(); } return el.play(); }
     function move(e) { var t = Math.round(now() - t0); if (tracking && path.length < 1400 && t - path[path.length - 1][2] >= 8) path.push([Math.round(e.clientX), Math.round(e.clientY), t]); }
-    function key(e) { if ((e.code === 'Space' || e.key === ' ') && live.startMs != null && live.decidedMs == null && !ended) { e.preventDefault(); live.decidedMs = Math.round(now() - state.t0); live.decidedClipMs = clipMs(); ctx.record('decided', live.decidedClipMs); ls.textContent = 'Marked as decided.'; } }
+    // Space on the stop link or in its dialog presses that button; it is not "I have decided".
+    function key(e) { if (e.target && e.target.closest && e.target.closest('#stop-anywhere')) return; if ((e.code === 'Space' || e.key === ' ') && live.startMs != null && live.decidedMs == null && !ended) { e.preventDefault(); live.decidedMs = Math.round(now() - state.t0); live.decidedClipMs = clipMs(); ctx.record('decided', live.decidedClipMs); ls.textContent = 'Marked as decided.'; } }
     document.addEventListener('keydown', key);
     start.addEventListener('click', function (e) {
       // A locked trial: Start only plays the call; when it ends, the same button ("Answer") opens the tracked choice.

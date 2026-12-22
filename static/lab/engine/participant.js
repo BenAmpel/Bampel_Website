@@ -105,8 +105,13 @@
       '<div class="actions split"><button type="button" class="secondary" id="stop-keep">' + Th('stop_keep') + '</button><button type="button" id="stop-yes">' + Th('stop_confirm') + '</button></div></dialog>';
     stage.parentNode.appendChild(el);
     var d = document.getElementById('stop-dialog');
-    document.getElementById('stop-any').addEventListener('click', function () { document.getElementById('stop-msg').innerHTML = ''; if (d.showModal) d.showModal(); else d.setAttribute('open', ''); });
-    document.getElementById('stop-keep').addEventListener('click', function () { if (d.close) d.close(); else d.removeAttribute('open'); });
+    // The browser gives focus back to the link when the dialog closes. After a mouse click it is let go again, or the
+    // next press of the space bar ("I have decided" on a clip) would open the dialog instead.
+    var byPointer = false;
+    function letGo() { if (byPointer) document.getElementById('stop-any').blur(); }
+    d.addEventListener('close', letGo);   // Escape
+    document.getElementById('stop-any').addEventListener('click', function (e) { byPointer = !!(e && e.detail); document.getElementById('stop-msg').innerHTML = ''; if (d.showModal) d.showModal(); else d.setAttribute('open', ''); });
+    document.getElementById('stop-keep').addEventListener('click', function () { if (d.close) d.close(); else d.removeAttribute('open'); letGo(); });
     document.getElementById('stop-yes').addEventListener('click', function () { withdraw(this, document.getElementById('stop-msg')); });
   }
   // Records the choice to stop. The page is then loaded again: that ends whatever was running (a ringing phone, a
