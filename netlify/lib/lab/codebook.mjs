@@ -41,6 +41,7 @@ const SHARED_TRIAL_TAIL = [
   ['raw_events', 'integer', 'Raw events stored for the trial (pointer moves are thinned when the log is very long; 0 = log too large to store).'],
   ['raw_events_sent', 'integer', 'Raw events the browser sent.'],
   ['raw_status', 'text', 'How complete the raw event log is: complete = every numbered event from the start to the end of the item arrived and was stored; thinned = the same, with pointer moves thinned to fit; cut = the end was cut off to fit; gaps = events missing, repeated or out of order; lost = the log could not be stored (the answers were); unverified = recorded before events were numbered. Blank = no log.'],
+  ['traces_dropped', 'binary', '1 = the behavior measures of this trial were too large to store and are blank for that reason; 0 = stored.'],
   ['raw_missing', 'integer', 'Numbered raw events that never arrived. Blank when the events were not numbered.'],
   ['item_started_at', 'timestamp', 'When the item began, on the participant\'s own clock (ISO 8601, UTC; it can be wrong). Blank for older records.'],
   ['clock_diff_ms', 'ms', 'Item duration on the computer\'s clock minus its duration on the timer used for every measure. Far from 0 = the computer slept or its clock was changed.'],
@@ -66,7 +67,7 @@ const SHARED_TRIAL_TAIL = [
 // frame), device, full-screen, session and data-quality columns stay: they are analysis variables, not traces.
 export const TRACE_COLUMNS = new Set(['trial_ms', 'mouse_path_px', 'idle_ms', 'hidden_ms', 'first_interaction_ms', 'no_input_ms', 'longest_no_input_ms', 'clicks',
   'pointer_type', 'scroll_px', 'window_blurs', 'keystrokes', 'deletions', 'paste_count', 'key_interval_ms', 'key_hold_ms', 'typing_pauses', 'key_interval_cv',
-  'scripted_events', 'trace_version', 'raw_events', 'raw_events_sent', 'raw_status', 'raw_missing', 'item_started_at', 'clock_diff_ms', 'save_retries']);
+  'scripted_events', 'trace_version', 'raw_events', 'raw_events_sent', 'raw_status', 'raw_missing', 'traces_dropped', 'item_started_at', 'clock_diff_ms', 'save_retries']);
 // Rows without those columns. Wide rows name trial measures s{n}_{item}_{measure}; start- and end-of-session survey
 // columns (s{n}_pre_..., s{n}_post_...) are answers and always stay, whatever the question is called.
 export function dropTraces(rows, kind) {

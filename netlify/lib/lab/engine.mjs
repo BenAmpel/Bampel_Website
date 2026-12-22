@@ -432,15 +432,22 @@ export async function startSession(S, code, now = Date.now(), extra = {}) {
     const u = await update(S.store, pKey(p.code), d => { if (!d.flags) d.flags = flags; });
     p = u.value || p;
   }
-  let plan = await getPlan(S, p, n);
+  let plan = await getPlan(S, p, n), startedNow = false;
   if (!plan) {   // written once: whoever writes first wins and everyone reads that copy
     const latinRow = await chooseRow(S, p, n, c);
     if (await setNew(S.store, planKey(p.code, n), buildPlan(S, p, n, c, { ...extra, latinRow, seal: await sealerFor(S) }))) {
       await S.store.set(`started/${p.code}/s${n}-${now}`, { at: now });
       if (latinRow != null) await S.store.set(markerKey(p, n, latinRow), { at: now });
+      startedNow = true;
     }
     plan = await S.store.get(planKey(p.code, n));
     if (n === 1 && p.totalSessions == null) await update(S.store, pKey(p.code), d => { if (d.totalSessions == null) d.totalSessions = S.type.sessionCount(c); });
+  }
+  // The plan was stored but the marks that go with it were not (the request failed between the two): put them back, with the
+  // time the plan was made. Safe to run again: the keys are the same each time.
+  if (prog.sessions[n]?.startedAt == null && !startedNow && plan?.createdAt) {
+    await S.store.set(`started/${p.code}/s${n}-${plan.createdAt}`, { at: plan.createdAt, repaired: true });
+    if (plan.latin) await S.store.set(markerKey(p, n, plan.latin.row), { at: plan.createdAt });
   }
   const s = prog.sessions[n] || {};
   const state = { trialsDone: s.trialsDone || [], practiceDone: s.practiceDone || !plan.practice, preSurveyDone: s.preSurveyDone || !(plan.preItems || []).length, code: p.code };   // code: for types that bind data to the participant (multimodal recordingTag)
@@ -468,7 +475,14 @@ export async function saveTrial(S, code, session, index, data, now = Date.now())
   if (!p) return { error: 'invalid_code', status: 401 };
   const kind = index === 'practice' ? 'practice' : 'trial';
   const key = kind === 'trial' ? `data/${p.code}/s${session}/t${index}` : `data/${p.code}/s${session}/practice`;
-  if (await store.get(key)) { await sealAfterSave(S, p, session, index); return { ok: true, repeat: true }; }   // re-sends never overwrite the first answer
+  const had = await store.get(key);
+  if (had) {   // re-sends never overwrite the first answer; they finish a step that failed after it was stored
+    let why = null;
+    if (kind === 'trial' && !p.screenedOut && S.type.screenOutReason) { const t = (await getPlan(S, p, session))?.trials[index]; why = t ? S.type.screenOutReason(had, t) : null; }
+    if (why) await screenOut(S, p.code, why, had.receivedAt);
+    await sealAfterSave(S, p, session, index);
+    return { ok: true, repeat: true, ...(why ? { screenedOut: true } : {}) };
+  }
   const c = await getContent(store, S.type), prog = await progressOf(S, p);
   const st = status(p, now, totalFor(S, p, c, prog), prog.completed);
   const plan = await getPlan(S, p, session);
@@ -489,6 +503,7 @@ export async function saveTrial(S, code, session, index, data, now = Date.now())
   // TraceLab's per-item measures, for every type: a type that does not keep them itself (reaction, game) used to
   // drop them, which left trial_ms and the other trace columns empty.
   if (!clean.traces && data?.traces && typeof data.traces === 'object' && jsonSize(data.traces) <= 50000) clean.traces = data.traces;
+  if (!clean.traces && data?.traces && typeof data.traces === 'object') clean.tracesDropped = jsonSize(data.traces);   // too large to keep: say so, since blank measures look like no activity
   if (kind === 'trial') {
     // The raw event log (rawlog.mjs), without any typed text. It is written before the record that describes it: when the save
     // fails between the two, the browser sends the item again and both are written, so a record never claims a log that a
@@ -534,7 +549,14 @@ export async function saveSurvey(S, code, session, kind, data, now = Date.now())
   if (!p) return { error: 'invalid_code', status: 401 };
   if (!['pre', 'post'].includes(kind)) return { error: 'bad_kind', status: 400 };
   const c = await getContent(store, S.type), key = `data/${p.code}/s${session}/survey-${kind}`;
-  if (await store.get(key)) { const prog = await progressOf(S, p); return { ok: true, repeat: true, status: status(p, now, totalFor(S, p, c, prog), prog.completed) }; }
+  const had = await store.get(key);
+  if (had) {   // sent again: the answers stay as first stored, and any step that failed after them is finished
+    let prog = await progressOf(S, p);
+    if (kind === 'post' && prog.sessions[session]?.completedAt == null) { await store.set(`done/${p.code}/s${session}-${had.receivedAt}`, { at: had.receivedAt }); prog = await progressOf(S, p); }
+    const why = !p.screenedOut && had.contentVersion === (c.version || 0) && S.type.screenSurvey ? S.type.screenSurvey(c, kind, session, had.data || {}) : null;
+    const pNow = why ? await screenOut(S, p.code, why, had.receivedAt) : p;
+    return { ok: true, repeat: true, ...(why ? { screenedOut: true } : {}), status: status(pNow || p, now, totalFor(S, p, c, prog), prog.completed) };
+  }
   const prog = await progressOf(S, p), st = status(p, now, totalFor(S, p, c, prog), prog.completed);
   const plan = await getPlan(S, p, session);
   if (st.finished || session !== st.nextSession || !plan) return { error: 'wrong_session', status: 409 };
@@ -803,7 +825,7 @@ export function trialRow(S, r, p) {
     session: r.session, trial_index: r.index,
     ...S.type.trialRow(r),
     trial_ms: d.traces?.durationMs ?? '', mouse_path_px: d.traces?.mousePathPx ?? '', idle_ms: d.traces?.idleMs ?? '', hidden_ms: d.traces?.hiddenMs ?? '',
-    ...traceColumns(d.traces, d.raw),
+    ...traceColumns(d.traces, d.raw), traces_dropped: d.tracesDropped ? 1 : d.traces ? 0 : '',
     onset_ms: d.timing?.onsetMs ?? '', onset_delay_ms: d.timing?.onsetDelayMs ?? '', frame_ms: d.timing?.frameMs ?? '', preloaded: d.timing?.preloaded == null ? '' : d.timing.preloaded ? 1 : 0,
     fullscreen: d.fullscreen ? (d.fullscreen.atOnset ? 1 : 0) : '', fullscreen_exits: d.fullscreen ? d.fullscreen.exitsMs.length : '', fullscreen_exit_ms: d.fullscreen ? d.fullscreen.exitsMs.join('|') : '',
     views: s.views?.[r.index] ?? '', viewport_w: d.viewport?.w ?? '', viewport_h: d.viewport?.h ?? '',
@@ -870,7 +892,7 @@ export async function deleteParticipant(S, id) {
   // Hook: a study type may hold more keys for this participant (the economic game: matching, moves, payments).
   const extra = S.type.purgeParticipant ? await S.type.purgeParticipant(S, p) : [];
   for (const [, pl] of await getMany(store, keys.filter(k => k.startsWith('plans/')))) if (pl && pl.latin) extra.push(markerKey(p, pl.session, pl.latin.row));   // frees the Latin-square row
-  await deleteKeys(store, keys.concat(extra, [`consent/${p.code}`, `cond/${p.condition}/${p.code}`, `cond-test/${p.condition}/${p.code}`, contactKey(p.code)]));
+  await deleteKeys(store, keys.concat(extra, [`consent/${p.code}`, `cond/${p.condition}/${p.code}`, `cond-test/${p.condition}/${p.code}`, contactKey(p.code), `screenout/${p.code}`]));
   await store.delete(pKey(p.code));
   return { ok: true, code: p.code, condition: p.condition, test: !!p.test, extraKeys: extra, records: keys.filter(k => k.startsWith('data/')).length };
 }

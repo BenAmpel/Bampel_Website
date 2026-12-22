@@ -81,6 +81,7 @@ Trials CSV: one row per item (alert, scenario) answered. Surveys CSV: one row pe
 | `save_retries` | Times saving the trial failed and was tried again; the trial went on with everything recorded. Blank before TraceLab 0.3.1 |
 | `raw_events`, `raw_events_sent` | Raw events stored and sent. A very long log keeps every event but thins pointer moves |
 | `raw_status` | `complete`: every numbered event from the start to the end of the item arrived and was stored. `thinned`: the same, with pointer moves thinned to fit. `cut`: the end was cut off to fit. `gaps`: events missing, repeated or out of order. `lost`: the log could not be stored (the answers were). `unverified`: recorded before events were numbered. Blank: no log |
+| `traces_dropped` | 1 = this trial's behavior measures were too large to store (over 50 KB), so they are blank; 0 = stored |
 | `raw_missing` | Numbered raw events that never arrived. Blank when they were not numbered |
 | `item_started_at`, `clock_diff_ms` | When the item began on the participant's own clock (it can be wrong), and the item's duration on that clock minus its duration on the timer used for every measure (far from 0: the computer slept or its clock was changed) |
 | `views` | Times the trial screen was shown (more than 1 means the page was reloaded mid-trial) |
