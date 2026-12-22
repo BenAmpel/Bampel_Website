@@ -1,7 +1,7 @@
 // CCAIR Behavioral Lab: backups, for every study.
 // An hourly scheduled function mirrors each study's store into its backup store (keys "m/{original key}").
 // Answers are write-once, so each run copies only keys the mirror doesn't have yet; records that can
-// change (participants, content, team, meta) are re-copied every run. Each run stops after a time
+// change (participants, content, team, meta) are re-copied after them. Each run stops after a time
 // budget and the next run continues. Deleting a participant also removes them from the mirror.
 // The admin page's "Download complete backup" gives an off-Netlify copy for GSU-approved storage.
 import { deleteKeys } from './store.mjs';
@@ -16,23 +16,52 @@ const STATE = 'state/backup';
 export const REGISTRY_PREFIXES = ['accounts/', 'studies/', 'audit/', 'meta/recovery-key'];
 export const REGISTRY_MUTABLE = [/^accounts\//, /^studies\//, /^meta\//];
 
+// One run: list both stores, copy what the mirror lacks, then refresh the records that can change.
+// Listing a large study can take longer than its whole budget, so copying always gets at least MIN_COPY_MS (or the
+// budget, if smaller): every run makes progress. Keys the mirror has never had go first, so refreshing thousands of
+// participant records cannot crowd out new answers. The mirror is listed prefix by prefix, in parallel (pages within one prefix load
+// one after another), and only once. A record that fails to copy stays pending and does not stop the others.
+const MIN_COPY_MS = 1500;
+const COPY_AT_ONCE = 60;
 export async function runBackup(main, backup, { budgetMs = 20000, now = Date.now(), prefixes = PREFIXES, mutable = MUTABLE } = {}) {
   const t0 = Date.now();
-  const mainKeys = (await Promise.all(prefixes.map(p => main.list(p)))).flat();
-  const have = new Set((await backup.list('m/')).map(k => k.slice(2)));
-  const todo = mainKeys.filter(k => !have.has(k) || mutable.some(re => re.test(k)));
-  let copied = 0, done = true;
-  for (let i = 0; i < todo.length; i += 25) {
-    if (Date.now() - t0 > budgetMs) { done = false; break; }
-    const batch = todo.slice(i, i + 25);
-    const vals = await Promise.all(batch.map(k => main.get(k)));
-    await Promise.all(batch.map((k, j) => vals[j] != null ? backup.set('m/' + k, vals[j]) : null));
-    copied += batch.length;
-  }
-  const state = { lastRunAt: now, complete: done, copied, pending: todo.length - copied, keysInStudy: mainKeys.length, keysInMirror: (await backup.list('m/')).length, ms: Date.now() - t0 };
+  const [mainKeys, mirrorKeys] = await Promise.all([main, backup].map(async (store, i) =>
+    (await Promise.all(prefixes.map(p => store.list((i ? 'm/' : '') + p)))).flat()));
+  const have = new Set(mirrorKeys.map(k => k.slice(2)));
+  const todo = mainKeys.filter(k => !have.has(k)).concat(mainKeys.filter(k => have.has(k) && mutable.some(re => re.test(k))));
+  const stopAt = Math.max(t0 + budgetMs, Date.now() + Math.min(budgetMs, MIN_COPY_MS));
+  let next = 0, copied = 0, failed = 0;
+  const worker = async () => {
+    while (next < todo.length && Date.now() < stopAt) {
+      const k = todo[next++];
+      try {
+        const v = await main.get(k);
+        if (v != null) { await backup.set('m/' + k, v); have.add(k); }   // null: deleted since it was listed
+        copied++;
+      } catch { failed++; }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(COPY_AT_ONCE, todo.length) }, worker));
+  const done = copied === todo.length;
+  const state = { lastRunAt: now, complete: done, copied, pending: todo.length - copied, failed, keysInStudy: mainKeys.length, keysInMirror: have.size, ms: Date.now() - t0 };
   const prev = (await backup.get(STATE)) || {};
   await backup.set(STATE, { ...prev, ...state, lastCompleteAt: done ? now : prev.lastCompleteAt || null });
   return state;
+}
+
+// Backs up every study before the deadline (ms since the epoch). Smallest first (by the last run's count), each with an
+// equal share of the time that is left, so what the small studies do not use goes to the large ones. A study that fails is
+// reported and the rest still run.
+export async function backupStudies(studies, { studyStore, backupFor, deadline, now = Date.now(), report = () => {} }) {
+  const sized = await Promise.all(studies.filter(s => !s.deletingAt).map(async s =>   // being deleted permanently (registry.mjs, deleteStudy): copying it again would undo that
+    ({ s, size: (await backupStatus(backupFor(s)).catch(() => ({}))).keysInStudy || 0 })));
+  sized.sort((a, b) => a.size - b.size);
+  for (let i = 0; i < sized.length; i++) {
+    const { s } = sized[i];
+    const budgetMs = Math.max(MIN_COPY_MS, Math.floor((deadline - Date.now()) / (sized.length - i)));
+    try { report(s, await runBackup(studyStore(s), backupFor(s), { budgetMs, now })); }
+    catch (e) { report(s, { error: (e && e.name) || 'error' }); }
+  }
 }
 
 export async function backupStatus(backup) {

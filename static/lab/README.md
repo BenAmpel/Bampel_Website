@@ -167,7 +167,7 @@ Every server-backed study runs on one engine; a study is data (its content, edit
 | Engine | `engine.mjs` (identity, sessions, plans, saving, exports, deletes), `content.mjs` (engine content, validation, versions), `logic.mjs` (display logic, piped text), `admin.mjs` (keys, roles, audit), `backup.mjs`, `selftest.mjs`, `store.mjs` |
 | Survey import | `netlify/lib/lab/import/`: `index.mjs` (format detection, limits), `qsf.mjs`, `lss.mjs`, `redcap.mjs`, `sheet.mjs` (CSV and .xlsx), shared `common.mjs`, `expr.mjs`, `xml.mjs`, `csv.mjs`, `xlsx.mjs`. Route: `POST /api/lab/<study>/admin/import` (see "Importing a survey") |
 | Study types | `netlify/lib/lab/types/<type>.mjs` (server) + `static/lab/engine/types/<type>.js` and `<type>-admin.js` (browser), registered in `types/index.mjs` |
-| Backups | `netlify/functions/lab-backup.mjs`: hourly, every study in the registry |
+| Backups | `netlify/functions/lab-backup.mjs`: hourly, every study in the registry, smallest first. A study too large for one run is copied over several (new records before refreshed ones); the function log shows `copied` and `pending` per study |
 | Tests | `npm run test:lab` (in-memory stores); `npm run lab:dev` runs the pages and API locally on in-memory stores at `http://localhost:8899/lab/admin/` (owner key `local-owner-key-0123456789`) |
 
 Study types today:
