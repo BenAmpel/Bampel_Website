@@ -465,7 +465,7 @@ export async function viewTrial(S, code, session, index, now = Date.now()) {
 export function cleanTiming(t) {
   if (!t || typeof t !== 'object') return null;
   const n = (v, lo, hi) => (typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi ? Math.round(v * 100) / 100 : null);
-  const out = { onsetMs: n(t.onsetMs, 0, 864e5 * 7), onsetDelayMs: n(t.onsetDelayMs, -1000, 600000), frameMs: n(t.frameMs, 1, 1000), preloaded: typeof t.preloaded === 'boolean' ? t.preloaded : null };
+  const out = { onsetMs: n(t.onsetMs, 0, 864e5 * 7), onsetDelayMs: n(t.onsetDelayMs, -1000, 600000), firstSubmitMs: n(t.firstSubmitMs, 0, 864e5 * 7), frameMs: n(t.frameMs, 1, 1000), preloaded: typeof t.preloaded === 'boolean' ? t.preloaded : null };
   return Object.values(out).some(v => v != null) ? out : null;
 }
 const jsonSize = v => { try { return JSON.stringify(v).length; } catch { return Infinity; } };
@@ -826,7 +826,7 @@ export function trialRow(S, r, p) {
     ...S.type.trialRow(r),
     trial_ms: d.traces?.durationMs ?? '', mouse_path_px: d.traces?.mousePathPx ?? '', idle_ms: d.traces?.idleMs ?? '', hidden_ms: d.traces?.hiddenMs ?? '',
     ...traceColumns(d.traces, d.raw), traces_dropped: d.tracesDropped ? 1 : d.traces ? 0 : '',
-    onset_ms: d.timing?.onsetMs ?? '', onset_delay_ms: d.timing?.onsetDelayMs ?? '', frame_ms: d.timing?.frameMs ?? '', preloaded: d.timing?.preloaded == null ? '' : d.timing.preloaded ? 1 : 0,
+    onset_ms: d.timing?.onsetMs ?? '', onset_delay_ms: d.timing?.onsetDelayMs ?? '', first_submit_ms: d.timing?.firstSubmitMs ?? '', frame_ms: d.timing?.frameMs ?? '', preloaded: d.timing?.preloaded == null ? '' : d.timing.preloaded ? 1 : 0,
     fullscreen: d.fullscreen ? (d.fullscreen.atOnset ? 1 : 0) : '', fullscreen_exits: d.fullscreen ? d.fullscreen.exitsMs.length : '', fullscreen_exit_ms: d.fullscreen ? d.fullscreen.exitsMs.join('|') : '',
     views: s.views?.[r.index] ?? '', viewport_w: d.viewport?.w ?? '', viewport_h: d.viewport?.h ?? '',
     received_at: r.receivedAt ? new Date(r.receivedAt).toISOString() : '',

@@ -60,6 +60,26 @@ const frame = ts => { const f = frames.shift(); assert(f, 'a frame was requested
   console.log('onset: the first frame that begins after the screen was drawn; never negative');
 }
 
+// ---------- a failed save and a retry: the time of the first press is kept ----------
+{
+  let ctx = null;
+  S.type = { runTrial: c => { ctx = c; } };
+  S.plan = { session: 1, total: 1, preSurveyDone: true, _instructed: true, trials: [{ index: 0, done: false }] };
+  const press = async at => { clock = at; sent.length = 0; let err = null; ctx.submit({ rtMs: ctx.ms() }, m => { err = m; }); for (let i = 0; i < 5; i++) await tick(); return { data: sent.find(x => x.route === 'trial').body.data, err }; };
+  clock = 5000; frames = [];
+  I.runTrial(S.plan.trials[0], 0);
+  replies.trial = { error: 'unavailable' };   // server_error is sent again by itself after a second
+  const a = await press(8000);
+  assert(a.err, 'the participant sees the error'); assert.equal(a.data.timing.firstSubmitMs, 3000);
+  replies.trial = { ok: true };
+  const b = await press(29000);
+  assert.equal(b.data.rtMs, 24000, 'rt_ms runs to the last press'); assert.equal(b.data.timing.firstSubmitMs, 3000, 'the first press, not the retry');
+  S.plan.trials[0].done = false; clock = 40000;
+  I.runTrial(S.plan.trials[0], 0);
+  assert.equal((await press(41500)).data.timing.firstSubmitMs, 1500, 'a new item starts again');
+  console.log('first submit: a retry after a failed save keeps the time of the first press');
+}
+
 // ---------- the frame interval ----------
 {
   const run = (gaps, opts = {}) => {

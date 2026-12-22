@@ -48,6 +48,7 @@ const SHARED_TRIAL_TAIL = [
   ['save_retries', 'integer', 'Times saving the trial failed and was tried again (the trial went on with everything recorded). Blank before TraceLab 0.3.1.'],
   ['onset_ms', 'ms', 'Stimulus onset: the first animation frame after the item was drawn, on the browser\'s performance.now() clock (or when the type marked a later onset).'],
   ['onset_delay_ms', 'ms', 'Onset minus the moment the item screen started; subtract it from rt_ms for a response time from onset (not for reaction-time tasks, whose rt_ms already starts at the stimulus frame).'],
+  ['first_submit_ms', 'ms', 'Time from the item screen starting to the first press of the button that submits the trial. When save_retries is above 0, rt_ms and trial_ms run to the last press and so include the failed save and the wait; use first_submit_ms for the response time (the answer may still have been changed after the error). Blank for trials saved before this was recorded.'],
   ['frame_ms', 'number', 'The display\'s frame interval for this session (median of 60 frames; 16.67 = 60 Hz).'],
   ['preloaded', 'binary', 'The session\'s media were preloaded before the first item (blank = preloading off).', '0 = no (continued after a failure); 1 = yes'],
   ['fullscreen', 'binary', 'The page was in full screen when the item appeared (blank = the study does not use full screen).', '0 = no; 1 = yes'],

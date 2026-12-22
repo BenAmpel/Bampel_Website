@@ -921,7 +921,7 @@
   function startTrial(trial, index) {
     var p = S.plan, isPractice = index === 'practice';
     if (!isPractice) api('view', { token: S.token, session: p.session, index: index });   // a reload re-shows it; the server counts views
-    var t0 = performance.now(), answerLog = [], onset = null, fsAtOnset = null;
+    var t0 = performance.now(), answerLog = [], onset = null, fsAtOnset = null, firstSubmit = null;
     window.scrollTo(0, 0);   // before the item begins, so the jump from the page before is not measured as the participant's scrolling
     if (S.lab) { S.lab.events.length = 0; S.lab.beginItem(isPractice ? 'practice' : 't' + index, stage); }
     var ctx = {
@@ -947,9 +947,11 @@
         if (S.lab) S.lab.recordAnswer(name, value, typed || Array.prototype.some.call(stage.querySelectorAll('textarea, input.num, input.line'), function (el) { return el.name === name; }));
       },
       submit: function (fields, onError) {
+        // A retry after a failed save sends a later rtMs (it includes the wait), so the first press is kept as well.
+        if (firstSubmit == null) firstSubmit = performance.now() - t0;
         var feats = S.lab ? S.lab.endItem({}) : null, raw = S.lab ? S.lab.events.splice(0) : [];
         var data = Object.assign({}, fields, { answerLog: answerLog, traces: feats ? feats.features : null, rawEvents: raw, viewport: { w: window.innerWidth, h: window.innerHeight },
-          timing: { onsetMs: onset, onsetDelayMs: onset != null ? onset - t0 : null, frameMs: S.frameMs, preloaded: env().preload ? !!S.preloaded : null },
+          timing: { onsetMs: onset, onsetDelayMs: onset != null ? onset - t0 : null, firstSubmitMs: firstSubmit, frameMs: S.frameMs, preloaded: env().preload ? !!S.preloaded : null },
           fullscreen: env().fullscreen ? { atOnset: fsAtOnset, exitsMs: (S.fsExits || []).filter(function (x) { return x >= t0; }).map(function (x) { return x - t0; }) } : undefined });
         var sendsDevice = !!(S.lab && !S.deviceSent[p.session] && !isPractice);
         if (sendsDevice) data.device = S.lab.device;
