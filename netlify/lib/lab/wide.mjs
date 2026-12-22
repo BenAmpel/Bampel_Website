@@ -9,6 +9,7 @@
 
 import { trialRow } from './engine.mjs';
 import { dqColumns } from './quality.mjs';
+import { participantMeasures, surveyMeasures } from './measures.mjs';
 
 export const WIDE_FIRST = ['code', 'condition', 'test', 'label', 'self_signup', 'consented', 'sessions_completed', 'total_sessions', 'finished', 'screened_out', 'returned', 'panel_study', 'panel_sessions'];
 const SKIP = new Set(['code', 'condition', 'test', 'label', 'self_signup', 'session', 'trial_index', 'item_id', 'item_title', 'item_kind', 'alert_id', 'content_version',
@@ -54,8 +55,9 @@ export function wideRows(S, { records, participants }, c = null) {
     else if (m) {
       for (const [k, v] of Object.entries(r.embedded || {})) if (NAME.test(k) && !(`ed_${k}` in row)) row[`ed_${k}`] = v;
       for (const [k, v] of Object.entries(r.data || {})) if (NAME.test(k)) row[`s${r.session}_${m[1]}_${k}`] = Array.isArray(v) ? v.join('|') : v;
+      for (const [k, v] of Object.entries(surveyMeasures(S.type.id, r, c))) row[`s${r.session}_${m[1]}_${k}`] = v;   // optional behavior measures
     } else if (/\/t\d+$/.test(r.key) && !S.type.exportTrials) {   // the economic game's rounds stay in its own long export
-      const t = trialRow(S, r, hit.p), item = slug(t.item_id || t.alert_id || `t${r.index}`);
+      const t = trialRow(S, r, hit.p, c), item = slug(t.item_id || t.alert_id || `t${r.index}`);
       if (t.cb_row) { row[`s${r.session}_cb_row`] = t.cb_row; row[`s${r.session}_cb_sequence`] = t.cb_sequence; }   // once per session
       // A trial's condition is normally the participant's and left out, but within-subject designs (smishing: C1-C5p
       // per message and per comprehension screen) vary it by trial, so keep it whenever it differs.
@@ -63,6 +65,6 @@ export function wideRows(S, { records, participants }, c = null) {
       for (const [k, v] of Object.entries(t)) if (!SKIP.has(k) || own(k, v)) row[`s${r.session}_${item}_${k}`] = v;
     }
   }
-  for (const x of byCode.values()) Object.assign(x.row, dqColumns(x.dq, x.p, c, x.trials, S.type.id), S.type.wideColumns ? S.type.wideColumns(x.recs) : {});
+  for (const x of byCode.values()) Object.assign(x.row, dqColumns(x.dq, x.p, c, x.trials, S.type.id), S.type.wideColumns ? S.type.wideColumns(x.recs) : {}, participantMeasures(S.type.id, x.recs, c));
   return [...byCode.values()].map(x => x.row).sort((a, b) => (a.label || a.code).localeCompare(b.label || b.code));
 }

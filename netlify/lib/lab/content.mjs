@@ -8,6 +8,7 @@ import { panelDefaults, validatePanel, PRESETS } from './recruit.mjs';
 import { validateOrder } from './order.mjs';
 import { quotaDefaults, validateQuota } from './quota.mjs';
 import { environmentDefaults, validateEnvironment } from './envcheck.mjs';
+import { publicMeasures, tidyMeasures, validateMeasures } from './measures.mjs';
 import { validateLatin } from './latin.mjs';
 import { EXTRA_TYPES, validateExtra } from './questiontypes.mjs';
 import { getMany, deleteKeys } from './store.mjs';
@@ -138,7 +139,7 @@ export function defaultContent(type) {
   return c;
 }
 
-const ENGINE_KEYS = ['minutesPerSession', 'consent', 'enrollment', 'survey', 'text', 'embedded', 'environment'];
+const ENGINE_KEYS = ['minutesPerSession', 'consent', 'enrollment', 'survey', 'text', 'embedded', 'environment', 'measures'];
 // Every part of a study's content that is saved (engine parts, then the type's own), as the design file keeps them.
 export const contentKeysFor = type => ENGINE_KEYS.concat(type.contentKeys);
 
@@ -164,6 +165,7 @@ export function normalize(c, type) {
   c.survey = { pre: c.survey?.pre || d.survey.pre, post: c.survey?.post || d.survey.post };
   c.embedded = Array.isArray(c.embedded) ? c.embedded : [];
   c.environment = { ...d.environment, ...(c.environment && typeof c.environment === 'object' ? c.environment : {}) };
+  const measures = tidyMeasures(c.measures); if (measures) c.measures = measures; else delete c.measures;   // no key at all while every measure is off
   c.text = { ...d.text, ...(c.text || {}) };
   for (const kind of ['pre', 'post']) for (const it of c.survey[kind]) if (!Array.isArray(it.sessions)) it.sessions = kind === 'pre' ? [1] : [];
   for (const k of type.contentKeys) if (c[k] === undefined) c[k] = structuredClone(d[k]);
@@ -191,6 +193,7 @@ export function publicContent(c, type, study) {
       label: (PRESETS[c.enrollment.panel.preset] || {}).label || '' } : null,
     embedded: (c.embedded || []).map(x => (x.source === 'url' ? { name: x.name, source: 'url', param: x.param || x.name } : { name: x.name, source: 'value', value: x.value })),
     environment: c.environment,
+    ...(publicMeasures(c, type.id).length ? { measures: publicMeasures(c, type.id) } : {}),   // the consent lines of the measures that are on
     ...(type.publicContent ? type.publicContent(c) : {}) };
 }
 
@@ -359,6 +362,7 @@ export function validateContent(c, type) {
   const nS = typeErrors.length ? 99 : type.sessionCount(c);
   validateEmbedded(c.embedded, e);
   validateEnvironment(c.environment, e);
+  validateMeasures(c, type.id, e);
   validateLatin(c, e);
   const opts = { nSessions: nS, conditions: type.conditionsOf(c), rules: (type.surveyRules || []).map(r => r[0]), embedded: (Array.isArray(c.embedded) ? c.embedded : []).map(x => x && x.name) };
   validateQuestions(c.survey?.pre, 'Start-of-session question', e, opts);

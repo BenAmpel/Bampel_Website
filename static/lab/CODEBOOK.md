@@ -93,6 +93,30 @@ Trials CSV: one row per item (alert, scenario) answered. Surveys CSV: one row pe
 
 Device details (touch, screen size, user agent) are in the full JSON export, on the first trial of each session (`records[].data.device`). Session start/completion times and per-trial view counts are on each participant (`participants[].sessions.{n}`).
 
+## Optional behavior measures
+
+Off unless a researcher turns them on for a study (Edit study → Behavior measures; `netlify/lib/lab/measures.mjs`). Their columns start with `m_` and are in the exports only while the measure is on. The codebook download of a study lists the columns it has. A blank cell means the measure was not made or could not be computed, never 0.
+
+| Measure | Columns | Studies | Made for |
+|---|---|---|---|
+| Changes of mind | `m_answer_changes`, `m_answers_changed`, `m_answers_returned`, `m_judgment_change` | alert triage, vignettes, chatbot, multimodal | everyone |
+| Order of evidence | `m_first_open_ms`, `m_first_conflict_ms`, `m_first_panel_right`, `m_last_panel_right`, `m_opens_before_ai` | alert triage | everyone |
+| Detection skill and calibration (wide CSV) | `m_sdt_*`, `m_cal_n`, `m_conf_mean`, `m_accuracy`, `m_overconfidence`, `m_brier` | alert triage, smishing | everyone |
+| Attention and careless answering | surveys: `m_page_ms`, `m_ms_per_question`, `m_longstring`, `m_longstring_of`; wide: `m_rte_n`, `m_rte` | all | page times: people who agreed; the rest: everyone |
+| Typing rhythm | `m_type_*` | all but reaction time and games | people who agreed |
+| Reading time by paragraph | `m_read`, `m_read_ms`, `m_read_blocks` | all but reaction time and games | people who agreed |
+| Mouse path to the answer | `m_mouse_*` | all but reaction time and games | people who agreed |
+| Signs of outside help | `m_help_*` | all but reaction time and games | people who agreed |
+| Consistency of response times (wide CSV) | `m_rt_*`, `m_post_error_slowing` | reaction time, smishing, alert triage | everyone |
+| Speed and accuracy model, EZ-diffusion (wide CSV) | `m_ez_*` | reaction time (flanker) | everyone |
+
+- **People who agreed** saw the measure's line on the lab's consent page while it was on. The consent record lists the measures. Participants who agreed before it was turned on, and studies that take consent elsewhere, have blanks.
+- **Computed at export** measures (made for everyone) use the current settings and cover earlier participants too.
+- `m_sdt_*`: a hit is a threat handled as a threat. Alert triage uses the final judgment; smishing uses the first action (ignore or open). Rates are (count + 0.5) / (n + 1); d' = z(hit rate) - z(false-alarm rate); c = -(z(hit rate) + z(false-alarm rate)) / 2.
+- `m_mouse_*` describe the approach to the first answer on an ordinary page, sampled about every 50 ms, not a start-button mouse-tracking task.
+- `m_help_*` counts have innocent causes. They are not combined into a verdict and never screen anyone out.
+- `m_ez_ter` below 0, or few errors, means the EZ model should not be trusted for that person.
+
 ## Surveys CSV
 
 `code`, `condition`, `test`, `label`, `self_signup`, `session`, `survey` (`pre` = start of session, `post` = end of session), `content_version`, `received_at`, then one column per question variable name. Scale answers are the point number as shown (the first point is the question's `start`, 1 unless set, for example 0 for a 0 to 10 scale). A question variable that would collide with one of these columns is exported as `q_{name}`. Blank = skipped (survey questions are not forced unless marked required).

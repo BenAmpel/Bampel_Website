@@ -64,7 +64,8 @@ console.log('preloading: media found, plan swapped to memory, progress, failure 
 // ---------- the browser sends timing with every trial; preloading off sends none ----------
 const src = readFileSync(here('../../static/lab/engine/participant.js'), 'utf8');
 assert(/timing: \{ onsetMs: onset, onsetDelayMs: onset != null \? onset - t0 : null, firstSubmitMs: firstSubmit, frameMs: S\.frameMs, preloaded: env\(\)\.preload \? !!S\.preloaded : null \}/.test(src));
-assert(/runChecks\(r\.session, function \(\) \{ if \(env\(\)\.preload\) return preloadPlan\(S\.plan, 0\); next\(\); \}\);/.test(src), 'without preloading (or checks) the session starts as before');
+assert(/runChecks\(r\.session, function \(\) \{ loadMeasures\(function \(\) \{ if \(env\(\)\.preload\) return preloadPlan\(S\.plan, 0\); next\(\); \}\); \}\);/.test(src), 'without preloading (or checks) the session starts as before');
+assert(/if \(window\.LabMeasures \|\| \(m\.indexOf\('reading'\) < 0 && m\.indexOf\('attention'\) < 0\)\) return then\(\);/.test(src), 'no optional page measures: straight on');
 assert(/if \(!any\) return done\(\);/.test(src), 'no checks configured: straight on');
 
 // ---------- server: cleaned, stored, exported ----------

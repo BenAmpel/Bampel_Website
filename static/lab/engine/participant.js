@@ -513,6 +513,8 @@
     var c = S.content.consent, rec = c.recording && c.recording.enabled ? c.recording : null;
     show((c.approved ? '' : '<div class="banner" role="note">' + Th('consent_draft_banner') + '</div>') +
       '<h1>' + Th('consent_title') + '</h1>' + c.paragraphs.map(function (x) { return '<p>' + para(x) + '</p>'; }).join('') +
+      // Optional behavior measures the researcher turned on (Edit study → Behavior measures): one line each.
+      (S.content.measures || []).map(function (m) { return '<p class="measure">' + para(m.line) + '</p>'; }).join('') +
       '<label class="option agree" for="agree"><input type="checkbox" id="agree"><span>' + esc(c.agreeLabel) + '</span></label>' +
       // Studies that record voice ask separately, so saying no to recording still lets people take part (they type instead).
       (rec ? '<label class="option agree" for="agree-rec"><input type="checkbox" id="agree-rec"><span>' + esc(rec.label) + (rec.required ? '' : ' <span class="muted">(optional: without it you type instead of speaking)</span>') + '</span></label>' : '') +
@@ -522,7 +524,7 @@
     agree.addEventListener('change', ready); if (agreeRec) agreeRec.addEventListener('change', ready);
     ok.addEventListener('click', function () {
       ok.disabled = true;
-      api('consent', { token: S.token, agree: true, recording: rec ? agreeRec.checked : undefined }).then(function (r) { if (r.error) return showLogin(ERR[r.error] || ERR.server_error); refresh(); });
+      api('consent', { token: S.token, agree: true, recording: rec ? agreeRec.checked : undefined, measures: (S.content.measures || []).map(function (m) { return m.key; }) }).then(function (r) { if (r.error) return showLogin(ERR[r.error] || ERR.server_error); refresh(); });
     });
     document.getElementById('decline').addEventListener('click', function () {
       api('consent', { token: S.token, agree: false }).then(function () { store(tokenKey, null); show('<h1>' + Th('finished_title') + '</h1>' + Tp('decline_body')); });
@@ -681,7 +683,7 @@
       dqStart(r.session);
       if (!S.lab && window.TraceLab) { S.lab = TraceLab.create({ study: studyId, version: '3.0.0', sink: { type: 'local' }, mouseSampleMs: 50, load: dqLoad }); S.lab.start(); }
       measureFrames();
-      runChecks(r.session, function () { if (env().preload) return preloadPlan(S.plan, 0); next(); });
+      runChecks(r.session, function () { loadMeasures(function () { if (env().preload) return preloadPlan(S.plan, 0); next(); }); });
     });
   }
 
@@ -692,6 +694,15 @@
     if (window.LabEnv) return then(window.LabEnv);
     var s = document.createElement('script'); s.src = '/lab/engine/envcheck.js';
     s.onload = function () { then(window.LabEnv); }; s.onerror = function () { then(null); };
+    document.head.appendChild(s);
+  }
+  // The paragraph and page times (engine/measures.js) are loaded only for a participant who agreed to one of them.
+  function measured(key) { return !!(window.LabMeasures && S.plan && S.plan.measures && S.plan.measures.indexOf(key) >= 0); }
+  function loadMeasures(then) {
+    var m = (S.plan && S.plan.measures) || [];
+    if (window.LabMeasures || (m.indexOf('reading') < 0 && m.indexOf('attention') < 0)) return then();
+    var s = document.createElement('script'); s.src = '/lab/engine/measures.js';
+    s.onload = s.onerror = function () { then(); };   // without it the session runs as usual and those columns stay blank
     document.head.appendChild(s);
   }
   function runChecks(n, done) {
@@ -921,7 +932,8 @@
   function startTrial(trial, index) {
     var p = S.plan, isPractice = index === 'practice';
     if (!isPractice) api('view', { token: S.token, session: p.session, index: index });   // a reload re-shows it; the server counts views
-    var t0 = performance.now(), answerLog = [], onset = null, fsAtOnset = null, firstSubmit = null;
+    var t0 = performance.now(), answerLog = [], onset = null, fsAtOnset = null, firstSubmit = null, reading = null;
+    if (S.reading) { S.reading.stop(); S.reading = null; }
     window.scrollTo(0, 0);   // before the item begins, so the jump from the page before is not measured as the participant's scrolling
     if (S.lab) { S.lab.events.length = 0; S.lab.beginItem(isPractice ? 'practice' : 't' + index, stage); }
     var ctx = {
@@ -953,13 +965,14 @@
         var data = Object.assign({}, fields, { answerLog: answerLog, traces: feats ? feats.features : null, rawEvents: raw, viewport: { w: window.innerWidth, h: window.innerHeight },
           timing: { onsetMs: onset, onsetDelayMs: onset != null ? onset - t0 : null, firstSubmitMs: firstSubmit, frameMs: S.frameMs, preloaded: env().preload ? !!S.preloaded : null },
           fullscreen: env().fullscreen ? { atOnset: fsAtOnset, exitsMs: (S.fsExits || []).filter(function (x) { return x >= t0; }).map(function (x) { return x - t0; }) } : undefined });
+        if (reading) data.reading = reading.stop();
         var sendsDevice = !!(S.lab && !S.deviceSent[p.session] && !isPractice);
         if (sendsDevice) data.device = S.lab.device;
         dqFlush(p.session);
         api('trial', { token: S.token, session: p.session, index: index, data: data }).then(function (r) {
           // A failed save resumes the same item, with its clock, traces and raw events intact, so the retry sends
           // everything recorded since the item began (not only what happened after the error).
-          if (r.error) { if (S.lab && !S.lab.reopenItem(raw)) S.lab.beginItem(isPractice ? 'practice' : 't' + index, stage); return onError && onError(ERR[r.error] || ERR.server_error); }
+          if (r.error) { if (reading) reading.resume(); if (S.lab && !S.lab.reopenItem(raw)) S.lab.beginItem(isPractice ? 'practice' : 't' + index, stage); return onError && onError(ERR[r.error] || ERR.server_error); }
           if (sendsDevice) S.deviceSent[p.session] = true;
           if (r.screenedOut) return showScreenedOut();
           if (isPractice) { p.practiceDone = true; return showPracticeDone(); }
@@ -970,6 +983,7 @@
     };
     S.type.runTrial(ctx, ui);
     ctx.markOnset();
+    if (measured('reading')) reading = S.reading = window.LabMeasures.reading(stage);
   }
   function showPracticeDone() {
     show('<h1>' + Th('practice_done_title') + '</h1>' + Tp('practice_done_body') + '<div class="actions"><button id="go">' + Th('practice_done_button') + '</button></div>');
@@ -984,10 +998,11 @@
     // Questions with the same "page" number are shown together, pages in ascending order. Answers from earlier
     // pages are kept in this tab (sessionStorage) so a reload part-way through does not lose them. A page whose
     // questions are all hidden by display logic is skipped.
+    var spent = [], clock = null;   // visible time on each page shown (optional measure)
     var pages = [], byPage = {}, all = {}, idx = 0, saveKey = 'lab_sv_' + studyId + '_s' + S.plan.session + '_' + kind, ed = S.plan.embedded || {};
     items.forEach(function (it) { var k = it.page || 1; if (!byPage[k]) { byPage[k] = []; pages.push(k); } byPage[k].push(it); });
     pages.sort(function (a, b) { return a - b; });
-    try { var kept = JSON.parse(store(saveKey) || 'null'); if (kept && kept.all && kept.idx < pages.length) { all = kept.all; idx = kept.idx; } } catch (e) {}
+    try { var kept = JSON.parse(store(saveKey) || 'null'); if (kept && kept.all && kept.idx < pages.length) { all = kept.all; idx = kept.idx; spent = kept.spent || []; } } catch (e) {}
     S.survey = { key: saveKey };
     function pageVisible(k) {
       var r = lib() ? lib().resolve(byPage[k], {}, { ed: ed }, all) : { hidden: {} };
@@ -996,8 +1011,10 @@
     function skipHidden() { while (idx < pages.length && !pageVisible(pages[idx])) idx++; }
     function showPage() {
       skipHidden();
-      if (idx >= pages.length) return submitSurvey(all, kind, null);
-      var list = byPage[pages[idx]], mine = {};
+      if (idx >= pages.length) return submitSurvey(all, kind, null, spent);
+      if (clock) clock.stop();
+      clock = measured('attention') ? window.LabMeasures.timer() : null;
+      var list = byPage[pages[idx]], mine = {}, shownAt = spent.length;
       progress.textContent = (S.content.continuous ? '' : T('start_title', { session: S.plan.session, total: S.content.sessions })) + (pages.length > 1 ? (S.content.continuous ? '' : ' · ') + T('survey_page', { i: idx + 1, n: pages.length }) : '');
       show('<h1>' + esc(title) + '</h1>' + questionsHtml(list, { items: items, ed: ed, lookup: function (id) { return mine[id] !== undefined ? mine[id] : all[id]; } }) +
         honeypotHtml() + '<div id="surveymsg"></div><div class="actions"><button id="go">' + Th('continue_button') + '</button></div>');
@@ -1006,16 +1023,18 @@
         honeypotCheck();
         if (!qs.check()) return;
         Object.keys(qs.answers).forEach(function (k) { all[k] = qs.answers[k]; });
+        // A second press after a failed save adds the time since then to the same page.
+        if (clock) spent[shownAt] = clock.ms();
         idx++; skipHidden();
-        if (idx < pages.length) { store(saveKey, JSON.stringify({ all: all, idx: idx })); return showPage(); }
-        go.disabled = true; submitSurvey(all, kind, go);
+        if (idx < pages.length) { store(saveKey, JSON.stringify({ all: all, idx: idx, spent: clock ? spent : undefined })); return showPage(); }
+        go.disabled = true; submitSurvey(all, kind, go, spent);
       });
     }
     showPage();
   }
-  function submitSurvey(ans, kind, go) {
+  function submitSurvey(ans, kind, go, spent) {
     dqFlush(S.plan.session);
-    api('survey', { token: S.token, session: S.plan.session, kind: kind, data: ans }).then(function (r) {
+    api('survey', { token: S.token, session: S.plan.session, kind: kind, data: ans, pages: spent && spent.length ? spent : undefined }).then(function (r) {
       if (r.error) { if (go) go.disabled = false; var m = document.getElementById('surveymsg'); if (m) m.innerHTML = errorBox(ERR[r.error] || ERR.server_error); return; }
       if (S.survey && S.survey.key) store(S.survey.key, null);
       if (r.screenedOut) return showScreenedOut();
