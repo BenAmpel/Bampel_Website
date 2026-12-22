@@ -98,7 +98,8 @@ const TYPE_COLUMNS = {
     ['att2_pass', 'binary', 'ATT2 answered Disagree (2).'],
     ['stimulus_id', 'category', 'Message shown (bank ID).'],
     ['true_label', 'binary', '1 = smishing, 0 = legitimate (set by the researcher, never shown).'],
-    ['condition', 'category', 'Warning condition for this message.', 'C1; C2; C3; C4; C5; C5p'],
+    ['condition', 'category', 'Warning condition of this message or comprehension screen; varies within participant. The participant\'s assigned cell is in assigned_condition.', 'C1; C2; C3; C4; C5; C5p'],
+    ['assigned_condition', 'category', 'Cell the participant was assigned to: age stratum (y = 18-44, o = 45+), stimulus block and Latin-square arm (for example y-B2). The same value as condition in the surveys and wide CSVs.'],
     ['is_practice', 'binary', '1 = one of the 4 practice messages (exclude from analysis).'],
     ['trial_index', 'integer', 'Position among the 72 main messages (1-72), in the order shown; blank for practice messages and comprehension screens. Not the trial_index of the raw events CSV: join on item_index.'],
     ['item_index', 'integer', 'Stored item number within the session (0 = first item, practice and comprehension screens included). Joins to trial_index in the raw events CSV, with code and session.'],
@@ -306,9 +307,10 @@ export function buildCodebook(S, c) {
   // Arm names, when the study gives them (builder studies), so the codebook says what control/treatment/arm3 mean.
   const armName = Object.fromEntries((Array.isArray(c?.design?.conditions) ? c.design.conditions : []).filter(x => x && typeof x.label === 'string' && x.label.trim() && x.label.trim() !== x.id).map(x => [x.id, x.label.trim()]));
   const condValues = conds.map(id => armName[id] ? `${id} = ${armName[id]}` : id).join('; ');
-  add('trials', SHARED_ID.map(r => (r[0] === 'condition' ? [r[0], r[1], r[2], condValues] : r)), 'engine');
-  if (!(TYPE_COLUMNS[typeId] || []).some(r => r[0] === 'trial_index')) add('trials', [['trial_index', 'integer', 'Position of the trial within the session (0 = first shown).']], 'engine');
-  add('trials', TYPE_COLUMNS[typeId] || [], typeId);
+  const typeDefines = column => (TYPE_COLUMNS[typeId] || []).some(r => r[0] === column);   // the type's own meaning replaces the shared one
+  add('trials', SHARED_ID.filter(r => !typeDefines(r[0])).map(r => (r[0] === 'condition' ? [r[0], r[1], r[2], condValues] : r)), 'engine');
+  if (!typeDefines('trial_index')) add('trials', [['trial_index', 'integer', 'Position of the trial within the session (0 = first shown).']], 'engine');
+  add('trials', (TYPE_COLUMNS[typeId] || []).map(r => (r[0] === 'assigned_condition' ? [r[0], r[1], r[2], condValues] : r)), typeId);
   if (typeId === 'alert-triage') for (const k of [...new Set((c.alerts || []).flatMap(a => (a.panels || []).map(p => p.key)))]) out.push({ file: 'trials', column: `dwell_${k}_ms`, kind: 'ms', values: '', label: `Time the "${k}" panel was open (from opening to closing, including time scrolled out of view).`, applies_to: 'alerts with that panel', source: typeId },
     { file: 'trials', column: `seen_${k}_ms`, kind: 'ms', values: '', label: `Time the "${k}" panel was open and in view (half of it, or half the window, on screen, with the tab visible). Blank for trials recorded before this was measured.`, applies_to: 'alerts with that panel', source: typeId });
   if (typeId === 'multimodal' && c.decision && Array.isArray(c.decision.options)) { const d = out.find(x => x.column === 'decision' && x.file === 'trials'); if (d) { d.values = c.decision.options.map(o => `${o.value} = ${o.label}`).join('; '); d.label = c.decision.prompt || d.label; } }

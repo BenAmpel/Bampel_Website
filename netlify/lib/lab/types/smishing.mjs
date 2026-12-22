@@ -316,14 +316,15 @@ export default {
 
   // Analysis columns (definitions: static/lab/CODEBOOK.md, "Smishing warning studies"). Names follow analysis_skeleton.R.
   // trial_index here is the presentation order of the main messages, so item_index carries the stored number, the one the raw
-  // events CSV calls trial_index.
+  // events CSV calls trial_index. Likewise condition is this trial's warning (within-subject), so assigned_condition carries the
+  // participant's assigned cell, the one the surveys and wide CSVs call condition.
   trialRow(r) {
     const comp = r.kind === 'comp', cd = comp ? (r.data && r.data.comp) || {} : null;
     const blanks = { comp1: '', comp2: '', comp3: '', comp4: '', comp5: '', comprehension_score: '', att2_value: '', att2_pass: '' };
     if (comp) {
       const vals = COMP_ITEMS.map(([id]) => cd[id]), scored = vals.map((v, i) => (v == null ? null : i === 3 ? 8 - v : v));
       const all = scored.every(v => v != null), a2 = r.data && r.data.att2;
-      return { row_kind: 'comprehension', stimulus_id: '', true_label: '', condition: r.cond, is_practice: 0, trial_index: '', item_index: r.index, age_stratum: r.stratum || '',
+      return { row_kind: 'comprehension', stimulus_id: '', true_label: '', condition: r.cond, assigned_condition: r.condition || '', is_practice: 0, trial_index: '', item_index: r.index, age_stratum: r.stratum || '',
         stim_block: r.block || '', arm: r.arm ?? '', warning_kind: r.warningKind, fp_exposure_count: r.fpExposure ?? '', provisional_bank: r.provisional ? 1 : 0,
         comp1: vals[0] ?? '', comp2: vals[1] ?? '', comp3: vals[2] ?? '', comp4: vals[3] ?? '', comp5: vals[4] ?? '',
         comprehension_score: all ? (scored.reduce((x, y) => x + y, 0) / 5).toFixed(2) : '',
@@ -335,7 +336,7 @@ export default {
     const want = tierShown ? r.tier : null;
     return {
       row_kind: 'message', ...blanks,
-      stimulus_id: r.stimulusId, true_label: r.trueLabel === 'smishing' ? 1 : 0, condition: r.cond, is_practice: r.practice ? 1 : 0,
+      stimulus_id: r.stimulusId, true_label: r.trueLabel === 'smishing' ? 1 : 0, condition: r.cond, assigned_condition: r.condition || '', is_practice: r.practice ? 1 : 0,
       trial_index: r.presentation ?? '', item_index: r.index, age_stratum: r.stratum || '', stim_block: r.block || '', arm: r.arm ?? '', stim_group: r.group ?? '',
       alert: r.alert ? 1 : 0, warning_shown: r.warningKind === 'none' ? 0 : 1, warning_kind: r.warningKind, tier_shown: tierShown ? r.tier : '',
       certainty_shown: tierShown ? r.certainty : '', cue_family: r.alert ? (r.cue || '') : '', fp_alert: r.trueLabel === 'benign' && r.warningKind !== 'none' ? 1 : 0,
