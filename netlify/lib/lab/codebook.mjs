@@ -37,7 +37,7 @@ const SHARED_TRIAL_TAIL = [
   ['typing_pauses', 'integer', 'Gaps of 2 s or more between typing keys.'],
   ['key_interval_cv', 'number', 'Variation of between-key times (standard deviation / mean; 5 or more intervals). Near 0 = machine-even typing.'],
   ['scripted_events', 'integer', 'Input events made by a script during the trial (untrusted pointer, key or typing events, and clicks with no real press before them). Blank before TraceLab 0.3.0.'],
-  ['trace_version', 'text', 'TraceLab version that recorded the measures (0.1.0 = before the October 2026 revision; 0.3.0 added scripted-input and typing-variation measures; 0.3.1 save_retries).'],
+  ['trace_version', 'text', 'TraceLab version that recorded the measures (0.1.0 = before the October 2026 revision; 0.3.0 added scripted-input and typing-variation measures; 0.3.1 save_retries; 0.4.0 changed four: a retried save no longer splits or drops hover, field, hidden and no-input time; leaving nested parts ends the hover on both; the page\'s own jump to the top is not scrolling or a first interaction; a key held when the window or item changes has no hold time).'],
   ['raw_events', 'integer', 'Raw events stored for the trial (pointer moves are thinned when the log is very long; 0 = log too large to store).'],
   ['raw_events_sent', 'integer', 'Raw events the browser sent.'],
   ['raw_status', 'text', 'How complete the raw event log is: complete = every numbered event from the start to the end of the item arrived and was stored; thinned = the same, with pointer moves thinned to fit; cut = the end was cut off to fit; gaps = events missing, repeated or out of order; lost = the log could not be stored (the answers were); unverified = recorded before events were numbered. Blank = no log.'],

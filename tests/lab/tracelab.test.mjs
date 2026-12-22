@@ -34,7 +34,7 @@ win.document = doc;
 vm.createContext(sandbox);
 vm.runInContext(readFileSync(here('../../static/lab/tracelab/tracelab.js'), 'utf8'), sandbox);
 const TraceLab = sandbox.window.TraceLab;
-assert.equal(TraceLab.VERSION, '0.3.1');
+assert.equal(TraceLab.VERSION, '0.4.0');
 
 const lab = TraceLab.create({ study: 't', mouseSampleMs: 50 }).start();
 const field = el('INPUT', 'name'), panel = el('DIV', 'panel', 'evidence'), clip = { tagName: 'AUDIO', id: 'clip', currentTime: 0, duration: 10, muted: false, volume: 1,
@@ -70,7 +70,7 @@ clip.played = ranges([[0, 2], [8, 10]]); clip.currentTime = 10; at(10000, doc, '
 clock = 14000;
 const f = lab.endItem({}).features;
 
-assert.equal(f.traceVersion, '0.3.1');
+assert.equal(f.traceVersion, '0.4.0');
 assert.equal(f.windowBlurs, 1, 'only the window itself losing focus counts');
 assert.equal(f.firstInteractionMs, 3000);
 // inputs at 3000, 3280 and 6000 (key presses), 9001-9100 (scrolling), 9200-9700 (pointer); the item ends at 14000
@@ -163,7 +163,7 @@ assert.equal(kept.filter(e => e.type === 'click').length, 3000, 'every non-move 
 assert.deepEqual(keepRaw([{ t: 1, type: 'click' }, null, 3]), [{ t: 1, type: 'click' }]);
 const S = { type: { trialRow: () => ({}) } };
 const row = trialRow(S, { code: 'X', session: 1, index: 0, data: { traces: f, raw: { sent: 10, kept: 9 } } }, null);
-assert.equal(row.trace_version, '0.3.1'); assert.equal(row.window_blurs, 1); assert.equal(row.key_interval_ms, 280); assert.equal(row.no_input_ms, f.noInputMs);
+assert.equal(row.trace_version, '0.4.0'); assert.equal(row.window_blurs, 1); assert.equal(row.key_interval_ms, 280); assert.equal(row.no_input_ms, f.noInputMs);
 assert.equal(row.raw_events, 9); assert.equal(row.raw_events_sent, 10); assert.equal(row.pointer_type, 'touch');
 assert.equal(row.save_retries, 0); assert.equal(trialRow(S, { code: 'X', session: 1, index: 0, data: { traces: { ...f, saveRetries: 2 } } }, null).save_retries, 2);
 const old = trialRow(S, { code: 'X', session: 1, index: 0, data: { traces: { durationMs: 5, windowBlurs: 4 } } }, null);

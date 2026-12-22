@@ -627,7 +627,7 @@
   // Screened out (a screening rule or failed check, or the study was full when they arrived): no further sessions,
   // and the panel's screened-out code. The page says "study full" when that is the reason.
   function showScreenedOut() {
-    progress.textContent = ''; S.lab = null;
+    progress.textContent = ''; stopTrace();
     api('handoff', { token: S.token, panelId: store(panelKey) || undefined }).then(function (r) {
       var full = r && r.reason === 'quota_full';
       show('<h1>' + Th(full ? 'full_title' : 'screenout_title') + '</h1>' + Tp(full ? 'full_body' : 'screenout_body') + '<div id="handoff" aria-live="polite"></div>');
@@ -635,7 +635,7 @@
     });
   }
   function showReturned() {
-    progress.textContent = ''; S.lab = null;
+    progress.textContent = ''; stopTrace();
     show('<h1>' + Th('returned_title') + '</h1>' + Tp('returned_body') + '<div id="handoff" aria-live="polite"></div>');
     handoff();
   }
@@ -917,10 +917,12 @@
     }
     startTrial(trial, index);
   }
+  function stopTrace() { if (S.lab) S.lab.stop(); S.lab = null; }   // also takes its listeners off the page
   function startTrial(trial, index) {
     var p = S.plan, isPractice = index === 'practice';
     if (!isPractice) api('view', { token: S.token, session: p.session, index: index });   // a reload re-shows it; the server counts views
     var t0 = performance.now(), answerLog = [], onset = null, fsAtOnset = null;
+    window.scrollTo(0, 0);   // before the item begins, so the jump from the page before is not measured as the participant's scrolling
     if (S.lab) { S.lab.events.length = 0; S.lab.beginItem(isPractice ? 'practice' : 't' + index, stage); }
     var ctx = {
       trial: trial, index: index, isPractice: isPractice, plan: p, content: S.content,
@@ -1020,7 +1022,7 @@
     });
   }
   function showDone(st) {
-    progress.textContent = ''; S.lab = null;
+    progress.textContent = ''; stopTrace();
     if (st && st.screenedOut) return showScreenedOut();
     if (st && st.finished) return showFinished(st);
     // One sitting split into sessions (for example screening, then the study): go straight on to the next one.
@@ -1044,6 +1046,7 @@
   if (document.addEventListener) {
     document.addEventListener('keydown', function (e) {
       if (!isTextBox(e.target) || e.key == null || (e.key.length !== 1 && e.key !== 'Backspace')) return;
+      if (e.repeat) return;   // a key held down is one press, not fast typing
       var now = performance.now(); DQ.keys++; if (lastKey && now - lastKey < 30) DQ.fastKeys++; lastKey = now; keyBudget += 1;
     }, true);
     document.addEventListener('paste', function (e) {
@@ -1069,7 +1072,10 @@
     DQ_COUNTS.forEach(function (k) { d[k] = DQ[k] - (dqBase.session === session ? dqBase[k] || 0 : 0); });
     var s = session + JSON.stringify(d);
     if (s === dqSent) return;
-    dqSent = s; post('dq', { token: S.token, session: session, data: d });   // best effort: no retry, never blocks the page
+    dqSent = s;
+    // Never blocks the page. A report that did not arrive is sent again with the next one.
+    var again = function () { if (dqSent === s) dqSent = ''; }, sent = post('dq', { token: S.token, session: session, data: d });
+    if (sent && sent.then) sent.then(function (r) { if (r && r.error) again(); }, again);
   }
 
   // ---------- what study types get ----------
