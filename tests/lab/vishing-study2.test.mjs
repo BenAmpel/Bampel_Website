@@ -8,6 +8,7 @@ import { handle } from '../../netlify/lib/lab/router.mjs';
 import { sessionGate } from '../../netlify/lib/lab/engine.mjs';
 import { memBlobs } from './memstore.mjs';
 import { saidWord, peakLevel, transcribe } from '../../netlify/lib/lab/asr.mjs';
+import { allowUnsealed } from './seal-helpers.mjs';
 
 const getStore = memBlobs(), OWNER = 'owner-key-0123456789abcdef';
 // CSV rows with quoted fields ("Recorded calls, first set").
@@ -47,6 +48,7 @@ assert.equal(peakLevel(Buffer.from(silentWav, 'base64')), 0); assert(peakLevel(B
 let r = await call('/api/lab/_lab/create', { key: OWNER, body: { id: 'vs2', name: 'Vishing Study 2', template: 'vishing-study2' } });
 assert(r.json.ok, r.text);
 const P = '/api/lab/vs2/', store = getStore({ name: 'lab-vs2' });
+await allowUnsealed({ set: (k, v) => store.setJSON(k, v) });   // sign-ups need a key or the owner's choice to go without
 const markers = async () => { const out = []; for await (const page of store.list({ prefix: 'cond/' })) out.push(...page.blobs.map(b => b.key)); return out; };
 const pub = (await call(P + 'content')).json;
 assert.equal(pub.continuous, true); assert.equal(pub.panel.param, 'PROLIFIC_PID'); assert.equal(pub.consent.approved, false, 'draft consent shows the banner');
@@ -278,7 +280,9 @@ let passer = null;
   assert(db.calls.every(c => c.transcript.length > 0) && !JSON.stringify(db).match(/\b\d{6}\b/), 'own transcript, with the code redacted');
   const bonus = await call(P + 'admin/bonus.csv', { key: OWNER });
   assert.equal(bonus.status, 200, bonus.text);
-  assert(!bonus.text.includes('PIDPASSES001'), 'a negative total earns no bonus');
+  // The 200-point starting balance (payoff.endowment) keeps a negative shift total above the zero floor.
+  const want = (Math.max(0, 200 + db.points) / 100).toFixed(2);
+  assert(bonus.text.includes('PIDPASSES001,' + want), 'the bonus is the starting 200 points plus the shift, at 1 cent: ' + want + ' in ' + bonus.text);
   console.log(`session 2: lists ${me.flags.clipList}/form ${me.flags.shiftForm}; live decisions, briefing, shift scored (${db.points} points), debrief and export`);
 }
 // ---------- only outages: the participant continues, flagged ----------

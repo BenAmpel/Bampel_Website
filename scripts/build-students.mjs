@@ -44,10 +44,20 @@ const P = readJson('pathways.json');
 // GUIDE_OUTCOMES points at another outcomes file (used to test the page with sample data; never set it on Netlify).
 const OUT_FILE = process.env.GUIDE_OUTCOMES ? path.resolve(process.env.GUIDE_OUTCOMES) : path.join(CCAIR, 'data', 'outcomes.json');
 const OC = JSON.parse(fs.readFileSync(OUT_FILE, 'utf8'));
+// "Sources last checked": S.verified is a month ("October 2026"), so it becomes datetime="2026-10"; the outcomes page uses
+// OC.updated (a full date). Never the build date. checkedLine() is the one place that formats it.
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const verifiedIso = (() => { const m = /^([A-Za-z]+) (\d{4})$/.exec(S.verified || ''); const i = m ? MONTHS.indexOf(m[1]) : -1;
+  if (i < 0) throw new Error(`students.json verified must look like "October 2026", got "${S.verified}"`); return `${m[2]}-${String(i + 1).padStart(2, '0')}`; })();
+const checkedLine = (standalone) => standalone
+  ? `Sources last checked <time datetime="${OC.updated}">${esc(fmtDate(OC.updated))}</time>`
+  : `Sources last checked <time datetime="${verifiedIso}">${esc(S.verified)}</time>`;
 const ROLE = Object.fromEntries(P.roles.map((r) => [r.slug, r]));
 const out = path.join(CCAIR, 'students');
 const OG_DIR = path.join(CCAIR, 'assets', 'students', 'og');
 const BASE = `${SITE}/ccair/students/`;
+// Keep a "?v=" on every asset URL below: scripts/minify-ccair-assets.mjs replaces the value with a content hash at build time
+// but only rewrites a query that exists. The value itself is a placeholder; it is only seen by a build without that step.
 const ASSET_V = S.updated.replace(/-/g, '');
 const PUBLISHED = '2026-10-22'; // datePublished for a page without its own "published" date (YYYY-MM-DD) in students.json
 const TODAY = new Date().toISOString().slice(0, 10);
@@ -242,6 +252,17 @@ function datasetLd() {
   };
 }
 
+// Plain ItemList of the dataset cards, in card order. ListItems carry position, name and url only: the datasets are third-party,
+// so no Dataset node is made for each one. url is the same dataset page the card links to (build check above requires it).
+function datasetListLd() {
+  const list = sortedDatasets();
+  return {
+    '@type': 'ItemList', '@id': `${BASE}data/#datasets`, name: 'Cybersecurity datasets in the CCAIR catalog', numberOfItems: list.length,
+    itemListOrder: 'https://schema.org/ItemListUnordered', mainEntityOfPage: { '@id': `${BASE}data/` },
+    itemListElement: list.map((d, i) => ({ '@type': 'ListItem', position: i + 1, name: d.name, url: d.link }))
+  };
+}
+
 function csvCell(v) {
   const s = String(v ?? '');
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
@@ -396,7 +417,7 @@ function pageMain(p, idx) {
     <span class="eyebrow reveal"><span class="dot"></span>CCAIR Student Guide${p.slug && !standalone ? ` · Part ${idx + 1} of ${S.pages.length}` : ''}</span>
     <h1 class="reveal d-6">${esc(p.title)}</h1>
     <p class="lede reveal d-12">${md(p.lede, cite)}</p>
-    <p class="guide-meta reveal d-16"><span class="verified">Last verified: ${esc(standalone ? fmtDate(OC.updated) : S.verified)}</span> · Reviewed by Dr. Benjamin M. Ampel, Director of CCAIR</p>
+    <p class="guide-meta reveal d-16"><span class="verified">${checkedLine(standalone)}</span> · Reviewed by Dr. Benjamin M. Ampel, Director of CCAIR</p>
     ${p.disclaimer ? `<div class="warn reveal" role="note"><b>General information, not legal advice.</b> ${esc(p.disclaimer.replace(/^General information, not legal advice\.\s*/, ''))}</div>` : ''}
     ${standalone && !OUTCOMES_LIVE ? `<div class="note reveal" role="note"><b>Data is being collected.</b> This page has no outcomes yet. It explains what will appear and how student privacy is protected.</div>` : ''}
     ${p.slug === 'data' ? downloadHtml() : ''}${!p.slug ? '\n    ' + photoHtml('students-hero', { priority: true, sizes: '(min-width: 820px) 780px, calc(100vw - 32px)' }) : ''}
@@ -415,12 +436,14 @@ function pageMain(p, idx) {
     ${next ? `<a class="next" href="${pageUrl(next)}"><span>Next</span>${esc(next.nav)}</a>` : `<a class="next" href="/ccair/"><span>Back to</span>CCAIR home</a>`}
   </nav>`}
   <nav class="guide-nav reveal" aria-label="Student guide contents"><p class="toc-h">Student guide contents</p><ol>${S.pages.map((x) => `<li><a href="${pageUrl(x)}"${x === p ? ' aria-current="page"' : ''}>${esc(x.nav)}</a></li>`).join('')}</ol></nav>
-  <p class="reviewed">Last verified: ${esc(standalone ? fmtDate(OC.updated) : S.verified)}. Written for students by the <a href="/ccair/">Center for CyberAI Research (CCAIR)</a> at Georgia State University. Found an outdated fact? Tell us through the <a href="/ccair/contact/">contact page</a>.</p>
+  <p class="reviewed">${checkedLine(standalone)}. Written for students by the <a href="/ccair/">Center for CyberAI Research (CCAIR)</a> at Georgia State University. Found an outdated fact? Tell us through the <a href="/ccair/contact/">contact page</a>.</p>
 </div></main>`;
   return { main, order };
 }
 
 function pageHtml(p, idx, main, order, modified, image, robots) {
+  // dateModified is a reviewed date from the data, not the content-hash lastmod (which stays in the sitemap) and never the build date.
+  modified = idx < 0 ? OC.updated : S.updated;
   const url = `${BASE}${p.slug ? p.slug + '/' : ''}`;
   const crumbLd = [{ '@type': 'ListItem', position: 1, name: 'CCAIR', item: `${SITE}/ccair/` }, { '@type': 'ListItem', position: 2, name: 'Student guide', item: BASE }];
   if (p.slug) crumbLd.push({ '@type': 'ListItem', position: 3, name: p.nav, item: url });
@@ -437,10 +460,11 @@ function pageHtml(p, idx, main, order, modified, image, robots) {
         audience: { '@type': 'EducationalAudience', educationalRole: 'student' }, about: { '@type': 'Thing', name: 'Cybersecurity careers and education' },
         image: image.url, citation: order.map((id) => S.refs[id].url) },
       { '@type': 'BreadcrumbList', '@id': `${url}#breadcrumb`, itemListElement: crumbLd },
-      ...(p.slug === 'data' ? [datasetLd()] : [])
+      ...(p.slug === 'data' ? [datasetLd(), datasetListLd()] : [])
     ]
   };
-  const scripts = [`/ccair/assets/pathways/pathways.js?v=${ASSET_V}-anon3-css1`, ...(p.slug === 'data' ? [`/ccair/assets/students/students.js?v=${ASSET_V}-2`] : [])];
+  // Only the shared motion layer: the role filters and the quiz in pathways.js run on the Pathway Finder alone.
+  const scripts = [`/ccair/assets/pathways/pathways-motion.js?v=${ASSET_V}-m1`, ...(p.slug === 'data' ? [`/ccair/assets/students/students.js?v=${ASSET_V}-2`] : [])];
   return `${baseHead({ title: p.metaTitle, ogTitle: p.title, desc: p.desc, url, ogType: 'article', image, robots, extra: feedLink,
     css: [`/ccair/assets/pathways/pathways.css?v=${ASSET_V}-gsu1-a11y2`, `/ccair/assets/students/students.css?v=${ASSET_V}-gsu1-refs`] })}
 <meta property="article:modified_time" content="${modified}">

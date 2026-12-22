@@ -94,7 +94,13 @@
   function errorBox(msg, id) { return '<p class="error" role="alert"' + (id ? ' id="' + id + '"' : '') + '>' + esc(msg) + '</p>'; }
   var ERR = {
     invalid_code: 'That access code was not recognized. Check it and try again.',
+    passcode: 'That study password is not right. Check it and try again.',
+    too_many_tries: 'Too many wrong tries. Please wait 15 minutes and try again.',
     not_enrolled: 'That email can\'t be used for this study. Contact the research team if you think this is a mistake.',
+    bad_email_code: 'That code is not right. Check the latest email from the lab and try again.',
+    email_code_expired: 'That code has expired or was tried too many times. Ask for a new code.',
+    mail_off: 'This study cannot send sign-in codes right now. Please contact the research team.',
+    not_open: 'This study is not open for sign-ups yet. Please check back later, or contact the research team.',
     expired: 'Your sign-in expired. Sign in again to pick up where you left off.',
     network: 'Could not reach the study server. Check your connection and try again.',
     seal_required: 'This study accepts answers only when they are encrypted in your browser, and this browser could not do that. Please use a current version of Chrome, Edge, Firefox, or Safari.',
@@ -422,6 +428,14 @@
   // ---------- sign-in ----------
   function showLogin(msg, mode, email) {
     progress.textContent = '';
+    // A study with an access code (enrollment.passcode): the code alone starts a new participant; this tab keeps the sign-in.
+    if (S.content && S.content.passcode) {
+      show('<h1>' + Th('login_title') + '</h1><p>Enter the study password you were given.</p>' +
+        '<form id="f" novalidate><label class="field" for="passcode">Study password</label><input type="text" id="passcode" autocomplete="off" autocapitalize="none" spellcheck="false"' + (msg ? ' aria-describedby="loginerr" aria-invalid="true"' : '') + '>' +
+        (msg ? errorBox(msg, 'loginerr') : '') + '<div class="actions"><button type="submit">Continue</button></div></form>');
+      document.getElementById('f').addEventListener('submit', function (e) { e.preventDefault(); var pc = document.getElementById('passcode').value.trim(); if (pc) signIn({ passcode: pc }); });
+      return;
+    }
     if (mode === 'code') {
       show('<h1>' + Th('login_title') + '</h1><p>Enter your pilot access code.</p>' +
         '<form id="f" novalidate><label class="field" for="code">Access code</label><input type="text" id="code" class="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XX-XXXX-XXXX">' +
@@ -435,6 +449,22 @@
       (msg ? errorBox(msg, 'loginerr') : '') + '<div class="actions split"><button type="button" class="secondary" id="alt">I have an access code</button><button type="submit">Continue</button></div></form>');
     document.getElementById('alt').addEventListener('click', function () { showLogin(null, 'code'); });
     document.getElementById('f').addEventListener('submit', function (e) { e.preventDefault(); var em = document.getElementById('email').value.trim(); if (em) signIn({ email: em }); });
+  }
+  // Studies that confirm emails (enrollment.verifyEmail): the server emailed a 6-digit code; the participant types it here.
+  function showEmailCode(email, msg) {
+    progress.textContent = '';
+    show('<h1>Check your email</h1><p>If <strong>' + esc(email) + '</strong> can take part in this study, we just sent it a 6-digit code. It can take a minute to arrive. Check your spam folder too.</p>' +
+      '<form id="f" novalidate><label class="field" for="ecode">Code from the email</label><input type="text" id="ecode" inputmode="numeric" autocomplete="one-time-code" maxlength="12" spellcheck="false"' + (msg ? ' aria-describedby="codeerr" aria-invalid="true"' : '') + '>' +
+      (msg ? errorBox(msg, 'codeerr') : '') + '<div class="actions split"><button type="button" class="secondary" id="again">Send a new code</button><button type="submit">Continue</button></div></form>' +
+      '<p><button type="button" class="secondary" id="other">Use a different email</button></p>');
+    document.getElementById('ecode').focus();
+    document.getElementById('again').addEventListener('click', function () { this.disabled = true; signIn({ email: email }); });
+    document.getElementById('other').addEventListener('click', function () { showLogin(null, 'email', email); });
+    document.getElementById('f').addEventListener('submit', function (e) {
+      e.preventDefault(); var c = document.getElementById('ecode').value.replace(/\s+/g, '');
+      if (!/^\d{6}$/.test(c)) return showEmailCode(email, 'Type the 6 numbers from the email.');
+      signIn({ email: email, emailCode: c });
+    });
   }
   // First sign-in only: the email links every session, so check it before creating the record.
   function showConfirm(email) {
@@ -457,6 +487,8 @@
   function signIn(creds, early) {
     (early ? early.then(function (j) { return settle('login', j); }) : api('login', creds)).then(function (r) {
       if (r.error === 'confirm_new') return showConfirm(r.email || creds.email);
+      if (r.error === 'code_sent') return showEmailCode(r.email || creds.email);
+      if ((r.error === 'bad_email_code' || r.error === 'email_code_expired') && creds.email != null) return showEmailCode(creds.email, ERR[r.error]);
       if (r.error && creds.panelId != null) return show('<h1>' + Th('login_title') + '</h1>' + errorBox('This study link is not complete. Please go back to the study page where you found it and open it again.'));
       if (r.error) return showLogin(loginError(r), creds.email != null ? 'email' : 'code', creds.email);
       S.token = r.token; store(tokenKey, r.token); store(panelKey, creds.panelId != null ? String(creds.panelId) : null);   // kept in this tab: the server may hold the ID sealed (seal.mjs)
@@ -595,7 +627,7 @@
   // Screened out (a screening rule or failed check, or the study was full when they arrived): no further sessions,
   // and the panel's screened-out code. The page says "study full" when that is the reason.
   function showScreenedOut() {
-    progress.textContent = ''; S.lab = null;
+    progress.textContent = ''; stopTrace();
     api('handoff', { token: S.token, panelId: store(panelKey) || undefined }).then(function (r) {
       var full = r && r.reason === 'quota_full';
       show('<h1>' + Th(full ? 'full_title' : 'screenout_title') + '</h1>' + Tp(full ? 'full_body' : 'screenout_body') + '<div id="handoff" aria-live="polite"></div>');
@@ -603,7 +635,7 @@
     });
   }
   function showReturned() {
-    progress.textContent = ''; S.lab = null;
+    progress.textContent = ''; stopTrace();
     show('<h1>' + Th('returned_title') + '</h1>' + Tp('returned_body') + '<div id="handoff" aria-live="polite"></div>');
     handoff();
   }
@@ -647,13 +679,13 @@
       if (r.error) return showLogin(ERR[r.error] || ERR.server_error);
       S.plan = r;
       dqStart(r.session);
-      if (!S.lab && window.TraceLab) { S.lab = TraceLab.create({ study: studyId, version: '3.0.0', sink: { type: 'local' }, mouseSampleMs: 50 }); S.lab.start(); }
+      if (!S.lab && window.TraceLab) { S.lab = TraceLab.create({ study: studyId, version: '3.0.0', sink: { type: 'local' }, mouseSampleMs: 50, load: dqLoad }); S.lab.start(); }
       measureFrames();
       runChecks(r.session, function () { if (env().preload) return preloadPlan(S.plan, 0); next(); });
     });
   }
 
-  // ---------- setup checks and full screen (engine/envcheck.js; Study content → Devices & timing) ----------
+  // ---------- setup checks and full screen (engine/envcheck.js; Edit study → Devices & timing) ----------
   // Before the first item of a session: device and browser, microphone, headphones (session 1), then full screen.
   // Results are saved once per session (route "checks"); the server decides whether a failed check ends the study.
   function loadEnv(then) {
@@ -885,10 +917,12 @@
     }
     startTrial(trial, index);
   }
+  function stopTrace() { if (S.lab) S.lab.stop(); S.lab = null; }   // also takes its listeners off the page
   function startTrial(trial, index) {
     var p = S.plan, isPractice = index === 'practice';
     if (!isPractice) api('view', { token: S.token, session: p.session, index: index });   // a reload re-shows it; the server counts views
-    var t0 = performance.now(), answerLog = [], onset = null, fsAtOnset = null;
+    var t0 = performance.now(), answerLog = [], onset = null, fsAtOnset = null, firstSubmit = null;
+    window.scrollTo(0, 0);   // before the item begins, so the jump from the page before is not measured as the participant's scrolling
     if (S.lab) { S.lab.events.length = 0; S.lab.beginItem(isPractice ? 'practice' : 't' + index, stage); }
     var ctx = {
       trial: trial, index: index, isPractice: isPractice, plan: p, content: S.content,
@@ -906,11 +940,18 @@
           onset = ts; fsAtOnset = !!(document.fullscreenElement || document.webkitFullscreenElement);
         });
       },
-      record: function (name, value) { answerLog.push({ atMs: ctx.ms(), name: name, value: value }); if (S.lab) S.lab.recordAnswer(name, value); },
+      // typed: the answer is typed text (a type says so, or the question on screen is a text or number box). TraceLab then
+      // logs its length only; the server removes the text as well (netlify/lib/lab/rawlog.mjs).
+      record: function (name, value, typed) {
+        answerLog.push({ atMs: ctx.ms(), name: name, value: value });
+        if (S.lab) S.lab.recordAnswer(name, value, typed || Array.prototype.some.call(stage.querySelectorAll('textarea, input.num, input.line'), function (el) { return el.name === name; }));
+      },
       submit: function (fields, onError) {
+        // A retry after a failed save sends a later rtMs (it includes the wait), so the first press is kept as well.
+        if (firstSubmit == null) firstSubmit = performance.now() - t0;
         var feats = S.lab ? S.lab.endItem({}) : null, raw = S.lab ? S.lab.events.splice(0) : [];
         var data = Object.assign({}, fields, { answerLog: answerLog, traces: feats ? feats.features : null, rawEvents: raw, viewport: { w: window.innerWidth, h: window.innerHeight },
-          timing: { onsetMs: onset, onsetDelayMs: onset != null ? onset - t0 : null, frameMs: S.frameMs, preloaded: env().preload ? !!S.preloaded : null },
+          timing: { onsetMs: onset, onsetDelayMs: onset != null ? onset - t0 : null, firstSubmitMs: firstSubmit, frameMs: S.frameMs, preloaded: env().preload ? !!S.preloaded : null },
           fullscreen: env().fullscreen ? { atOnset: fsAtOnset, exitsMs: (S.fsExits || []).filter(function (x) { return x >= t0; }).map(function (x) { return x - t0; }) } : undefined });
         var sendsDevice = !!(S.lab && !S.deviceSent[p.session] && !isPractice);
         if (sendsDevice) data.device = S.lab.device;
@@ -983,7 +1024,7 @@
     });
   }
   function showDone(st) {
-    progress.textContent = ''; S.lab = null;
+    progress.textContent = ''; stopTrace();
     if (st && st.screenedOut) return showScreenedOut();
     if (st && st.finished) return showFinished(st);
     // One sitting split into sessions (for example screening, then the study): go straight on to the next one.
@@ -1007,6 +1048,7 @@
   if (document.addEventListener) {
     document.addEventListener('keydown', function (e) {
       if (!isTextBox(e.target) || e.key == null || (e.key.length !== 1 && e.key !== 'Backspace')) return;
+      if (e.repeat) return;   // a key held down is one press, not fast typing
       var now = performance.now(); DQ.keys++; if (lastKey && now - lastKey < 30) DQ.fastKeys++; lastKey = now; keyBudget += 1;
     }, true);
     document.addEventListener('paste', function (e) {
@@ -1032,7 +1074,10 @@
     DQ_COUNTS.forEach(function (k) { d[k] = DQ[k] - (dqBase.session === session ? dqBase[k] || 0 : 0); });
     var s = session + JSON.stringify(d);
     if (s === dqSent) return;
-    dqSent = s; post('dq', { token: S.token, session: session, data: d });   // best effort: no retry, never blocks the page
+    dqSent = s;
+    // Never blocks the page. A report that did not arrive is sent again with the next one.
+    var again = function () { if (dqSent === s) dqSent = ''; }, sent = post('dq', { token: S.token, session: session, data: d });
+    if (sent && sent.then) sent.then(function (r) { if (r && r.error) again(); }, again);
   }
 
   // ---------- what study types get ----------

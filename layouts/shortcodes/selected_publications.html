@@ -1,11 +1,40 @@
 <!--
   selected_publications.html — homepage spotlight of featured publications.
-  Reads publications.json via the shared pub-loader; renders entries with
-  featured: true (journals first, newest first). Badges/hover styling reuse
-  the .pub-item / .pub-badge classes from the prestige-polish layer.
+  Rendered at build time from static/data/publications.json (entries with featured: true, journals first, newest
+  first, at most six), so the papers are in the HTML for search engines, AI crawlers and visitors without JavaScript.
+  Until 2026-12 the list was filled in by script after load and crawlers saw an empty block. The script
+  (assets/js/widgets/selected-publications.js) now only renders when the list arrives empty.
+  Badges/hover styling reuse the .pub-item / .pub-badge classes from the prestige-polish layer.
 -->
-<div class="selected-pubs" id="selected-pubs" hidden>
-  <div class="selected-pubs-list" id="selected-pubs-list"></div>
+{{- $all := slice }}
+{{- with os.ReadFile "static/data/publications.json" }}{{ $all = . | transform.Unmarshal }}{{ end }}
+{{- $featured := where $all "featured" true }}
+{{- $years := slice }}{{ range $featured }}{{ $years = $years | append (int (.year | default 0)) }}{{ end }}
+{{- $years = $years | uniq | sort | collections.Reverse }}
+{{- $ordered := slice }}
+{{- range $isJournal := slice true false }}
+  {{- range $y := $years }}
+    {{- range $featured }}
+      {{- if and (eq (int (.year | default 0)) $y) (eq (eq .type "journal") $isJournal) }}{{ $ordered = $ordered | append . }}{{ end }}
+    {{- end }}
+  {{- end }}
+{{- end }}
+{{- $prestige := dict "MIS Quarterly" (slice "FT50" "UTD24") "Journal of Management Information Systems" (slice "FT50") }}
+<div class="selected-pubs" id="selected-pubs"{{ if not $ordered }} hidden{{ end }}>
+  <div class="selected-pubs-list" id="selected-pubs-list">
+  {{- range first 6 $ordered }}
+    {{- $badges := index $prestige .venue | default slice }}
+    <div class="pub-item">
+      {{- if .url }}<a href="{{ .url }}" class="pub-title">{{ .title }}</a>{{ else }}<span class="pub-title">{{ .title }}</span>{{ end }}
+      {{- if or $badges .award }}<span class="pub-badges">
+        {{- range $badges }}<span class="pub-badge pub-badge--{{ lower . }}" title="{{ cond (eq . "FT50") "Financial Times Top 50 journal" "UT Dallas Top 24 journal" }}">{{ . }}</span>{{ end }}
+        {{- with .award }}<span class="pub-badge pub-badge--award" title="{{ . }}"><i class="fas fa-trophy" aria-hidden="true"></i> {{ . }}</span>{{ end -}}
+      </span>{{ end }}
+      <div class="pub-meta">{{ delimit (slice .year .venue | complement (slice nil "" 0)) " · " }}</div>
+      <div class="pub-authors">{{ delimit (.authors | default slice) ", " }}</div>
+    </div>
+  {{- end }}
+  </div>
   <div class="selected-pubs-more">
     <a href="/publications/" class="selected-pubs-link">View all publications →</a>
   </div>

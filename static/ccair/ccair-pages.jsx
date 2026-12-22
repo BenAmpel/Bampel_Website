@@ -24,6 +24,13 @@ const CONSTRUCTS = [
   { name: 'Human–AI Sensemaking', desc: 'How analysts and AI systems co-produce (or fail to co-produce) actionable intelligence, including drift from deception and miscalibrated trust.' },
 ];
 
+const CENTER_OUTPUTS = [
+  { title: 'Adversarial Intelligence Corpora', desc: 'Longitudinal datasets capturing threat signals from adversarial ecosystems' },
+  { title: 'CyberAI Evaluation Benchmarks', desc: 'Task-specific benchmarks for detection, robustness, and agentic defense' },
+  { title: 'Proactive CTI Systems', desc: 'Data pipelines, models, and simulation environments for security workflows' },
+  { title: 'Human-Centered Frameworks', desc: 'Theory-grounded frameworks for human–AI co-production of cyber defense' },
+];
+
 const PIPELINE = [
   { level: "K–12", description: "Early exposure to CyberAI concepts through local school partnerships and outreach programs.", programs: ["School Outreach", "CyberAI Literacy", "Community Partnerships"] },
   { level: "Undergraduate", description: "Course-embedded research experiences and summer cohorts with sanitized center data.", programs: ["Course-Embedded Research", "CyberAI Fundamentals", "Summer Research Cohorts"] },
@@ -98,6 +105,36 @@ function HeroGlow({ heroRef, innerRef }) {
   return <div className="hero-glow" aria-hidden="true"><i ref={aRef}></i><i ref={bRef}></i></div>;
 }
 const STAT_STYLE = { display: 'flex', flexDirection: 'column-reverse', justifyContent: 'flex-end' };
+
+// Not a Page function on purpose: scripts/build-ccair.js, build-ccair-og.mjs and the lastmod store treat every
+// function <Name>Page() as a route. Unknown address under /ccair/ (scripts/build-ccair.js writes the matching /ccair/404.html shell; netlify.toml serves it
+// with status 404). Keep the section list in step with NAV_PAGES.
+const NOT_FOUND_LINKS = [
+  { id: 'home', label: 'Home', desc: 'What the center is and what it works on.' },
+  { id: 'research', label: 'Research', desc: 'Research areas and the questions behind them.' },
+  { id: 'publications', label: 'Publications', desc: 'Papers by the center and its collaborators.' },
+  { id: 'people', label: 'People', desc: 'The director, researchers and mentees.' },
+  { id: 'resources', label: 'Resources', desc: 'Datasets, benchmarks and tools.' },
+  { id: 'materials', label: 'Materials', desc: 'Data, stimuli, instruments and tools from our studies.' },
+  { id: 'about', label: 'About', desc: 'The talent pipeline, funding and courses.' },
+  { id: 'contact', label: 'Contact', desc: 'How to reach us.' },
+];
+function NotFoundView() {
+  return (
+    <div className="page">
+      <PageHead eyebrow="Page not found" title="We could not find that page"
+        lede="The address may be mistyped, or the page may have moved. These are the main sections of the center." />
+      <Section id="sections" title="Sections" intro="Pick one to continue.">
+        <div className="grid grid-3">
+          {NOT_FOUND_LINKS.map((l) => <LinkCard key={l.id} href={hrefFor(l.id)} title={l.label} more={null}><p>{l.desc}</p></LinkCard>)}
+        </div>
+      </Section>
+    </div>
+  );
+}
+
+Object.assign(window.CCAIR = window.CCAIR || {}, { NotFoundView });
+Object.assign(window, { NotFoundView });
 
 function HomePage() {
   const { publications, people, news, courses, paperPages } = useData();
@@ -249,12 +286,7 @@ function ResearchPage() {
 
       <Section id="outputs" title="Center outputs" intro="Persistent, reusable artifacts that outlive individual grants.">
         <div className="grid grid-4">
-          {[
-            { title: 'Adversarial Intelligence Corpora', desc: 'Longitudinal datasets capturing threat signals from adversarial ecosystems' },
-            { title: 'CyberAI Evaluation Benchmarks', desc: 'Task-specific benchmarks for detection, robustness, and agentic defense' },
-            { title: 'Proactive CTI Systems', desc: 'Data pipelines, models, and simulation environments for security workflows' },
-            { title: 'Human-Centered Frameworks', desc: 'Theory-grounded frameworks for human–AI co-production of cyber defense' },
-          ].map((o) => (
+          {CENTER_OUTPUTS.map((o) => (
             <Reveal key={o.title} className="card"><h3>{o.title}</h3><p>{o.desc}</p></Reveal>
           ))}
         </div>
@@ -281,11 +313,15 @@ function readPubFilter() {
 
 function PublicationsPage() {
   const { publications, paperPages } = useData();
+  const pubsReady = useDataStatus('publications') === 'ready';
   // The filter lives in the address (/ccair/publications/?type=journal&q=phishing), so a filtered list can be shared and survives a reload.
   const initial = usePageMemo(readPubFilter, []);
   const [type, setType] = usePageState(initial.type);
   const [query, setQuery] = usePageState(initial.q);
   const deferredQuery = usePageDeferred(query);
+  // The result count is announced in a status region that is always in the page. It stays empty until the reader
+  // changes the search or the type, so the page does not announce a count on load.
+  const [touched, setTouched] = usePageState(false);
   usePageEffect(() => {
     const qs = new URLSearchParams();
     if (type !== 'all') qs.set('type', type);
@@ -325,16 +361,17 @@ function PublicationsPage() {
       <PageHead eyebrow="Publications" title="Center publications"
         lede="Peer-reviewed cybersecurity research from CCAIR faculty, students, and collaborators. The complete list, including work outside security, is on bampel.com." />
       <section className="section" aria-label="Publication list">
-        <div className="wrap"><DataSection needs={['publications']} what="publications">
+        <div className="wrap">
+          <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">{touched && pubsReady ? `${filtered.length} ${filtered.length === 1 ? 'publication' : 'publications'} shown` : ''}</p>
+          <DataSection needs={['publications']} what="publications">
           <div className="toolbar">
             <label className="search">
               <span className="sr-only">Search publications</span>
               <Icon name="search" />
-              <input type="search" name="q" autoComplete="off" spellCheck={false} placeholder="Search titles, authors, venues…" value={query} onChange={(e) => setQuery(e.target.value)} />
+              <input type="search" name="q" autoComplete="off" spellCheck={false} placeholder="Search titles, authors, venues…" value={query} onChange={(e) => { setTouched(true); setQuery(e.target.value); }} />
             </label>
-            <SegmentedControl label="Publication type" className="pub-types" options={options} value={type} onChange={setType} />
+            <SegmentedControl label="Publication type" className="pub-types" options={options} value={type} onChange={(v) => { setTouched(true); setType(v); }} />
           </div>
-          <p className="sr-only" aria-live="polite">{filtered.length} publications shown</p>
           {years.length === 0 && <p className="empty">No publications match that search. Try a different word or type.</p>}
           {years.map(([year, items]) => (
             <div key={year}>

@@ -404,6 +404,15 @@ a.chip:active { transform: scale(0.97); }
   .pub-year { position: static; }
 }
 .pub-list { list-style: none; }
+/* Static people list in the no-JavaScript summary (scripts/build-ccair.js, peopleList); React replaces it on mount. */
+.people-list { list-style: none; margin-bottom: 16px; }
+.people-list li { margin-bottom: 12px; }
+.people-list strong, .people-list li > span { display: block; }
+/* Static research and resources lists in the no-JavaScript summary (scripts/build-ccair.js, researchList, resourcesList); React replaces them on mount. */
+.static-list { list-style: none; margin-bottom: 16px; }
+.static-list li.static-item { margin-bottom: 12px; }
+.static-item strong, .static-item > span { display: block; }
+.static-points { margin: 4px 0 0 20px; }
 .pub-list.card .pub:last-child { border-bottom: 0; }
 .pub { padding: 18px 0; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 1fr auto; gap: 6px 16px; }
 .pub h3 { font: 600 17px/1.4 var(--sans); letter-spacing: -0.005em; }
@@ -537,16 +546,17 @@ a.chip:active { transform: scale(0.97); }
 
 /* ---------- Accessibility preferences ---------- */
 @media (prefers-reduced-motion: reduce) {
-  /* Nothing moves: reveals and route changes are brief opacity fades, entrances and parallax are off, stats show
-     their final numbers (CountUp), and hover and press keep only their color and shadow changes. */
-  .motion-ok .reveal { transition: opacity 0.15s linear; }
-  .motion-ok .reveal:not(.is-in) { transform: none; }
-  .page { animation: fade 0.15s linear; }
+  /* Nothing moves and nothing fades in: reveals, route changes and the menu show their final state at once, entrances
+     and parallax are off, stats show their final numbers (CountUp), and hover and press keep only their color and
+     shadow changes. */
+  .motion-ok .reveal, .motion-ok .reveal:not(.is-in) { opacity: 1; transform: none; transition: none; }
+  .page { animation: none; }
+  .nav, .nav::before, .nav::after { transition: none; }
   .page-head > *, .hero-inner > *, .hero .stats, .hero-glow { animation: none; }
   .btn, .btn:hover, .btn:active, .card-link, .card-link:hover, .card-link:active, a.chip:hover, a.chip:active,
   .segmented button:active { transform: none !important; }
   .card-link .more span, .card-link:hover .more span { transform: none; }
-  .sheet { animation: fade 0.15s linear; }
+  .sheet, .sheet-scrim { animation: none; }
   .btn .arrow, .btn:hover .arrow { transition: none; transform: none; }
 }
 @media (prefers-reduced-transparency: reduce) {
@@ -584,3 +594,8 @@ a.chip:active { transform: scale(0.97); }
 /* Skip-link target: focused programmatically, no ring around the whole page */
 #main-content:focus { outline: none; }
 
+/* Not-found page (scripts/build-ccair.js, writeNotFoundShell): the no-JavaScript summary in /ccair/404.html; React replaces it on mount. */
+.nf-static { padding: 64px 0; }
+.nf-static h1 { font-size: 40px; line-height: 1.1; font-weight: 300; margin-bottom: 20px; }
+.nf-static .lede { margin-bottom: 16px; }
+.nf-noscript { padding-top: 24px; }

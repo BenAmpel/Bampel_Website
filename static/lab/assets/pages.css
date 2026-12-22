@@ -13,8 +13,12 @@ main:focus { outline: none; }
 .labbar nav a:hover, .labbar nav a[aria-current=page] { text-decoration: underline; text-underline-offset: .3em; text-decoration-thickness: 2px; }
 .labbar nav a { margin-left: 16px; color: var(--link); }
 .labbar nav a:first-child { margin-left: 0; }
+/* Nav links are stand-alone targets: at least 24 px tall (WCAG 2.5.8). */
+.labbar nav a { display: inline-block; min-height: 24px; line-height: 24px; }
 .labfoot { max-width: 760px; margin: 24px auto 0; color: var(--muted); font-size: 14px; }
 .labfoot a, .card a { color: var(--link); }
+/* The stand-alone footer link is a tap target: at least 24 px tall on phones (WCAG 2.5.8). */
+.labfoot a { display: inline-block; min-height: 24px; line-height: 24px; }
 .card a.btn, .card a.btn:visited { color: var(--accent-text); }
 .card a.btn.secondary { color: var(--accent); }
 .wrap.wide { max-width: 860px; }
@@ -27,12 +31,16 @@ main:focus { outline: none; }
 .toc { border: 1px solid var(--line); border-radius: 8px; padding: 10px 16px; margin: 16px 0; background: var(--status-bg); }
 .toc ol { columns: 2; column-gap: 28px; margin: 6px 0; }
 @media (max-width: 640px) { .toc ol { columns: 1; } }
+/* One link per line item: give each a 24 px target. */
+.toc li a { display: inline-block; min-height: 24px; line-height: 24px; }
 .note { border-left: 4px solid var(--accent); background: var(--status-bg); padding: 10px 14px; border-radius: 4px; margin: 14px 0; }
 .page table { margin: 10px 0 16px; }
 .page th, .page td { white-space: normal; }
 .page details { border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; margin: 8px 0; }
 .page summary { cursor: pointer; font-weight: 600; }
 .page summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+/* engine/admin.css drops the outline on text-like fields and keeps only a border change and a faint glow; keep the 3px ring so the focus mark is the same on every control. */
+.page input[type=text]:focus-visible, .page input[type=password]:focus-visible, .page input[type=number]:focus-visible, .page select:focus-visible, .page textarea:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .page code { background: var(--status-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }   /* long addresses wrap on phones */
 .cta { display: flex; gap: 12px; flex-wrap: wrap; margin: 14px 0; }
 .form-narrow { max-width: 420px; }

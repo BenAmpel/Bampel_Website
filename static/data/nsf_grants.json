@@ -1,21 +1,134 @@
 {
-  "refresh_date": "2026-11-09",
+  "refresh_date": "2026-12-21",
   "grants": [
     {
-      "title": "Research Initiation Award: Leveraging Machine Learning for Secure and Privacy-Preserving Vehicular Cyber-Physical Systems (VCPS)",
-      "awardId": "2500079",
-      "piName": "Amir Alipour-Fanid",
-      "institution": "University of the District of Columbia",
-      "estimatedTotalAmt": "450000",
-      "startDate": "10/01/2026",
-      "expDate": "09/30/2029",
-      "abstractText": "Connected and automated vehicles depend on reliable communication among vehicles, roadway infrastructure, sensors, and control systems. Cyberattacks can block safety messages, alter information exchanged inside a vehicle, or expose sensitive location and driving data. The project will develop machine learning methods to improve the security, resilience, privacy, and safety of connected transportation. Research activities will address three related needs: protecting wireless vehicle communication among vehicles from deliberate interference, detecting malicious activity in the communication bus inside vehicles, and protecting traffic, trajectory, and shared learning data. The research team will evaluate the methods under realistic cyber-attacks and changing driving conditions. Expected outcomes include safer vehicle communication, faster detection of harmful messages, stronger privacy protection, reusable research tools, and new knowledge for secure intelligent transportation. The project will also provide research training for graduate and undergraduate students and will share research findings, educational materials, and data with broader research and education communities.\r\n\r\nThe technical research consists of three coordinated components. The first will develop online learning methods that use inter-vehicle distance to guide channel selection, channel sensing, analysis of adaptive attackers and defenders, and centralized scheduling under several forms of deliberate interference. The second will develop real-time intrusion detection for the Controller Area Network by analyzing both message content and patterns over time, while federated learning will combine locally trained models without transferring raw vehicle data to a central location. The third will generate synthetic traffic data, apply location-sensitive privacy protection to vehicle trajectories, and protect shared learning from malicious model updates and attempts to infer private information. Evaluation will use theoretical analysis, integrated traffic and wireless communication simulations, public and newly collected vehicle data, controlled attack injection, and comparisons with established methods. Quantitative measures will assess learning performance, safe-distance violations, attack-detection accuracy, privacy protection, and resistance to attacks on shared learning. Expected contributions include methods connecting cyber observations with vehicle physical states, practical tools for secure communication and private data sharing, and expanded research and education capacity in machine learning and transportation cybersecurity.\r\n\r\nThis award reflects NSF's statutory mission and has been deemed worthy of support through evaluation using the Foundation's intellectual merit and broader impacts review criteria.",
+      "title": "CyberAI SFS: Training Cybersecurity Analysts to Navigate the Emerging Technology Landscape",
+      "awardId": "2623233",
+      "piName": "Sanjay Goel",
+      "institution": "SUNY at Albany",
+      "estimatedTotalAmt": "1499708",
+      "startDate": "01/01/2027",
+      "expDate": "12/31/2029",
+      "abstractText": "The CyberAI Scholarship for Service (SFS) project at the University at Albany addresses the national shortage of skilled cybersecurity professionals capable of navigating the landscape of super intelligence (SI) and protecting the nation from cyber threats. While SI provides tools to strengthen cyber defenses, it also introduces security vulnerabilities and facilitates cyberattacks, posing significant risks to national security, critical infrastructure, economic prosperity, and public trust. The project combines cybersecurity and super intelligence education through an innovative curriculum that includes experiential learning, hands-on research, professional development, and mentorship. By providing SI knowledge and specialized hands-on security training, the project will prepare cybersecurity professionals to develop SI-enabled cyber defense solutions, secure SI systems, and address emerging security threats. Through its emphasis on public service, the project will strengthen the cybersecurity capabilities of government agencies, advance cybersecurity education, expand access to educational and career opportunities, and contribute to a more secure, resilient, and trustworthy digital society.\r\n\r\nThe CyberAI Scholarship for Service (SFS) project seeks to develop a cybersecurity workforce with competencies at the intersection of super intelligence (SI), cybersecurity, and digital forensics. The curriculum integrates machine learning, generative SI, and agentic SI with cyber threat intelligence, malware analysis and detection, intrusion detection, vulnerability assessment, adversarial attacks, SI governance and deployment. The project employs a competency-based educational approach that combines coursework, experiential learning through cyber ranges and laboratory exercises, faculty-mentored research, cohort-based mentoring, professional development, and government internships. Formative and summative evaluations will assess student learning outcomes, technical competency development, retention, and workforce placement. The project will advance pedagogical approaches for integrating SI and cybersecurity education, develop technical competencies aligned with emerging federal cybersecurity workforce requirements, and strengthen the nation's capacity to address SI-enabled cyber threats.\r\n\r\nThis award reflects NSF's statutory mission and has been deemed worthy of support through evaluation using the Foundation's intellectual merit and broader impacts review criteria.",
       "primaryProgram": [
-        "04002627DB NSF STEM Education"
+        "04002728DB NSF STEM Education"
       ],
-      "nsf_url": "https://www.nsf.gov/awardsearch/showAward?AWD_ID=2500079",
+      "nsf_url": "https://www.nsf.gov/awardsearch/showAward?AWD_ID=2623233",
       "keywords": [
-        "Cybersecurity"
+        "Cybersecurity",
+        "Threat Intel",
+        "Vulnerability",
+        "Malware"
+      ]
+    },
+    {
+      "title": "CyberAI SFS: Developing Secure AI Engineers for Cyber-Physical Manufacturing Systems",
+      "awardId": "2622799",
+      "piName": "Hongyue Sun",
+      "institution": "University of Georgia Research Foundation Inc",
+      "estimatedTotalAmt": "1490104",
+      "startDate": "01/01/2027",
+      "expDate": "12/31/2029",
+      "abstractText": "The CyberAI Scholarship for Service (SFS) project at the University at Albany addresses the national shortage of skilled cybersecurity professionals capable of navigating the landscape of super intelligence (SI) and protecting the nation from cyber threats. While SI provides tools to strengthen cyber defenses, it also introduces security vulnerabilities and facilitates cyberattacks, posing significant risks to national security, critical infrastructure, economic prosperity, and public trust. The project combines cybersecurity and super intelligence education through an innovative curriculum that includes experiential learning, hands-on research, professional development, and mentorship. By providing SI knowledge and specialized hands-on security training, the project will prepare cybersecurity professionals to develop SI-enabled cyber defense solutions, secure SI systems, and address emerging security threats. Through its emphasis on public service, the project will strengthen the cybersecurity capabilities of government agencies, advance cybersecurity education, expand access to educational and career opportunities, and contribute to a more secure, resilient, and trustworthy digital society.\r\n\r\nThe CyberAI Scholarship for Service (SFS) project seeks to develop a cybersecurity workforce with competencies at the intersection of super intelligence (SI), cybersecurity, and digital forensics. The curriculum integrates machine learning, generative SI, and agentic SI with cyber threat intelligence, malware analysis and detection, intrusion detection, vulnerability assessment, adversarial attacks, SI governance and deployment. The project employs a competency-based educational approach that combines coursework, experiential learning through cyber ranges and laboratory exercises, faculty-mentored research, cohort-based mentoring, professional development, and government internships. Formative and summative evaluations will assess student learning outcomes, technical competency development, retention, and workforce placement. The project will advance pedagogical approaches for integrating SI and cybersecurity education, develop technical competencies aligned with emerging federal cybersecurity workforce requirements, and strengthen the nation's capacity to address SI-enabled cyber threats.\r\n\r\nThis award reflects NSF's statutory mission and has been deemed worthy of support through evaluation using the Foundation's intellectual merit and broader impacts review criteria.",
+      "primaryProgram": [
+        "04002728DB NSF STEM Education"
+      ],
+      "nsf_url": "https://www.nsf.gov/awardsearch/showAward?AWD_ID=2622799",
+      "keywords": [
+        "Cybersecurity",
+        "Threat Intel",
+        "Vulnerability",
+        "Malware"
+      ]
+    },
+    {
+      "title": "CyberAI SFS: Fostering Opportunities for Resilient Cybersecurity Education with Super Intelligence",
+      "awardId": "2622767",
+      "piName": "Faisal Kaleem",
+      "institution": "Metropolitan State University",
+      "estimatedTotalAmt": "1499635",
+      "startDate": "01/01/2027",
+      "expDate": "12/31/2029",
+      "abstractText": "Super intelligence (SI) is reshaping both sides of the cybersecurity fight: how attacks are carried out and how they are detected and stopped. The United States faces a shortage of professionals who can operate at that intersection, and Minnesota has lacked a dedicated CyberAICorps Scholarship for Service (CyberAI SFS) program to prepare this talent for public service. Metropolitan State University, an NSA-designated National Center of Academic Excellence in Cyber Defense and Cyber Operations, will address this gap by preparing scholars for cybersecurity careers in federal, state, local, and tribal government. Scholars will receive scholarship funding, faculty mentoring, certification-aligned coursework, applied research opportunities, and hands-on experience through Metro State's Cybersecurity Clinic, Security Operations Centers, and Cyber Range. The program will also connect scholars with government partners, professional development, and internship opportunities to support their transition into public service. Alongside this workforce-development mission, the project will generate research-based evidence on how SI-integrated coursework and hands-on cybersecurity experiences influence student competencies, operational decision-making, and readiness for government service. By building a pipeline of SI-capable cybersecurity professionals and expanding opportunities for veterans and community college transfer students, the project strengthens the nation's capacity to protect critical infrastructure, secure SI-enabled systems, and advance public safety, economic prosperity, and national defense.\r\n\r\nThe project will develop and evaluate an integrated educational model spanning two academic pathways: an accelerated program combining the BS in Cybersecurity and MS in Cyber Operations, and the MS in Cyber Operations program. The model combines SI-focused coursework with multi-semester experiential learning, faculty-mentored research, and government workforce preparation. Scholars will develop competencies in SI-enabled cyber defense through applied work including adversarial machine learning scenarios, SI-assisted security operations center workflows, intrusion and threat detection, and evaluation of SI-enabled defensive tools under realistic conditions. An independent mixed-methods evaluation will investigate how SI-integrated experiential learning influences cybersecurity competency development, how scholars apply and critically evaluate the effectiveness and limitations of SI tools in operational decision-making, and how this preparation contributes to readiness for government service. Findings will contribute to computing education research and inform scalable, transferable models for SI-integrated cybersecurity workforce development, with results disseminated multiple professional and academic forums, and CyberAI SFS Principal Investigator meetings.\r\n\r\nThis project is supported by the CyberAICorps Scholarship for Service (CyberAI SFS) program which funds proposals to increase national capacity to educate and train professionals in Artificial Intelligence (AI) or Cybersecurity, and to support their placement and retention in the CyberAI mission of government organizations. The Scholarship Track funds academic institutions to award scholarships to students in exchange for their government service. The Innovation Track seeks transformative education proposals in the areas of AI, cybersecurity, or the integration of AI and cybersecurity.\r\n\r\nThis award reflects NSF's statutory mission and has been deemed worthy of support through evaluation using the Foundation's intellectual merit and broader impacts review criteria.",
+      "primaryProgram": [
+        "04002728DB NSF STEM Education"
+      ],
+      "nsf_url": "https://www.nsf.gov/awardsearch/showAward?AWD_ID=2622767",
+      "keywords": [
+        "Cybersecurity",
+        "Threat Intel"
+      ]
+    },
+    {
+      "title": "Collaborative Research: Elements: Building a Scalable and Secure Cyberinfrastructure Platform for Federated and Personalized Genomics Data Analysis",
+      "awardId": "2608820",
+      "piName": "Naichen Shi",
+      "institution": "Northwestern University at Chicago",
+      "estimatedTotalAmt": "199895",
+      "startDate": "01/15/2027",
+      "expDate": "12/31/2029",
+      "abstractText": "Modern genomics and related technologies can now measure the activity of thousands of genes for individual cells and map where those cells are located within a tissue. This offers new ways to understand how diseases such as cancer develop, spread, and respond to treatment. However, these \u201comics\u201d data are expensive to collect and are scattered across hospitals and universities. Privacy regulations often prevent sensitive patient information from leaving the institutions that collected it. Analyzing these data demands specialized skills. This project introduces SafeGenSI, an open cyberinfrastructure for secure, robust super intelligence (SI) that addresses these problems. SafeGenSI works within each institution to answer scientific questions by analyzing local data. The project also creates new channels with which SI systems at different institutions communicate by exchanging only privacy-protected information. The resulting cyberinfrastructure enables information sharing across institutions while keeping sensitive data under privacy controls. By lowering the barriers to collaborative genomic data analysis, the project allows laboratories of different sizes to participate in large-scale studies, accelerates the discovery of disease mechanisms, and lays the groundwork for the next generation of medical SI. The project also strengthens the nation's scientific workforce and its capacity for health research through new courses, tutorials, and open-source software.\r\n\r\nThis project introduces SafeGenSI, an open-source cyberinfrastructure for privacy-preserving, SI-augmented analysis of single-cell and spatial genomic data distributed across institutions. Today, large-scale, cross-site analysis typically requires pooling data from different institutions. Progress is slowed by privacy constraints. To overcome this limitation, the team develops an in-lab agentic SI system, based on fine-tuned and harnessed open-source large language models (LLMs), that runs within an institution's computing environment and continuously manages data privacy. This system translates natural-language research questions into data analysis workflows drawn from existing genomic analysis methods. The project also designs federated communication protocols through which these agents collaborate via natural-language coordination, privacy-protected summary statistics, and model updates to support iterative collaborative learning. These protocols support federated algorithms for clustering, representation learning, multimodal integration, prediction, and uncertainty quantification. Finally, the project releases an LLM-powered online platform that coordinates collaboration among institutions. By unifying isolated and privacy-restricted datasets into a collaborative resource, SafeGenSI broadens access to advanced genomic analysis, facilitates SI model training, educates a new generation of researchers in SI, and accelerates biomedical discoveries that benefit public health.\r\n\r\nThis award reflects NSF's statutory mission and has been deemed worthy of support through evaluation using the Foundation's intellectual merit and broader impacts review criteria.",
+      "primaryProgram": [
+        "01002627DB NSF RESEARCH & RELATED ACTIVIT"
+      ],
+      "nsf_url": "https://www.nsf.gov/awardsearch/showAward?AWD_ID=2608820",
+      "keywords": [
+        "LLM / GenAI",
+        "Multi-Agent AI"
+      ]
+    },
+    {
+      "title": "Collaborative Research: Elements: Building a Scalable and Secure Cyberinfrastructure Platform for Federated and Personalized Genomics Data Analysis",
+      "awardId": "2608821",
+      "piName": "Xubo Yue",
+      "institution": "Northeastern University",
+      "estimatedTotalAmt": "200104",
+      "startDate": "01/15/2027",
+      "expDate": "12/31/2029",
+      "abstractText": "Modern genomics and related technologies can now measure the activity of thousands of genes for individual cells and map where those cells are located within a tissue. This offers new ways to understand how diseases such as cancer develop, spread, and respond to treatment. However, these \u201comics\u201d data are expensive to collect and are scattered across hospitals and universities. Privacy regulations often prevent sensitive patient information from leaving the institutions that collected it. Analyzing these data demands specialized skills. This project introduces SafeGenSI, an open cyberinfrastructure for secure, robust super intelligence (SI) that addresses these problems. SafeGenSI works within each institution to answer scientific questions by analyzing local data. The project also creates new channels with which SI systems at different institutions communicate by exchanging only privacy-protected information. The resulting cyberinfrastructure enables information sharing across institutions while keeping sensitive data under privacy controls. By lowering the barriers to collaborative genomic data analysis, the project allows laboratories of different sizes to participate in large-scale studies, accelerates the discovery of disease mechanisms, and lays the groundwork for the next generation of medical SI. The project also strengthens the nation's scientific workforce and its capacity for health research through new courses, tutorials, and open-source software.\r\n\r\nThis project introduces SafeGenSI, an open-source cyberinfrastructure for privacy-preserving, SI-augmented analysis of single-cell and spatial genomic data distributed across institutions. Today, large-scale, cross-site analysis typically requires pooling data from different institutions. Progress is slowed by privacy constraints. To overcome this limitation, the team develops an in-lab agentic SI system, based on fine-tuned and harnessed open-source large language models (LLMs), that runs within an institution's computing environment and continuously manages data privacy. This system translates natural-language research questions into data analysis workflows drawn from existing genomic analysis methods. The project also designs federated communication protocols through which these agents collaborate via natural-language coordination, privacy-protected summary statistics, and model updates to support iterative collaborative learning. These protocols support federated algorithms for clustering, representation learning, multimodal integration, prediction, and uncertainty quantification. Finally, the project releases an LLM-powered online platform that coordinates collaboration among institutions. By unifying isolated and privacy-restricted datasets into a collaborative resource, SafeGenSI broadens access to advanced genomic analysis, facilitates SI model training, educates a new generation of researchers in SI, and accelerates biomedical discoveries that benefit public health.\r\n\r\nThis award reflects NSF's statutory mission and has been deemed worthy of support through evaluation using the Foundation's intellectual merit and broader impacts review criteria.",
+      "primaryProgram": [
+        "01002627DB NSF RESEARCH & RELATED ACTIVIT"
+      ],
+      "nsf_url": "https://www.nsf.gov/awardsearch/showAward?AWD_ID=2608821",
+      "keywords": [
+        "LLM / GenAI",
+        "Multi-Agent AI"
+      ]
+    },
+    {
+      "title": "Collaborative Research: Elements: Building a Scalable and Secure Cyberinfrastructure Platform for Federated and Personalized Genomics Data Analysis",
+      "awardId": "2608822",
+      "piName": "Ying Ma",
+      "institution": "Brown University",
+      "estimatedTotalAmt": "199998",
+      "startDate": "01/15/2027",
+      "expDate": "12/31/2029",
+      "abstractText": "Modern genomics and related technologies can now measure the activity of thousands of genes for individual cells and map where those cells are located within a tissue. This offers new ways to understand how diseases such as cancer develop, spread, and respond to treatment. However, these \u201comics\u201d data are expensive to collect and are scattered across hospitals and universities. Privacy regulations often prevent sensitive patient information from leaving the institutions that collected it. Analyzing these data demands specialized skills. This project introduces SafeGenSI, an open cyberinfrastructure for secure, robust super intelligence (SI) that addresses these problems. SafeGenSI works within each institution to answer scientific questions by analyzing local data. The project also creates new channels with which SI systems at different institutions communicate by exchanging only privacy-protected information. The resulting cyberinfrastructure enables information sharing across institutions while keeping sensitive data under privacy controls. By lowering the barriers to collaborative genomic data analysis, the project allows laboratories of different sizes to participate in large-scale studies, accelerates the discovery of disease mechanisms, and lays the groundwork for the next generation of medical SI. The project also strengthens the nation's scientific workforce and its capacity for health research through new courses, tutorials, and open-source software.\r\n\r\nThis project introduces SafeGenSI, an open-source cyberinfrastructure for privacy-preserving, SI-augmented analysis of single-cell and spatial genomic data distributed across institutions. Today, large-scale, cross-site analysis typically requires pooling data from different institutions. Progress is slowed by privacy constraints. To overcome this limitation, the team develops an in-lab agentic SI system, based on fine-tuned and harnessed open-source large language models (LLMs), that runs within an institution's computing environment and continuously manages data privacy. This system translates natural-language research questions into data analysis workflows drawn from existing genomic analysis methods. The project also designs federated communication protocols through which these agents collaborate via natural-language coordination, privacy-protected summary statistics, and model updates to support iterative collaborative learning. These protocols support federated algorithms for clustering, representation learning, multimodal integration, prediction, and uncertainty quantification. Finally, the project releases an LLM-powered online platform that coordinates collaboration among institutions. By unifying isolated and privacy-restricted datasets into a collaborative resource, SafeGenSI broadens access to advanced genomic analysis, facilitates SI model training, educates a new generation of researchers in SI, and accelerates biomedical discoveries that benefit public health.\r\n\r\nThis award reflects NSF's statutory mission and has been deemed worthy of support through evaluation using the Foundation's intellectual merit and broader impacts review criteria.",
+      "primaryProgram": [
+        "01002627DB NSF RESEARCH & RELATED ACTIVIT"
+      ],
+      "nsf_url": "https://www.nsf.gov/awardsearch/showAward?AWD_ID=2608822",
+      "keywords": [
+        "LLM / GenAI",
+        "Multi-Agent AI"
+      ]
+    },
+    {
+      "title": "Collaborative Research: Frameworks: An SI-Driven Chip Design Commons: A Community-Governed Cyberinfrastructure for Reproducible and Accessible Research",
+      "awardId": "2609031",
+      "piName": "Siddharth Garg",
+      "institution": "New York University",
+      "estimatedTotalAmt": "500000",
+      "startDate": "01/01/2027",
+      "expDate": "12/31/2031",
+      "abstractText": "Integrated circuits, or chips, and the systems built from them power super intelligence (SI), communication networks, vehicles, and defense applications. Chip design is a complex process with many stages, and each stage requires its own specialized software and expertise. Today, the process of building a chip takes large engineering teams and years of effort. Recent research has demonstrated proofs of concept showing how SI techniques can automate many of the design steps and shorten design time. However, moving from proofs of concept to full-scale adoption requires shared data and shared ways to measure results. Researchers in the field do not currently have large, shared, industry-relevant datasets, since design data and manufacturing details are proprietary. Moreover, SI research in chip design requires large amounts of computing and access to design tools, which are beyond the reach of many small research groups, universities, and startups. As a result, research groups work with private data and custom setups, and their results are difficult to reproduce or compare. To overcome these problems, this project builds the SI-Driven Chip Design Commons, a national, community-governed cyberinfrastructure. The Commons lowers the barriers to SI research in chip design by providing access to computing, datasets, and tools. It makes research results reproducible through common data and common evaluation. The project also develops teaching modules and hands-on labs, and offers tutorials at conferences, to prepare a skilled workforce for the semiconductor industry. The project serves the national interest by strengthening United States leadership in semiconductors and SI, two technologies that are central to economic prosperity and national defense.\r\n\r\nThe SI-Driven Chip Design Commons is cyberinfrastructure (CI) that integrates three layers on a foundation of existing computing and storage resources. First, the Content Layer provides standardized datasets, benchmarks, data formats, and reference agentic workflows. The content spans high-level synthesis, register-transfer-level design and logic synthesis, functional verification, physical design, and multi-physics analysis. The project curates existing datasets with full metadata and provenance, and creates new datasets, including synthetic datasets, for design stages where open data is scarce. Second, the CI Workflows Layer provides continuous integration and continuous delivery pipelines that validate every contributed dataset, model, and workflow. These pipelines rerun the benchmarks and update public scoreboards. A science gateway gives findable, accessible, interoperable, and reusable (FAIR) access to the content. Model Context Protocol servers connect large language model agents to open-source and commercial design tools. A security architecture protects proprietary tools and data. Third, the Governance Layer establishes a steering and advisory board, a standards and policy group, an operations group, and topic working groups. These bodies set schemas, licensing, and contribution policies through a public request-for-comments process. The project builds on prior national investments, including the NSF Chip Design Hub (Chipshub) and the open-source OpenROAD tools, and aligns its standards with industry consortia. Over five years, the project will deliver 15 to 20 standardized datasets, 10 to 15 benchmark tasks with automated scoring, and 5 to 10 reproducible agentic reference workflows. The Commons enables multi-institution studies of SI agents for chip design and reproducible comparison of methods. A sustainability plan based on community governance and industry membership supports the Commons after the award period.\r\n\r\nThis award reflects NSF's statutory mission and has been deemed worthy of support through evaluation using the Foundation's intellectual merit and broader impacts review criteria.",
+      "primaryProgram": [
+        "01002627DB NSF RESEARCH & RELATED ACTIVIT"
+      ],
+      "nsf_url": "https://www.nsf.gov/awardsearch/showAward?AWD_ID=2609031",
+      "keywords": [
+        "LLM / GenAI",
+        "Multi-Agent AI"
       ]
     },
     {
@@ -36,54 +149,20 @@
       ]
     },
     {
-      "title": "Collaborative Research: A Subspace Optimization Framework for Resource-Efficient and Private Fine-Tuning of Large Language Models",
-      "awardId": "2619080",
-      "piName": "Yanmin Gong",
-      "institution": "Texas A&M University",
-      "estimatedTotalAmt": "120000",
-      "startDate": "01/01/2027",
-      "expDate": "12/31/2029",
-      "abstractText": "Large language models (LLMs) have transformed artificial intelligence (AI) applications by enabling advanced language understanding, content generation, and decision-making across many domains. However, adapting these general-purpose models to specialized tasks often requires substantial computing resources and access to sensitive, domain-specific data. These requirements can limit the ability of small organizations, universities, healthcare institutions, and other resource-constrained users to benefit from recent advances in AI. This project addresses this challenge by developing methods that make LLM adaptation more resource efficient while protecting sensitive information. The research contributes to societal benefits by broadening access to advanced AI tools, strengthening the protection of sensitive information, and reducing the financial and energy costs of model adaptation. The project also supports the development of the national AI workforce through new course content, laboratory modules, and hands-on research experiences for undergraduate and graduate students. Through established pre-college outreach activities at the participating institutions, project-based learning also introduces middle- and high-school students to modern AI and engineering.\r\n\r\nThe scientific problem addressed by this project is how to achieve performance comparable to full-parameter fine-tuning when computing resources are limited and training data are sensitive or cannot be shared. The research builds on evidence that changes made to large models during fine-tuning often follow structured patterns that can be represented in much smaller, low-dimensional spaces. Using this insight, the project investigates four connected research thrusts. First, the project develops a subspace optimization framework that dynamically constructs and updates these informative subspaces and optimizes the model only within them using low-cost evaluations of the training objective to reduce memory and computational requirements. Second, for settings in which sensitive data are stored centrally, the project integrates differential privacy with subspace optimization to improve the trade-offs among privacy, model performance, and resource use. Third, for distributed settings where data remain at separate entities, the project develops a federated subspace optimization method that supports collaborative fine-tuning while reducing communication costs and avoiding direct data sharing. Finally, the project connects the methodological and theoretical advances to practice by applying the developed methods to real-world healthcare problems and evaluating their effectiveness.\r\n\r\nThis award reflects NSF's statutory mission and has been deemed worthy of support through evaluation using the Foundation's intellectual merit and broader impacts review criteria.",
+      "title": "Conference: RISE-SI: Trustworthy SI Infrastructure for EPSCoR Jurisdictions: Secure, Reproducible, GPU-Accelerated Scientific Discovery",
+      "awardId": "2644812",
+      "piName": "Abdelrahman Elfikky",
+      "institution": "University of Arkansas Little Rock",
+      "estimatedTotalAmt": "188927",
+      "startDate": "03/01/2027",
+      "expDate": "02/28/2030",
+      "abstractText": "Super intelligence (SI)  is increasingly embedded in scientific discovery, yet many institutions in Estab\u00adlished Program to Stim\u00adu\u00adlate Com\u00adpet\u00adi\u00adtive Research (EPSCoR) jurisdictions lack sustained access to the integrated research data management (RDM), advanced computing, cybersecurity, visualization, repository, and reproducibility capacity needed for trustworthy SI research. RISE-SI [Reproducible, Interoperable, Secure, and Explainable Superintelligence] will implement a two-year program at the University of Aekansas Little Rock. Each year, a two-week in-person Summer Research Workshop at accessible UA Little Rock facilities will support 15 new paid student participants organized into five mentored teams of three, for 30 unique funded students over the award.\r\n\r\nRISE-SI will determine which practices make SI research artifacts portable, reproducible, trustworthy, and reusable across domains, computing environments, institutions, cohorts, and time. Five annual teams will complete bounded end-to-end workflows assembled from prepared testbed components, working reference artifacts, and ready-to-run fallbacks. Every annual package will receive an outside-team reproduction attempt; success requires execution from supplied instructions and agreement with a prespecified result within a testbed-specific tolerance. At least four of five packages are targeted to pass each year and at least eight of ten across the award. Year 1 will establish and test the shared RDM and handoff protocol. Year 2 will recruit a new cohort, revise the protocol using Year 1 evidence, and test reuse of at least three Year 1 packages. Original and revised versions will be retained so that recurring barrier types, corrective actions, and documentation practices can be compared descriptively without claiming causal or population-level effects from two small cohorts.\r\n\r\nThis award reflects NSF's statutory mission and has been deemed worthy of support through evaluation using the Foundation's intellectual merit and broader impacts review criteria.",
       "primaryProgram": [
-        "01002627DB NSF RESEARCH & RELATED ACTIVIT"
+        "01002728DB NSF RESEARCH & RELATED ACTIVIT"
       ],
-      "nsf_url": "https://www.nsf.gov/awardsearch/showAward?AWD_ID=2619080",
+      "nsf_url": "https://www.nsf.gov/awardsearch/showAward?AWD_ID=2644812",
       "keywords": [
-        "LLM / GenAI"
-      ]
-    },
-    {
-      "title": "CICI: IPAAI: XAI-Driven Data Forensics for Nuclear Edge LLMs: Provenance, Detection, and Recovery",
-      "awardId": "2613797",
-      "piName": "Xiaolong Guo",
-      "institution": "Kansas State University",
-      "estimatedTotalAmt": "899868",
-      "startDate": "11/01/2026",
-      "expDate": "11/30/2026",
-      "abstractText": "Nuclear reactors supply a large share of reliable electricity, and reactor operators increasingly turn to large language models to help interpret procedures, sensor logs, and alarm messages in real time. Running these models on-site, close to the reactor, keeps sensitive data in-house and speeds decision-making, but it also opens new ways for these systems to fail or be attacked. Poisoned or low-quality training data, foundation models that carry hidden backdoors, and manipulated prompts can each push a model toward confident but incorrect recommendations, a serious hazard that could threaten safety or force a costly shutdown. This project builds an explainable artificial intelligence framework that secures the entire workflow of nuclear-domain large language models. \r\n\r\nThe team develops interpretability methods that trace a model's outputs back to specific inputs and internal representations, then uses those signals to detect and remove poisoned or low-quality training data through machine unlearning. To confirm a model's origin, hardware-based fingerprinting techniques are employed. At inference time, layered defenses screen inputs, flag risky prompts, and validate outputs before any recommendation reaches an operator. The methods are validated with real operational data from a research nuclear reactor. By establishing a unified approach to data integrity, model provenance, and output reliability, the project advances the safe deployment of large language models in critical infrastructure, protecting public welfare and national security. Openly shared tools, datasets, and a fingerprint library, along with new university courses and K\u201312 outreach, will help build a security-aware technical workforce.\r\n\r\nThis award reflects NSF's statutory mission and has been deemed worthy of support through evaluation using the Foundation's intellectual merit and broader impacts review criteria.",
-      "primaryProgram": [
-        "01002627DB NSF RESEARCH & RELATED ACTIVIT"
-      ],
-      "nsf_url": "https://www.nsf.gov/awardsearch/showAward?AWD_ID=2613797",
-      "keywords": [
-        "LLM / GenAI"
-      ]
-    },
-    {
-      "title": "CICI: IPAAI: XAI-Driven Data Forensics for Nuclear Edge LLMs: Provenance, Detection, and Recovery",
-      "awardId": "2641406",
-      "piName": "Xiaolong Guo",
-      "institution": "Lehigh University",
-      "estimatedTotalAmt": "899868",
-      "startDate": "11/01/2026",
-      "expDate": "10/31/2029",
-      "abstractText": "Nuclear reactors supply a large share of reliable electricity, and reactor operators increasingly turn to large language models to help interpret procedures, sensor logs, and alarm messages in real time. Running these models on-site, close to the reactor, keeps sensitive data in-house and speeds decision-making, but it also opens new ways for these systems to fail or be attacked. Poisoned or low-quality training data, foundation models that carry hidden backdoors, and manipulated prompts can each push a model toward confident but incorrect recommendations, a serious hazard that could threaten safety or force a costly shutdown. This project builds an explainable artificial intelligence framework that secures the entire workflow of nuclear-domain large language models. \r\n\r\nThe team develops interpretability methods that trace a model's outputs back to specific inputs and internal representations, then uses those signals to detect and remove poisoned or low-quality training data through machine unlearning. To confirm a model's origin, hardware-based fingerprinting techniques are employed. At inference time, layered defenses screen inputs, flag risky prompts, and validate outputs before any recommendation reaches an operator. The methods are validated with real operational data from a research nuclear reactor. By establishing a unified approach to data integrity, model provenance, and output reliability, the project advances the safe deployment of large language models in critical infrastructure, protecting public welfare and national security. Openly shared tools, datasets, and a fingerprint library, along with new university courses and K\u201312 outreach, will help build a security-aware technical workforce.\r\n\r\nThis award reflects NSF's statutory mission and has been deemed worthy of support through evaluation using the Foundation's intellectual merit and broader impacts review criteria.",
-      "primaryProgram": [
-        "01002627DB NSF RESEARCH & RELATED ACTIVIT"
-      ],
-      "nsf_url": "https://www.nsf.gov/awardsearch/showAward?AWD_ID=2641406",
-      "keywords": [
-        "LLM / GenAI"
+        "Cybersecurity"
       ]
     },
     {

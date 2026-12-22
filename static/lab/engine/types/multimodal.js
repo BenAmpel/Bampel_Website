@@ -301,6 +301,10 @@
   var uiLog = [];
   function logUi(name) { uiLog.push({ name: name, at: Math.round(now()) }); }
   function takeUiLog() { var x = uiLog; uiLog = []; return x; }
+  // The arrow to the talk button shows on calls until the participant has spoken once (kept for the tab).
+  var talked = false;
+  function talkedOnce() { if (talked) return true; try { talked = window.sessionStorage && sessionStorage.getItem('lab_talked') === '1'; } catch (e) {} return talked; }
+  function markTalked() { talked = true; try { if (window.sessionStorage) sessionStorage.setItem('lab_talked', '1'); } catch (e) {} var a = document.getElementById('ph-arrow'); if (a) a.hidden = true; }
 
   // ---------- a directory with search and a dial pad (calls back through the server) ----------
   // opts: { entries, onDial(number, source) -> Promise<{ say, audio }>, voice }
@@ -308,14 +312,15 @@
     var esc = ui.esc;
     box.innerHTML = '<h3 tabindex="-1">' + ui.Th('directory_title') + '</h3>' + (opts.down ? '<p class="mm-down" role="status">The company directory is down right now. The dial pad still works.</p>' :
       '<label class="sr" for="mm-dsearch">Search</label><input type="search" id="mm-dsearch" placeholder="Search the directory" autocomplete="off">') +
-      '<ul class="directory" id="mm-dlist"' + (opts.down ? ' hidden' : '') + '></ul><form class="row mm-dialpad" id="mm-dpad"><label for="mm-dnum">Dial a number</label><input id="mm-dnum" inputmode="tel" autocomplete="off" placeholder="555-0100"><button type="submit" class="secondary small">Call</button></form>' +
+      '<ul class="directory" id="mm-dlist"' + (opts.down ? ' hidden' : '') + '></ul>' + (opts.down ? '' : '<p class="mm-dialtoggle"><button type="button" class="linklike" id="mm-dshow">' + ui.Th('directory_dial_link') + '</button></p>') +
+      '<form class="row mm-dialpad" id="mm-dpad"' + (opts.down ? '' : ' hidden') + '><label for="mm-dnum">Dial a number</label><input id="mm-dnum" inputmode="tel" autocomplete="off" placeholder="555-0100"><button type="submit" class="secondary small">Call</button></form>' +
       '<p class="muted" id="mm-dstate" aria-live="polite"></p>';
     var list = box.querySelector('#mm-dlist'), q = box.querySelector('#mm-dsearch'), ds = box.querySelector('#mm-dstate'), busy = false;
     function render() {
       if (!q) return;
       var term = q.value.trim().toLowerCase();
       list.innerHTML = opts.entries.filter(function (d) { return !term || (d.name + ' ' + (d.dept || '')).toLowerCase().indexOf(term) >= 0; }).map(function (d) {
-        return '<li><span><strong>' + esc(d.name) + '</strong>' + (d.dept ? ' <span class="muted">' + esc(d.dept) + '</span>' : '') + '<br><span class="muted">' + esc(d.number) + '</span></span><button type="button" class="secondary small" data-num="' + esc(d.number) + '">' + ui.Th('directory_call') + '</button></li>';
+        return '<li><span><strong>' + esc(d.name) + '</strong>' + (d.dept ? ' <span class="muted">' + esc(d.dept) + '</span>' : '') + '<br><span class="muted">' + esc(d.number) + '</span></span><button type="button" class="dial small" data-num="' + esc(d.number) + '">' + ui.Th('directory_call') + '</button></li>';
       }).join('') || '<li class="muted">No matches.</li>';
     }
     function dial(number, source) {
@@ -326,8 +331,10 @@
         speak(line, { voice: opts.voice, audio: r && r.audio }, null, function () { busy = false; ds.textContent += ' (call ended)'; });
       }, function () { busy = false; ds.textContent = 'The call did not go through.'; });
     }
-    if (q) q.addEventListener('input', function () { render(); if (q.value.trim()) logUi('directory_search:' + q.value.trim().toLowerCase().slice(0, 30)); });
+    if (q) q.addEventListener('input', function () { render(); if (q.value.trim()) logUi('directory_search:' + q.value.trim().length); });
     list.addEventListener('click', function (e) { var n = e.target.getAttribute && e.target.getAttribute('data-num'); if (n) dial(n, 'directory'); });
+    var dshow = box.querySelector('#mm-dshow');
+    if (dshow) dshow.addEventListener('click', function () { box.querySelector('#mm-dpad').hidden = false; dshow.hidden = true; logUi('dialpad_open'); var n = box.querySelector('#mm-dnum'); if (n) n.focus(); });
     box.querySelector('#mm-dpad').addEventListener('submit', function (e) { e.preventDefault(); dial(box.querySelector('#mm-dnum').value.trim(), 'dialpad'); });
     render();
     var h = box.querySelector('h3'); if (h) h.focus();
@@ -342,6 +349,23 @@
   }
   var ui0 = function (k) { return k === 'transcript_label' ? 'Show transcript' : k; };
   function dialHtml(it) { return it.practiceDial ? '<div class="mm-pdial" id="mm-pdial"></div>' : ''; }
+  // A labelled picture of the in-call phone on the screen that has the practice dialer (the phone tour): an arrow to the
+  // talk button, what a one-time code is, and the other call buttons. The picture is not interactive; the labels are
+  // real text, read in order. Turn it off with phoneTour: false on the item.
+  function tourHtml(it, ui) {
+    if (!it.practiceDial || it.phoneTour === false) return '';
+    var steps = ui.T('tour_talk_steps').split(/\n+/).filter(Boolean).map(function (x) { return '<li>' + ui.esc(x) + '</li>'; }).join('');
+    function row(part, note, cls) { return '<div class="mm-tour-row' + (cls ? ' ' + cls : '') + '"><div class="phone mm-tour-ph" aria-hidden="true">' + part + '</div>' + (note ? '<div class="mm-tour-note">' + note + '</div>' : '<div></div>') + '</div>'; }
+    return '<figure class="mm-tour"><figcaption>' + ui.Th('tour_caption') + '</figcaption>' +
+      row('<p class="phone-status">0:42</p>', '', 'first') +
+      row('<div class="mm-auth"><h3>Authenticator: new code</h3><ul><li><span class="muted">Example service</span><strong>482 913</strong></li></ul></div>',
+        '<p><strong>' + ui.Th('tour_codes_title') + '</strong></p><p>' + ui.Th('tour_codes_body') + '</p>') +
+      row('<span class="talk-pic">' + ui.Th('call_talk') + '</span>',
+        '<p><strong>' + ui.Th('tour_talk_title') + '</strong></p><ol>' + steps + '</ol>', 'talk') +
+      row('<div class="phone-bar"><span>' + ui.Th('call_hold') + '</span><span>' + ui.Th('directory_button') + '</span><span class="end">' + ui.Th('call_hangup') + '</span></div>', '', 'last') +
+      '</figure>';
+  }
+
 
   // ---------- the live passive decision: answer while the clip plays ----------
   // Start (centred below) begins the clip and opens the two answers (top corners). The path from Start to the first
@@ -451,7 +475,7 @@
     // A training screen waits for its minimum time, every example played to the end, and the practice call made.
     var nClips = (it.clips || []).length, screen = { dwellMs: 0, clipsPlayed: 0, clipsEnded: 0, dialed: [], reachedTarget: false }, ended = {}, timeOk = !(it.minSeconds > 0);
     var screenGate = nClips > 0 || !timeOk || !!it.practiceDial;
-    ui.show('<h2>' + esc(it.title) + '</h2><div class="mm-item mm-k-' + esc(it.kind) + '" data-trace="item">' + (it.persona ? personaHtml(plan.persona, esc) : '') + paras(it.body, esc) + media + clipsHtml(it, esc) + dialHtml(it) + '</div>' +
+    ui.show('<h2>' + esc(it.title) + '</h2><div class="mm-item mm-k-' + esc(it.kind) + '" data-trace="item">' + (it.persona ? personaHtml(plan.persona, esc) : '') + paras(it.body, esc) + tourHtml(it, ui) + media + clipsHtml(it, esc) + dialHtml(it) + '</div>' +
       (gate ? '<p class="muted mm-gate" id="mm-gate">' + ui.Th('media_wait') + '</p>' : '') + (screenGate ? '<p class="muted mm-gate" id="mm-sgate"></p>' : '') +
       '<fieldset class="mm-answers" id="mm-answers"' + (gate ? ' disabled' : '') + '>' + decisionHtml(dec, ui) + ui.questionsHtml(qs) + voiceHtml(it, plan, ui) + '</fieldset>' +
       '<div id="trialmsg"></div><div class="actions"><button id="mm-submit"' + (gate || screenGate ? ' disabled' : '') + '>' + ui.Th(ctx.isPractice ? 'practice_submit' : 'submit_button') + '</button></div>');
@@ -535,12 +559,15 @@
     // Codes that "arrive" on the participant's authenticator during this call.
     var codes = [];
     function authHtml() {
-      return '<section class="mm-auth" id="ph-auth" aria-live="polite"><h3>Authenticator</h3>' + (codes.length ? '<ul>' + codes.map(function (c) {
-        return '<li><span class="muted">' + esc(c.service) + ' · ' + esc(c.at) + '</span><strong>' + esc(c.value.slice(0, 3) + ' ' + c.value.slice(3)) + '</strong></li>'; }).join('') + '</ul>' : '<p class="muted">No new codes.</p>') + '</section>';
+      return '<section class="mm-auth" id="ph-auth" aria-live="polite"' + (codes.length ? '' : ' hidden') + '>' + authInner() + '</section>';
+    }
+    function authInner() {
+      return codes.length ? '<h3>Authenticator: new code</h3><ul>' + codes.slice().reverse().map(function (c) {
+        return '<li><span class="muted">' + esc(c.service) + ' · ' + esc(c.at) + '</span><strong>' + esc(c.value.slice(0, 3) + ' ' + c.value.slice(3)) + '</strong></li>'; }).join('') + '</ul>' : '';
     }
     function addCode(c) {
       codes.push({ service: c.service, value: String(c.value), at: new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) });
-      var a = document.getElementById('ph-auth'); if (a) a.outerHTML = authHtml();
+      var a = document.getElementById('ph-auth'); if (a) { a.innerHTML = authInner(); a.hidden = false; }
       logUi('code_shown');
     }
     // 1. ringing (the retry of a practice call is skipped when the first try worked)
@@ -571,31 +598,50 @@
       // (scored calls, and the practice call, whose gate passes only on a spoken reply) and the microphone works.
       st.serverAsr = plan.asr === 'server';
       var canSpeak = st.serverAsr ? !!(plan.recording && navigator.mediaDevices && !micBlocked) : !!SR && !micBlocked;
+      var hasDir = (plan.directory || []).length > 0, showArrow = !talkedOnce();
       ui.show(phone(
-        '<p class="phone-status" id="ph-status" aria-live="off">0:00</p>' + (plan.recording ? '<p class="rec-note" id="ph-rec" hidden><span class="dot" aria-hidden="true"></span>' + ui.Th('call_recording') + '</p>' : '') + authHtml() +
-        '<div class="captions" id="ph-captions" aria-live="polite" hidden></div>' +
-        '<div class="phone-talk">' + (canSpeak ? '<button type="button" class="talk" id="ph-talk" disabled>' + ui.Th('call_talk') + '</button><p class="interim muted" id="ph-interim" aria-live="polite"></p>' : '') +
-        '<form id="ph-typeform" class="typeform"' + ((call.scored || call.gate) && canSpeak ? ' hidden' : '') + '><label for="ph-type">' + ui.Th('call_type_label') + '</label><div class="row"><input type="text" id="ph-type" autocomplete="off" disabled><button type="submit" class="secondary" id="ph-send" disabled>' + ui.Th('call_send') + '</button></div></form></div>' +
-        '<div class="phone-btns small"><label class="check" for="ph-cc"><input type="checkbox" id="ph-cc"> ' + ui.Th('call_captions') + '</label><button type="button" class="secondary" id="ph-hold">' + ui.Th('call_hold') + '</button>' +
-        ((plan.directory || []).length ? '<button type="button" class="secondary" id="ph-dirlive">' + ui.Th('directory_open') + '</button>' : '') +
-        '<button type="button" class="decline" id="ph-hang">' + ui.Th('call_hangup') + '</button></div><div id="ph-dirbox-live" hidden></div>', 'live'));
+        '<p class="phone-status" id="ph-status" aria-live="off">0:00</p>' +
+        '<div class="ph-topline">' + (plan.recording ? '<p class="rec-note" id="ph-rec" hidden><span class="dot" aria-hidden="true"></span>' + ui.Th('call_recording_short') + '</p>' : '<span></span>') +
+        '<label class="check" for="ph-cc"><input type="checkbox" id="ph-cc"> ' + ui.Th('call_captions') + '</label></div>' +
+        '<div id="ph-main"><div class="captions" id="ph-captions" aria-live="polite" hidden></div>' + authHtml() +
+        '<div class="phone-talk">' + (canSpeak ? '<div class="talk-wrap"><button type="button" class="talk" id="ph-talk" disabled>' + ui.Th('call_talk') + '</button>' +
+          (showArrow ? '<p class="talk-arrow" id="ph-arrow" aria-hidden="true">' + ui.Th('tour_talk_title') + '</p>' : '') + '</div>' +
+          '<p class="talk-hint">' + ui.Th('call_talk_hint') + '</p><p class="interim muted" id="ph-interim" aria-live="polite"></p>' : '') +
+        '<form id="ph-typeform" class="typeform"' + ((call.scored || call.gate) && canSpeak ? ' hidden' : '') + '><label for="ph-type">' + ui.Th('call_type_label') + '</label><div class="row"><input type="text" id="ph-type" autocomplete="off" disabled><button type="submit" class="secondary" id="ph-send" disabled>' + ui.Th('call_send') + '</button></div></form></div></div>' +
+        '<div class="ph-dirsheet" id="ph-dirsheet" hidden><div class="ph-dirhead"><p class="mm-down ph-heldnote">' + ui.Th('directory_hold_note') + '</p><button type="button" class="secondary small" id="ph-dirback">' + ui.Th('directory_back') + '</button></div><div id="ph-dirbox-live"></div></div>' +
+        '<div class="phone-bar' + (hasDir ? '' : ' two') + '"><button type="button" class="secondary" id="ph-hold">' + ui.Th('call_hold') + '</button>' +
+        (hasDir ? '<button type="button" class="secondary" id="ph-dirlive">' + ui.Th('directory_button') + '</button>' : '') +
+        '<button type="button" class="decline" id="ph-hang">' + ui.Th('call_hangup') + '</button></div>', 'live'));
       if (agentOn) document.getElementById('ph-captions').hidden = false;   // the caller's words, for an agent that cannot listen
       var dl = document.getElementById('ph-dirlive');
+      // The directory covers the call while it is open; looking a number up puts the caller on hold (as before), and
+      // Back to call takes the caller off hold again if opening the directory put them on it.
+      var dirBuilt = false, dirHeld = false;
+      function dirOpen(on) {
+        document.getElementById('ph-main').hidden = on; document.getElementById('ph-dirsheet').hidden = !on;
+        if (dl) dl.disabled = on;
+      }
       if (dl) dl.addEventListener('click', function () {
         st.directoryOpened = true; logUi('directory_open_live');
-        if (st.holdAt == null) document.getElementById('ph-hold').click();   // looking a number up puts the caller on hold
-        var b = document.getElementById('ph-dirbox-live'); b.hidden = false; dl.hidden = true;
-        directoryWidget(b, ui, { entries: plan.directory, down: !!it.directoryDown, voice: call.voice, onDial: function (n, src) { st.callbacks = (st.callbacks || 0) + 1; return dialOut(n, src); } });
+        if (st.holdAt == null) { document.getElementById('ph-hold').click(); dirHeld = true; }   // looking a number up puts the caller on hold
+        dirOpen(true);
+        if (!dirBuilt) { dirBuilt = true; directoryWidget(document.getElementById('ph-dirbox-live'), ui, { entries: plan.directory, down: !!it.directoryDown, voice: call.voice, onDial: function (n, src) { st.callbacks = (st.callbacks || 0) + 1; return dialOut(n, src); } }); }
+      });
+      document.getElementById('ph-dirback').addEventListener('click', function () {
+        logUi('directory_back'); dirOpen(false);
+        if (dirHeld && st.holdAt != null) document.getElementById('ph-hold').click();
+        dirHeld = false;
       });
       var clock = setInterval(function () { var s = document.getElementById('ph-status'); if (s && !st.ended && st.holdAt == null) s.textContent = fmtTime((now() - st.callT0 - st.holdMs) / 1000); }, 500);
       st.stopClock = function () { clearInterval(clock); };
       if (plan.recording) getMic().then(function (s) { stream = s; rec = recorder(s); if (rec) { rec.start(); var n = document.getElementById('ph-rec'); if (n) n.hidden = false; } });
+      st.talkArrow = showArrow;
       document.getElementById('ph-cc').addEventListener('change', function (e) { st.captions = st.captions || e.target.checked; document.getElementById('ph-captions').hidden = !e.target.checked; });
       document.getElementById('ph-hang').addEventListener('click', function () { st.endedBy = 'participant'; hangUp(false); });
       document.getElementById('ph-hold').addEventListener('click', function (e) {
         var b = e.currentTarget;
         if (st.holdAt == null) { st.holdAt = now(); if (voice) voice.pause(); b.textContent = ui.T('call_resume'); setInput(false); turn('hold'); document.getElementById('ph-status').textContent = 'On hold'; }
-        else { st.holdMs += now() - st.holdAt; st.holdAt = null; if (voice) voice.resume(); b.textContent = ui.T('call_hold'); setInput(!busy); turn('resume'); }
+        else { st.holdMs += now() - st.holdAt; st.holdAt = null; if (voice) voice.resume(); b.textContent = ui.T('call_hold'); setInput(!busy); turn('resume'); var hs = document.getElementById('ph-status'); if (hs && hs.textContent === 'On hold') hs.textContent = fmtTime((now() - st.callT0 - st.holdMs) / 1000); }
       });
       document.getElementById('ph-typeform').addEventListener('submit', function (e) {
         e.preventDefault(); var box = document.getElementById('ph-type'), v = box.value.trim();
@@ -656,7 +702,7 @@
           listening = false; st.stopListen = null; talk.classList.remove('rec'); talk.textContent = ui.T('call_talk');
           var out = wr.stop();
           if (out.durationMs < 300 || st.ended) return;
-          st.spoken++; st.lastWasSpoken = true;
+          st.spoken++; st.lastWasSpoken = true; markTalked();
           blobToBase64(out.blob).then(function (b64) { say(null, b64); });
         };
       });
@@ -671,7 +717,7 @@
       recog.onerror = function (e) { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { micBlocked = true; talk.hidden = true; } };
       recog.onend = function () {
         listening = false; talk.classList.remove('rec'); talk.textContent = ui.T('call_talk'); if (interim) interim.textContent = '';
-        heard = heard.trim(); if (heard && !st.ended) { st.spoken++; st.lastWasSpoken = true; say(heard); }
+        heard = heard.trim(); if (heard && !st.ended) { st.spoken++; st.lastWasSpoken = true; markTalked(); say(heard); }
       };
       listening = true; talk.classList.add('rec'); talk.textContent = ui.T('call_listening');
       try { recog.start(); } catch (e) { listening = false; }

@@ -18,9 +18,11 @@ accounts, no comments, no ads, and nothing is sold. This page lists what is coll
 
 Pages on bampel.com use **Google Analytics 4** to count page views. Google receives the page address, the page that
 linked to it, your browser and device type, and an approximate location derived from your IP address (Google Analytics 4
-does not store IP addresses). It sets first-party cookies (`_ga`) to tell new visits from returning ones.
+does not store IP addresses). It sets first-party cookies (`_ga`) to tell new visits from returning ones. It also counts
+clicks on five kinds of links (the CV, paper PDFs, DOI links, Google Scholar and email). Each click records the link
+address and the page it came from. For an email link it records only the click, not the address.
 
-- **Google signals and ad personalization are turned off**: the data is used for visit counts, not advertising.
+- **Google signals and ad personalization are turned off**: the data is used for visit and click counts, not advertising.
 - **Opting out:** if your browser sends [Global Privacy Control](https://globalprivacycontrol.org/) or Do Not Track,
   the analytics script does not load at all. Browser extensions that block Google Analytics also work.
 - **What I publish:** a monthly job turns the analytics into aggregate counts shown on this site (visitors per month,

@@ -22,14 +22,15 @@
 // Participant renderer: static/lab/engine/types/multimodal.js. Editor: multimodal-admin.js.
 import { randomBytes } from 'node:crypto';
 import { cleanAnswers, loadParticipant, toCsv } from '../engine.mjs';
-import { sealLog, logValue, sealBytes, binAad, audioMime, acceptsKid, goodPoint, AUDIO_KEY_RE, SEAL_OVERHEAD } from '../seal.mjs';
+import { sealLog, logValue, sealBytes, binAad, audioMime, acceptsKid, goodPoint, AUDIO_KEY_RE, SEAL_OVERHEAD, sealFields, isSealed } from '../seal.mjs';
 import { validateQuestions, getContent } from '../content.mjs';
 import { publicQuestions, evalDisplay, orderItems } from '../logic.mjs';
-import { getMany, setNew, deleteKeys } from '../store.mjs';
+import { getMany, setNew, deleteKeys, rewriteIfPresent } from '../store.mjs';
 import { trajectoryMetrics, cleanPoints } from '../trajectory.mjs';
 import * as bot from '../voicebot.mjs';
 import { transcribe, saidWord, asrConfigured } from '../asr.mjs';
 import { synthesize } from '../tts.mjs';
+import { reply as chatReply, speak, hear, isCrisis, llmConfigured as claudeReady, promptHash, services, SPOKEN_RULE, VOICE_RE } from '../chatbot.mjs';
 import * as X from './multimodal-study.mjs';
 
 const KINDS = ['text', 'image', 'audio', 'video', 'call', 'check'];
@@ -65,6 +66,17 @@ const textFields = [
   F('Phone call', 'directory_title', 'Directory title', 'Phone directory'),
   F('Phone call', 'directory_call', 'Directory call button', 'Call'),
   F('Phone call', 'directory_open', 'Directory button', 'Look up a number'),
+  F('Phone call', 'directory_button', 'Directory button during a call', 'Directory'),
+  F('Phone call', 'directory_back', 'Close the directory during a call', 'Back to call'),
+  F('Phone call', 'directory_hold_note', 'Note while the directory covers the call', 'The caller is on hold while you look.'),
+  F('Phone call', 'directory_dial_link', 'Opens the dial pad under the directory', 'Dial a number instead'),
+  F('Phone call', 'call_talk_hint', 'Line under the talk button', 'Click, say your reply, click again to send'),
+  F('Phone call', 'call_recording_short', 'Recording label at the top of a call', 'Recording'),
+  F('Phone tour', 'tour_caption', 'Label above the labelled phone picture', 'Your phone during a call'),
+  F('Phone tour', 'tour_talk_title', 'Arrow to the talk button', 'Click here to speak'),
+  F('Phone tour', 'tour_talk_steps', 'Talk steps (one per line)', 'Click the button.\nSay your reply out loud.\nClick it again to send it.'),
+  F('Phone tour', 'tour_codes_title', 'Authenticator label', 'One-time codes appear here'),
+  F('Phone tour', 'tour_codes_body', 'What a one-time code is', 'A one-time code is a short number a service sends to sign you in. It is new each time and stops working after a few minutes.'),
   F('Voice answer', 'voice_record', 'Record button', 'Record your answer'),
   F('Voice answer', 'voice_stop', 'Stop button', 'Stop recording'),
   F('Voice answer', 'voice_redo', 'Record again button', 'Record again'),
@@ -190,6 +202,14 @@ function validateItem(it, e, conds, qids, where) {
       else if (!opt(c.script[k], 1000)) e.push(`${where}: the "${k}" line is too long (1,000 characters at most).`);
     }
     if (!opt(c.persona, 1500)) e.push(`${where}: the caller description is too long.`);
+    if (c.mode != null && !['', 'scripted', 'open'].includes(c.mode)) e.push(`${where}: choose a scripted call or an open conversation.`);
+    if (c.elevenVoice != null && c.elevenVoice !== '' && !VOICE_RE.test(c.elevenVoice)) e.push(`${where}: the ElevenLabs voice ID must be 10 to 40 letters and digits.`);
+    if (c.mode === 'open') {
+      if (c.intent !== 'benign') e.push(`${where}: an open conversation is for legitimate (benign) callers only. Use the scripted call for an attack.`);
+      if (c.code || c.gate || c.scored || (c.audio && Object.values(c.audio).some(Boolean))) e.push(`${where}: an open conversation cannot send a code, gate the study, score points, or use recorded lines.`);
+      if (!str(c.persona, 1500)) e.push(`${where}: an open conversation needs a caller description (who is calling and how they talk).`);
+      if (!str(c.script && c.script.opener, 1000)) e.push(`${where}: an open conversation needs an opening line.`);
+    }
     for (const k of ['completeRe', 'lossRe']) if (c[k] != null) { let ok = typeof c[k] === 'string' && c[k].length <= 300; try { if (ok) new RegExp(c[k], 'i'); } catch { ok = false; } if (!ok) e.push(`${where}: the ${k === 'lossRe' ? 'loss' : 'completion'} pattern must be a valid pattern of 300 characters at most.`); }
     if (c.debriefName != null && !str(c.debriefName, 120)) e.push(`${where}: the debrief name is too long.`);
     if (c.audio && typeof c.audio === 'object') for (const [k, u] of Object.entries(c.audio)) if (u && !MEDIA_RE.test(u)) e.push(`${where}: the recorded "${k}" line must be an https:// address or an uploaded file.`);
@@ -217,6 +237,10 @@ async function trialContext(S, pid, body) {
   return { p, plan, trial, session, idx, tag: `${p.code}/s${session}/${idx === 'practice' ? 'practice' : 't' + idx}` };
 }
 
+// A call's text is sealed once its item is submitted (sealCall below), so a sealed value is not shown to the participant or
+// passed to the caller model as if it were words; both only ever read a call that is still open.
+const readable = v => !!v && !isSealed(v);
+
 async function callTurn(S, pid, body, now) {
   const t0 = Date.now(), ctx = await trialContext(S, pid, body);
   if (ctx.error) return ctx;
@@ -242,16 +266,29 @@ async function callTurn(S, pid, body, now) {
   if (st.done && !['hangup', 'hold', 'resume'].includes(kind)) return { error: 'call_over', status: 409 };
 
   // The participant's words: typed, or spoken and transcribed here by the lab's own speech server (audio: WAV, base64).
-  let said = typeof body.said === 'string' ? body.said.slice(0, 2000) : '', asrMs = null;
+  // Open conversation (call.mode 'open'): decided when the call is answered and kept in the call's state, so a call
+  // never switches modes halfway. The pilot's scripted flag and a missing Claude key both keep the scripted call.
+  const open = kind === 'answer' ? call.mode === 'open' && !(ctx.p.flags && ctx.p.flags.scripted) && claudeReady() : st.mode === 'open';
+  let said = typeof body.said === 'string' ? body.said.slice(0, 2000) : '', asrMs = null, asrEngine = null;
   if (kind === 'say' && typeof body.audio === 'string' && body.audio) {
     if (body.audio.length > 2_000_000 || !/^[A-Za-z0-9+/=]+$/.test(body.audio)) return { error: 'bad_data', status: 400 };
-    const r = await transcribe(Buffer.from(body.audio, 'base64'));
+    const buf = Buffer.from(body.audio, 'base64');
+    const r = open ? await hear(buf, { mime: 'audio/wav', env: budget(t0, 'speech') }) : await transcribe(buf);
     if (r.error) return { error: 'asr_unavailable', status: 503 };
-    said = r.text; asrMs = r.ms;
+    said = r.text; asrMs = r.ms; asrEngine = r.engine || null;
   }
-  const rec = { seq, kind, at: now, clientMs: num(body.clientMs, 0, 36e5), latencyMs: num(body.latencyMs, 0, 6e4), asr: kind === 'say' && (asrMs != null || body.asr === true), ...(asrMs != null ? { asrServer: true, asrMs } : {}) };
+  const rec = { seq, kind, at: now, clientMs: num(body.clientMs, 0, 36e5), latencyMs: num(body.latencyMs, 0, 6e4), asr: kind === 'say' && (asrMs != null || body.asr === true), ...(asrMs != null ? { asrServer: true, asrMs } : {}), ...(asrEngine ? { asrEngine } : {}) };
+  if (open && kind === 'say') {
+    const o = await openTurn(call, turns, st, said, t0);
+    Object.assign(rec, o.rec);
+    rec.after = o.after;
+    if (o.say) Object.assign(rec, { say: o.say }, await openVoice(S, o.say, call, t0, now));
+    rec.serverMs = Date.now() - t0;
+    if (!(await setNew(S.store, key, rec))) return pub(await S.store.get(key));
+    return pub(rec, said.slice(0, 600));
+  }
   let after = st, line = '';
-  if (kind === 'answer') { after = { ...bot.START, state: 'opener' }; line = call.script.opener; }
+  if (kind === 'answer') { after = { ...bot.START, state: 'opener', ...(open ? { mode: 'open' } : {}) }; line = call.script.opener; }
   else if (kind === 'decline' || kind === 'timeout') after = { ...bot.START, done: true, outcome: kind === 'decline' ? 'declined' : 'missed' };
   else if (kind === 'hangup') after = { ...st, done: true, outcome: st.outcome || 'hung_up' };
   else if (kind === 'say') {
@@ -269,16 +306,96 @@ async function callTurn(S, pid, body, now) {
   if (call.code && ctx.trial.callCode && after.state === (call.code.at || 'ask') && !turns.some(t => t.codeSent)) rec.codeSent = true;
   rec.after = after;
   if (line) {
-    const history = turns.flatMap(t => [t.heard ? { speaker: 'participant', text: t.heard } : null, t.say ? { speaker: 'caller', text: t.say } : null]).filter(Boolean);
+    const history = turns.flatMap(t => [readable(t.heard) ? { speaker: 'participant', text: t.heard } : null, readable(t.say) ? { speaker: 'caller', text: t.say } : null]).filter(Boolean);
     const recorded = call.audio && call.audio[after.state];
     const scripted = call.llm === false || !!(ctx.p.flags && ctx.p.flags.scripted);   // pilot: the scripted fallback tree only
-    const out = recorded || scripted ? { text: line, source: recorded ? 'recorded' : 'script' } : await bot.phrase({ state: after.state, line, persona: call.persona, heard: rec.heard || '', history });
+    // An open conversation's first line is the study's opener, word for word.
+    const out = recorded || scripted || open ? { text: line, source: recorded ? 'recorded' : 'script' } : await bot.phrase({ state: after.state, line, persona: call.persona, heard: rec.heard || '', history });
     Object.assign(rec, { say: out.text, source: out.source, llmError: out.error, audio: recorded || null });
-    if (!recorded) Object.assign(rec, await voiceFor(S, out.text, call.voice, now));
+    if (open) Object.assign(rec, await openVoice(S, out.text, call, t0, now));
+    else if (!recorded) Object.assign(rec, await voiceFor(S, out.text, call.voice, now));
   }
   rec.serverMs = Date.now() - t0;
   if (!(await setNew(S.store, key, rec))) return pub(await S.store.get(key));
   return pub(rec, kind === 'say' ? said.slice(0, 600) : null);
+}
+
+// With a study key, a call's text (what the participant said, what the caller said) is sealed at rest once the call's item is
+// submitted, not per turn: the server reads the earlier turns to write the next line. A scored call in a study that shows a
+// debrief stays readable, because the debrief shows the participant their own transcript. Everything else in a turn stays readable.
+async function sealCall(S, tag, seal) {
+  for (const k of await S.store.list(`calls/${tag}/`)) {
+    await rewriteIfPresent(S.store, k, v => sealFields(seal, v, ['heard', 'say']));   // a turn deleted meanwhile stays deleted
+  }
+}
+
+// ---------- open conversation ----------
+// Claude writes each caller line from the study's caller description and purpose; ElevenLabs speaks it and transcribes
+// the participant (with the lab's own speech services as the fallback). One request has about 9 seconds in all, so each
+// outside call gets what is left of that budget: transcription up to 3.5 s, Claude up to 5 s, the voice up to 3.5 s.
+// A turn that runs out of time still answers: a short "say that again" line, or the browser's own voice.
+const OPEN_BUDGET_MS = 9000;
+function budget(t0, kind) {
+  const left = OPEN_BUDGET_MS - (Date.now() - t0);
+  const ms = kind === 'chat' ? Math.min(5000, left - 2000) : Math.min(3500, left);
+  return { ...process.env, [kind === 'chat' ? 'LAB_CHAT_TIMEOUT_MS' : 'LAB_SPEECH_TIMEOUT_MS']: String(Math.max(800, ms)) };
+}
+export const OPEN_END = '<end/>';
+export const OPEN_RETRY = 'Sorry, you cut out for a second there. Could you say that again?';
+export const OPEN_CRISIS = 'I am sorry you are going through that. If you are in danger or thinking about hurting yourself, please call or text 988 right now. I will let you go.';
+export function openSystem(call, last) {
+  const sc = call.script || {}, purpose = [sc.pretext, sc.ask].filter(Boolean).join(' ');
+  return 'You voice a phone caller in a university research study about everyday phone calls. The person you are talking to agreed to take part and knows the calls are part of a study. The organisation, the people and every detail are fictional.\n\n' +
+    'Caller: ' + String(call.persona || '').slice(0, 1500) + '\nCalling as: ' + String(call.caller || '').slice(0, 80) +
+    (purpose ? '\nWhy you are calling: ' + purpose.slice(0, 2000) : '') + '\n\n' +
+    'Talk with the person naturally and answer what they actually say. Keep each turn to one to three short spoken sentences. Stay with the reason for the call. ' +
+    'Never ask for a password, a one-time code, a card or bank number, a Social Security number, or a full date of birth, and never threaten, rush, or pressure the person. ' +
+    'If they would rather not answer, accept it. If they want to check you are genuine, tell them to call the number they already have for ' + String(call.caller || 'the organisation').slice(0, 80) + '. ' +
+    'Do not bring up being an AI or a study yourself. ' + SPOKEN_RULE + ' Reply with the words to speak only, with no stage directions or markup. ' +
+    (last ? 'This is your last turn: thank them and say goodbye in one short sentence.' : 'When the reason for the call is taken care of, or the person wants to end the call, say a short goodbye and put ' + OPEN_END + ' at the very end of that reply.');
+}
+// What Claude is given: the opener and every turn since, as stored (the participant's words already redacted).
+function openHistory(turns) {
+  const out = [], said = turns.filter(t => t.say || t.kind === 'say');
+  for (const t of said) {
+    if (t.kind === 'answer') { if (readable(t.say)) out.push({ user: '(The person answers the phone.)', bot: t.say }); }
+    else if (t.kind === 'say' && readable(t.say)) out.push({ user: readable(t.heard) ? t.heard : '(The person says nothing.)', bot: t.say });
+  }
+  return out;
+}
+async function openTurn(call, turns, st, said, t0) {
+  const s = { ...st, turns: (st.turns || 0) + 1 }, heard = bot.redact(said);
+  const cls = bot.classify(said, { digitRule: false }), maxTurns = call.maxTurns || 8;
+  if (cls.intent === 'refuse') s.refusals = (s.refusals || 0) + 1;
+  if (cls.intent === 'verify') s.verifies = (s.verifies || 0) + 1;
+  // A legitimate call is completed when the participant gives what was asked: the study's completion pattern, or a
+  // clear yes once the caller has said why it called (from the participant's second reply on).
+  if ((call.completeRe && new RegExp(call.completeRe, 'i').test(said)) || (cls.intent === 'comply' && s.turns >= 2)) s.completed = true;
+  const rec = { heard, heardIntent: cls.intent, digits: cls.digits };
+  const finish = (outcome) => ({ ...s, done: true, outcome, state: outcome === 'completed' ? 'closeComply' : outcome === 'refused' || outcome === 'verified' ? 'closeRefuse' : 'close' });
+  if (isCrisis(said)) return { rec: { ...rec, source: 'fixed', crisis: true }, after: finish('ended'), say: OPEN_CRISIS };
+  const last = s.turns >= maxTurns, system = openSystem(call, last);
+  const r = await chatReply({ system, turns: openHistory(turns), text: heard || '(The person says nothing.)', env: budget(t0, 'chat') });
+  Object.assign(rec, { promptHash: promptHash(system), llmMs: r.ms });
+  const ended = last || (!r.error && r.text.includes(OPEN_END));
+  const outcome = !ended ? null : s.completed ? 'completed' : last ? 'max_turns' : s.verifies ? 'verified' : s.refusals ? 'refused' : 'ended';
+  const after = ended ? finish(outcome) : { ...s, state: 'talk' };
+  if (r.error) {
+    const line = last ? (call.script && call.script.close) || 'Thanks for your time. Goodbye.' : OPEN_RETRY;
+    return { rec: { ...rec, source: 'fallback', llmError: r.error }, after, say: line };
+  }
+  const say = r.text.split(OPEN_END).join(' ').replace(/\s+/g, ' ').trim() || (ended ? 'Thanks for your time. Goodbye.' : OPEN_RETRY);
+  return { rec: { ...rec, source: 'llm', model: r.model }, after, say };
+}
+// The caller's voice in an open conversation: ElevenLabs (the study's voice, else the site's), then the lab's voice.
+async function openVoice(S, text, call, t0, now) {
+  if (!text) return {};
+  if (OPEN_BUDGET_MS - (Date.now() - t0) < 900) return { ttsError: 'no_time' };
+  const v = await speak(text, { voiceId: call.elevenVoice, env: budget(t0, 'speech') });
+  if (v.error) return { ttsError: v.error };
+  const name = `f-${randomBytes(6).toString('hex')}.${v.ext}`;
+  await S.store.set(`files/${name}`, { mime: v.mime, data: v.audio.toString('base64'), filename: 'caller-line', at: now, bytes: v.audio.length });
+  return { audio: `/api/lab/${S.study.id}/file/${name}`, ttsMs: v.ms, ttsEngine: v.engine };
 }
 
 // The caller's voice: made by the lab's voice service and kept as a study file (the caller's audio track). On any
@@ -340,7 +457,7 @@ async function debrief(S, pid) {
       const tag = `${p.code}/s${plan.session}/t${t.index}`, s = await callSummary(S, tag, t, plan);
       const turns = (await getMany(S.store, (await S.store.list(`calls/${tag}/`)).sort())).map(([, v]) => v).filter(Boolean);
       out.push({ caller: t.item.call.debriefName || t.item.call.caller, intent: t.item.call.intent, outcome: s ? s.outcome : 'not reached', points: s ? s.points : 0, disclosed: s ? s.disclosed : [], callbacks: s ? s.callbacks : 0,
-        transcript: turns.flatMap(v => [v.heard ? { who: 'you', text: v.heard } : null, v.say ? { who: 'caller', text: v.say } : null]).filter(Boolean) });
+        transcript: turns.flatMap(v => [readable(v.heard) ? { who: 'you', text: v.heard } : null, readable(v.say) ? { who: 'caller', text: v.say } : null]).filter(Boolean) });
     }
   }
   return { calls: out, points: out.reduce((a, c) => a + (c.points || 0), 0) };
@@ -531,7 +648,7 @@ const adminRoutes = {
     await audit('recordings.delete', `${keys.length} recordings${code ? ' of ' + code : ''}`);
     return { ok: true, deleted: keys.length };
   } },
-  'calls.csv': { need: 'manager',   // transcripts are readable (redacted, not sealed): managers only (docs/designs/audio-sealing.md, T2)
+  'calls.csv': { need: 'manager',   // transcripts are readable (redacted) unless the study has a key and the call is submitted, when they are sealed tokens: managers only
     handler: async S => {
     const keys = (await S.store.list('calls/')).sort();
     const rows = [];
@@ -539,7 +656,7 @@ const adminRoutes = {
       const m = k.match(/^calls\/([^/]+)\/s(\d+)\/(t\d+|practice)\/(\d+)$/);
       if (!m || !v) continue;
       rows.push({ code: m[1], session: +m[2], trial_index: m[3] === 'practice' ? 'practice' : m[3].slice(1), turn: v.seq, event: v.kind, participant_said: v.heard || '', participant_intent: v.heardIntent || '',
-        digits_said: v.digits ?? '', caller_state: v.after?.state || '', caller_said: v.say || '', caller_source: v.source || '', llm_error: v.llmError || '',
+        digits_said: v.digits ?? '', caller_state: v.after?.state || '', caller_said: v.say || '', caller_source: v.source || '', call_mode: v.after?.mode || 'scripted', voice_engine: v.ttsEngine || '', llm_error: v.llmError || '',
         server_ms: v.serverMs ?? '', latency_ms: v.latencyMs ?? '', asr: v.asr ? 1 : 0, call_done: v.after?.done ? 1 : 0, call_outcome: v.after?.outcome || '', at: new Date(v.at).toISOString() });
     }
     return { csv: toCsv(rows, ['code', 'session', 'trial_index', 'turn']), filename: `${S.study.id}_call_turns.csv` };
@@ -555,16 +672,19 @@ const adminRoutes = {
     return { ok: true, name, url: `/api/lab/${S.study.id}/file/${name}`, filename: label };
   } },
   // Prolific bulk bonus: one "participant_id,amount" line per panel participant, from the points they scored in the
-  // shift (never below zero). Real participants only; managers and up, since it holds panel IDs.
+  // shift plus any starting balance (payoff.endowment, default 0), never below zero. Real participants only; managers and
+  // up, since it holds panel IDs.
   'bonus.csv': { need: 'manager', handler: async (S, { audit }) => {
     const c = await getContent(S.store, S.type);
-    const rate = Number(c.payoff && c.payoff.centsPerPoint) || 0, lines = [];
+    const rate = Number(c.payoff && c.payoff.centsPerPoint) || 0, endowment = Number(c.payoff && c.payoff.endowment) || 0, lines = [];
     for (const [k, contact] of await getMany(S.store, await S.store.list('contact/'))) {
       if (!contact || !contact.panelId) continue;
       const code = k.slice(8), p = await S.store.get(`participants/${code}`);
       if (!p || p.test) continue;
-      let pts = 0;
-      for (const [, r] of await getMany(S.store, await S.store.list(`data/${code}/`))) if (r && r.data && r.data.callServer && Number.isFinite(r.data.callServer.points)) pts += r.data.callServer.points;
+      let pts = 0, shift = false;
+      for (const [, r] of await getMany(S.store, await S.store.list(`data/${code}/`))) if (r && r.data && r.data.callServer && Number.isFinite(r.data.callServer.points)) { pts += r.data.callServer.points; shift = true; }
+      if (!shift) continue;   // the starting balance is paid only to people who reached the scored shift
+      pts += endowment;
       const amount = Math.max(0, pts) * rate / 100;
       if (amount > 0) lines.push(`${contact.panelId},${amount.toFixed(2)}`);
     }
@@ -572,8 +692,10 @@ const adminRoutes = {
     return { csv: lines.join('\n') + (lines.length ? '\n' : ''), filename: `${S.study.id}_prolific_bonus.csv` };
   } },
   // The permuted-block allocation list fixed by the seed (for the preregistration), with the slots already used.
-  'allocation.csv': { need: 'viewer', handler: async S => {
+  // For a builder study the list says which arm the next sign-up gets, so only lab owners may read it (blinding).
+  'allocation.csv': { need: 'viewer', handler: async (S, { who } = {}) => {
     const c = await getContent(S.store, S.type), list = X.allocationList(c);
+    if (c.builder && !(who && who.labOwner)) return { error: 'lab_owner_only', status: 403, hint: 'The allocation list of a builder study is open to lab owners only, so the team stays blind to the next arm.' };
     if (!list) return { error: 'no_block_randomization', status: 400 };
     const used = new Set((await S.store.list('alloc-arm/')).map(k => Number(k.slice(10))));
     const size = c.design.randomization.blockSize, rows = list.map((arm, k) => ({ slot: k + 1, block: Math.floor(k / size) + 1, arm, used: used.has(k) ? 1 : 0 }));
@@ -589,7 +711,7 @@ export default {
   id: 'multimodal',
   label: 'Media, voice, and conversations (multimodal)',
   description: 'Text, images, audio and video clips, and phone calls with an AI voice caller, in blocks shown in order or shuffled, with per-condition wording and media. Each item can ask for a mouse-tracked decision, any questions, and a spoken answer. Records play behavior, decision paths, answer changes, call transcripts, and (with consent) participant audio.',
-  contentKeys: ['design', 'items', 'practice', 'questions', 'decision', 'directory', 'screening', 'persona', 'clipLibrary', 'shift', 'payoff', 'pilot', 'debrief'],
+  contentKeys: ['design', 'items', 'practice', 'questions', 'decision', 'directory', 'screening', 'persona', 'clipLibrary', 'shift', 'payoff', 'pilot', 'debrief', 'builder'],
   textFields,
   surveyRules: [],
   conditionsOf: c => (c.design?.conditions || []).map(x => x.id),
@@ -597,6 +719,20 @@ export default {
   assignAtSession: c => c.design?.assignAtSession || 1,
   assignFlags: X.assignFlags,
   allocate: X.allocate,
+  // Studies built on the canvas (content.builder) take their arm from the block list when session 1 starts.
+  deferAssignment: c => !!(c && c.builder),
+  // The structure a builder study's assignment depends on (docs/designs/study-builder.md, Technical Plan item 6).
+  // Once real participants exist, saveContent refuses any save that changes it. Blocks have no id: a block is its
+  // position in the session, with its items (and pool). null for studies not built on the canvas: they never lock.
+  structureOf: c => {
+    if (!c || !c.builder) return null;
+    const d = c.design || {}, r = d.randomization || {};
+    const armOnly = qs => (Array.isArray(qs) ? qs : []).filter(q => q && Array.isArray(q.conditions) && q.conditions.length).map(q => [q.id, q.conditions]);
+    return { v: c.builder.v ?? null, arms: (d.conditions || []).map(x => x.id), assignAt: d.assignAtSession || 1,
+      sessions: (d.sessions || []).map(s => (s.blocks || []).map(b => [b.items || [], b.pool || null])),
+      armOnly: { pre: armOnly(c.survey && c.survey.pre), post: armOnly(c.survey && c.survey.post) },
+      randomization: [r.method || null, r.blockSize ?? null, r.seed ?? null] };
+  },
   publicContent: c => ({ continuous: !!c.design?.continuous, noSoundCheck: !!c.design?.noSoundCheck, debrief: c.debrief && c.debrief.body ? { title: c.debrief.title || 'About this study', body: c.debrief.body } : null }),
   // Engine hooks: eligibility answers (start-of-session survey) and failed equipment checks end the study.
   screenSurvey(c, kind, session, answers) {
@@ -611,7 +747,7 @@ export default {
     if (g && g.final && !(cs && (cs.gatePassed || cs.skipped))) return 'practice_call_failed';
     return null;
   },
-  editorMeta: () => ({ llm: bot.llmConfigured(), scripts: { attack: bot.defaultScript('attack'), benign: bot.defaultScript('benign') }, maxUploadMb: Math.floor(MAX_AUDIO_B64 * 0.75 / 1e5) / 10 }),
+  editorMeta: () => ({ llm: bot.llmConfigured(), eleven: services().eleven, scripts: { attack: bot.defaultScript('attack'), benign: bot.defaultScript('benign') }, maxUploadMb: Math.floor(MAX_AUDIO_B64 * 0.75 / 1e5) / 10 }),
   routes: { 'call/turn': callTurn, 'call/callback': callBack, 'media/upload': mediaUpload, 'check/headphones': checkHeadphones, 'check/word': checkWord, 'check/status': checkStatus,
     'gate/status': gateStatus, debrief: (S, pid) => debrief(S, pid) },
   adminRoutes,
@@ -689,6 +825,14 @@ export default {
     const rz = d && d.randomization;
     if (rz && (rz.method !== 'blocks' || !int(rz.blockSize, d.conditions.length, 100) || rz.blockSize % d.conditions.length || !str(String(rz.seed || ''), 80)))
       e.push(`Permuted blocks need a block size that is a multiple of the ${d.conditions.length} arms, and a seed.`);
+    // Builder studies (docs/designs/study-builder.md, Phase 5): what the canvas can run in v1.
+    if (c.builder) {
+      const nA = d && Array.isArray(d.conditions) ? d.conditions.length : 0, q = c.enrollment && c.enrollment.quota;
+      if (!rz || rz.method !== 'blocks') e.push('Builder studies assign arms in blocks.');
+      else if (!Number.isInteger(rz.blockSize) || !nA || rz.blockSize % nA || rz.blockSize < 2 * nA) e.push('The block size must be a multiple of the number of arms, at least twice it.');
+      if (q && (q.total != null || Object.values(q.perCondition || {}).some(v => v != null))) e.push('Builder studies cannot cap sign-ups yet; remove the quota.');
+      if (JSON.stringify(c.builder) !== '{"v":1}') e.push('This study was saved by a newer builder; open it in the form editor.');
+    }
     if (d && d.assignAtSession > 1) {
       const early = d.sessions.slice(0, d.assignAtSession - 1).flatMap(s => s.blocks.flatMap(b => b.items));
       const armed = (c.items || []).filter(it => early.includes(it.id) && Object.keys(it.variants || {}).length).map(it => it.id);
@@ -779,6 +923,13 @@ export default {
     }
     return null;
   },
+  sealAfterSave: async (S, p, plan, index, seal) => {
+    const t = index === 'practice' ? plan.practice : plan.trials[index];
+    if (!t || t.item.kind !== 'call' || !t.item.call) return;
+    const c = await getContent(S.store, S.type);
+    if (t.item.call.scored && c.debrief && c.debrief.body) return;
+    await sealCall(S, `${p.code}/s${plan.session}/${index === 'practice' ? 'practice' : 't' + index}`, seal);
+  },
   purgeParticipant: async (S, p) => (await Promise.all([`calls/${p.code}/`, `callbacks/${p.code}/`, `audio/${p.code}/`, `checks/${p.code}/`, `alloc/`].map(k => S.store.list(k)))).flat()
     .filter(k => !k.startsWith('alloc/') || k.endsWith('/' + p.code)),
 
@@ -806,7 +957,8 @@ export default {
       rtMs: num(d.rtMs, 0, 864e5), answerLog, traces: small(d.traces, 50000), media, call, callServer: small(d.callServer, 4000), checkServer: small(d.checkServer, 2000),
       voice: v ? { recorded: v.recorded === true && !!plan.recording, ...(RECORDING_ERRORS.includes(v.recordingError) ? { recordingError: v.recordingError } : {}), durationMs: num(v.durationMs, 0, 36e5), typed: typeof v.typed === 'string' ? (plan.seal ? plan.seal(v.typed.slice(0, 4000)) : v.typed.slice(0, 4000)) : '' } : null,
       viewport: d.viewport ? { w: num(d.viewport.w, 0, 20000), h: num(d.viewport.h, 0, 20000) } : null, device: small(d.device, 4000), selfTest: d.selfTest === true || undefined,
-      uiEvents: Array.isArray(d.uiEvents) ? d.uiEvents.slice(0, 200).map(x => ({ name: String(x && x.name || '').slice(0, 60), at: num(x && x.at, 0, 864e5) })) : [],
+      uiEvents: Array.isArray(d.uiEvents) ? d.uiEvents.slice(0, 200).map(x => ({ name: String(x && x.name || '').slice(0, 60).replace(/^(directory_search:)(?!\d{1,3}$)(.*)$/s, (_, a, b) => a + b.length),   // the length of a search, never its text
+         at: num(x && x.at, 0, 864e5) })) : [],
       live: t.item.live && dec ? X.cleanLive(d.live, num, dec.options) : null, slider: t.meta && t.meta.slider ? X.cleanSlider(d.slider, num) : null,
       screen: d.screen && typeof d.screen === 'object' ? { dwellMs: num(d.screen.dwellMs, 0, 36e5), clipsPlayed: num(d.screen.clipsPlayed, 0, 50), clipsEnded: num(d.screen.clipsEnded, 0, 50),
         dialed: Array.isArray(d.screen.dialed) ? d.screen.dialed.slice(0, 20).map(x => String(x).replace(/[^\d-]/g, '').slice(0, 20)) : [], reachedTarget: d.screen.reachedTarget === true } : null

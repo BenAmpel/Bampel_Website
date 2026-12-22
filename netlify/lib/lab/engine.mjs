@@ -16,8 +16,11 @@
 //   cond/{condition}/{id}, cond-test/{condition}/{id}   assignment counts (minimization)
 //   screenout/{id}               write-once: the participant was screened out (reason, time)
 //   meta/pepper, content/*, admins/*, audit/*, selftest/*
-import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { setNew, update, getMany, inBatches, deleteKeys } from './store.mjs';
+import { prepareRaw, redactEvents, fieldRules, checkRaw, rawStatus } from './rawlog.mjs';
+export { keepRaw } from './rawlog.mjs';
+import { getPepper } from './atrest.mjs';
 import { getContent, itemsFor, domainAllowed } from './content.mjs';
 import { resolve as resolveLogic, publicQuestions } from './logic.mjs';
 import { asrHealthy } from './asr.mjs';
@@ -28,15 +31,17 @@ import { quotaState } from './quota.mjs';
 import { cleanFullscreen } from './envcheck.mjs';
 import { chooseRow, applyRow, markerKey, latinColumns } from './latin.mjs';
 import { EXTRA_TYPES, cleanExtra } from './questiontypes.mjs';
-import { sealerFor, sensitiveEmbedded, isSealed } from './seal.mjs';
+import { failureCount, recordFailure } from './limits.mjs';
+import { sealerFor, sensitiveEmbedded, isSealed, sealInfo } from './seal.mjs';
 
 export const TOKEN_HOURS = 12;
 const DEFAULT_GAP = 6;
 const CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTVWXYZ';
 
+// Codes come from the system's secure random source; a test that injects its own rand gets that instead (same draws).
 export function newCode(prefix = 'VC', rand = Math.random) {
   let s = '';
-  for (let i = 0; i < 8; i++) s += CODE_ALPHABET[Math.floor(rand() * CODE_ALPHABET.length)];
+  for (let i = 0; i < 8; i++) s += CODE_ALPHABET[rand === Math.random ? randomInt(CODE_ALPHABET.length) : Math.floor(rand() * CODE_ALPHABET.length)];
   return `${prefix}-${s.slice(0, 4)}-${s.slice(4)}`;
 }
 export function normalizeCode(c) {
@@ -47,8 +52,10 @@ const CODE_RE = /^[A-Z]{2}-[A-Z0-9]{4}-[A-Z0-9]{4}$/;
 
 // ---------- identity ----------
 // Students sign in with their email (no password; the first sign-in asks them to confirm it). The study
-// ID is a keyed hash of the email; the key ("pepper") lives in the study's store, so anyone with access
-// to the Netlify site can re-identify participants. The email is stored only under contact/{id}.
+// ID is a keyed hash of the email; the key ("pepper") lives in the study's store. Without LAB_DATA_KEY it is stored
+// readable, so anyone who can read the store (or a backup) can re-identify participants. With LAB_DATA_KEY set (atrest.mjs)
+// it is stored encrypted, so a copy of the store or a backup does not reveal it; whoever holds both the store and that key
+// still can. The email is stored only under contact/{id}.
 
 const EMAIL_RE = /^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/;
 export const PID_RE = /^P-[0-9a-f]{16}$/;
@@ -56,11 +63,6 @@ export function normalizeEmail(e) { return String(e || '').trim().toLowerCase();
 const hmac = (key, s) => createHmac('sha256', key).update(s).digest();
 export function pidFor(pepper, email) { return 'P-' + hmac(pepper, 'email|' + normalizeEmail(email)).toString('hex').slice(0, 16); }
 
-async function getPepper(store, create = false) {
-  let m = await store.get('meta/pepper');
-  if (!m && create) { await setNew(store, 'meta/pepper', { value: randomBytes(32).toString('hex'), createdAt: Date.now() }); m = await store.get('meta/pepper'); }
-  return m ? m.value : null;
-}
 async function issueToken(store, pid, now) {
   const pepper = await getPepper(store, true), exp = now + TOKEN_HOURS * 3600000;
   return `${pid}.${exp}.${hmac(pepper, `tok|${pid}|${exp}`).toString('base64url')}`;
@@ -100,6 +102,23 @@ export async function loadParticipant(S, raw) {
   if (PID_RE.test(String(raw || ''))) return await S.store.get(pKey(raw));
   const code = normalizeCode(raw);
   return CODE_RE.test(code) ? await S.store.get(pKey(code)) : null;
+}
+
+// ---------- real sign-ups (the admin page's Draft / Live line) ----------
+// A real sign-up: not a test participant, and has consented or finished a session (a done/<code>/ key, or the older
+// single-record format's completed array, read the same way as progressOf). The Edit study page's started count
+// (admin.js A.started) applies this rule to the Participants list. Not the structure lock (any non-test record,
+// content.hasRealParticipant) and not the Participants "Real" filter (not a test).
+export const isRealSignup = (p, doneCodes) => !!p && !p.test &&
+  (!!p.consentedAt || doneCodes.has(p.code) || (Array.isArray(p.completed) && p.completed.length > 0));
+
+// Whether the study has at least one real sign-up. Stops at the first one; no progress is computed.
+export async function hasRealSignup(S) {
+  const doneCodes = new Set();
+  for (const k of await S.store.list('done/')) { const m = k.match(/^done\/([^/]+)\/s\d+-\d+$/); if (m) doneCodes.add(m[1]); }
+  const keys = await S.store.list('participants/');
+  for (let i = 0; i < keys.length; i += 40) if ((await getMany(S.store, keys.slice(i, i + 40))).some(([, p]) => isRealSignup(p, doneCodes))) return true;
+  return false;
 }
 
 // ---------- progress (read back from write-once keys) ----------
@@ -208,41 +227,129 @@ export async function panelIdFor(S, code, sent) {
 
 // ---------- participant routes ----------
 
-export async function login(S, creds = {}, now = Date.now()) {
+// Study access code (enrollment.passcode): a short shared word that every new sign-in must give, for a demo or pilot
+// shared by link. It is a light gate, not an account password: compared without case or outer spaces, never sent to
+// browsers (publicContent sends only that one is set), and wrong guesses for the whole study are capped per window.
+export const PASSCODE_WINDOW_MS = 15 * 60000;
+export const PASSCODE_FAIL_LIMIT = 30;
+const codeNorm = v => String(v == null ? '' : v).trim().toLowerCase().slice(0, 64);
+export function accessCodeMatches(sent, want) {
+  // Fixed-length buffers (normalized values are at most 64 chars, so 256 bytes fits any UTF-8) for a constant-time compare.
+  const pad = v => { const b = Buffer.alloc(256); b.write(codeNorm(v), 'utf8'); return b; };
+  const x = codeNorm(sent), y = codeNorm(want);
+  return timingSafeEqual(pad(x), pad(y)) && x.length === y.length && y.length > 0;
+}
+async function accessGateCheck(store, sent, want, now, ip) {
+  if ((await failureCount(store, 'passcode-try/', ip, now, PASSCODE_WINDOW_MS)) >= PASSCODE_FAIL_LIMIT) return { error: 'too_many_tries', status: 429 };
+  if (accessCodeMatches(sent, want)) return null;
+  // Only a real guess counts toward the cap: a link that signs in on its own without the password (a code in the
+  // URL) is refused but must not count against the address.
+  if (!codeNorm(sent)) return { error: 'passcode', status: 401 };
+  await recordFailure(store, 'passcode-try/', ip, now, PASSCODE_WINDOW_MS);
+  return { error: 'passcode', status: 401 };
+}
+
+// Participant codes: wrong codes are counted per address (failures only), generously, because a classroom shares one address.
+export const CODE_WINDOW_MS = 15 * 60000;
+export const CODE_FAIL_LIMIT = 30;
+
+// Emailed sign-in codes (enrollment.verifyEmail; needs the lab's email, mail.mjs). Email sign-in on its own proves nothing:
+// anyone who knows a classmate's address could sign in as them. With verifyEmail, the first request sends a 6-digit code
+// to the address and answers code_sent, the same answer whether or not the address may take part, so the answer never
+// says who is enrolled. The participant then sends the email again with the code. Only a hash of the code is stored
+// (email-code/{id}), it lasts EMAIL_CODE_MS, allows EMAIL_CODE_TRIES wrong tries, and is removed once used. A new code is
+// sent at most once a minute and EMAIL_CODE_SENDS times an hour per address. Wrong codes also count toward the
+// per-address limit on wrong participant codes (code-try/).
+export const EMAIL_CODE_MS = 15 * 60000, EMAIL_CODE_TRIES = 5, EMAIL_CODE_SENDS = 5, EMAIL_CODE_GAP_MS = 60000;
+const emailCodeKey = pid => `email-code/${pid}`;
+const codeHash = (pepper, pid, code) => hmac(pepper, `email-code|${pid}|${code}`).toString('hex');
+async function sendEmailCode(S, pid, email, pepper, now, mail) {
+  const cur = await S.store.get(emailCodeKey(pid));
+  const sends = ((cur && cur.sends) || []).filter(t => t > now - 3600000);
+  if (cur && cur.createdAt > now - EMAIL_CODE_GAP_MS && cur.expiresAt > now) return;   // one was just sent: use that one
+  if (sends.length >= EMAIL_CODE_SENDS) return;
+  const code = String(randomInt(0, 1000000)).padStart(6, '0');
+  await S.store.set(emailCodeKey(pid), { hash: codeHash(pepper, pid, code), createdAt: now, expiresAt: now + EMAIL_CODE_MS, tries: 0, sends: [...sends, now] });
+  await mail.send({ to: email, subject: 'Your sign-in code for a CCAIR Behavioral Lab study',
+    text: `Your sign-in code is ${code}\n\nType it on the study page to continue. It works once and expires in ${EMAIL_CODE_MS / 60000} minutes.\n\nIf you did not try to sign in to a study, ignore this message.\n` });
+}
+async function checkEmailCode(S, pid, sent, pepper, now, ip) {
+  if ((await failureCount(S.store, 'code-try/', ip, now, CODE_WINDOW_MS)) >= CODE_FAIL_LIMIT) return { error: 'too_many_tries', status: 429 };
+  const code = String(sent == null ? '' : sent).replace(/\s+/g, '');
+  const cur = await S.store.get(emailCodeKey(pid));
+  const bad = async error => { await recordFailure(S.store, 'code-try/', ip, now, CODE_WINDOW_MS); return { error, status: 401 }; };
+  if (!cur || !cur.hash) return bad('bad_email_code');
+  if (cur.expiresAt <= now || cur.tries >= EMAIL_CODE_TRIES) return bad('email_code_expired');
+  const want = Buffer.from(cur.hash, 'hex'), got = Buffer.from(codeHash(pepper, pid, code), 'hex');
+  if (/^\d{6}$/.test(code) && timingSafeEqual(want, got)) return null;
+  await update(S.store, emailCodeKey(pid), d => { d.tries = (d.tries || 0) + 1; });
+  return bad('bad_email_code');
+}
+
+export async function login(S, creds = {}, now = Date.now(), opts = {}) {
+  const ip = opts.ip || '';
   const store = S.store;
+  const gate = (await getContent(store, S.type)).enrollment.passcode;
+  // Preview and self-test links (test participants made by the research team) skip the access code.
+  if (gate && creds.code != null) { const t = await loadParticipant(S, creds.code); if (!(t && t.test)) { const bad = await accessGateCheck(store, creds.passcode, gate, now, ip); if (bad) return bad; } }
+  else if (gate) { const bad = await accessGateCheck(store, creds.passcode, gate, now, ip); if (bad) return bad; }
   let p;
-  if (creds.email != null) {
-    const email = normalizeEmail(creds.email), en = (await getContent(store, S.type)).enrollment;
+  if (gate && creds.email == null && creds.panelId == null && creds.code == null) {
+    // The access code alone: a new anonymous participant (the browser keeps the sign-in, so a reload goes on).
+    const c0 = await getContent(store, S.type), en = c0.enrollment;
+    if (notOpen(S, c0)) return NOT_OPEN;
+    { const g = await sealGate(S, now); if (g) return g; }
+    [p] = (await createParticipants(S, 1, { gapDays: en.gapDays, label: 'access-code', selfSignup: true }, now)).created;
+    p = await loadParticipant(S, p.code);
+  } else if (creds.email != null) {
+    const email = normalizeEmail(creds.email), c0 = await getContent(store, S.type), en = c0.enrollment;
     const canSignUp = en.open && EMAIL_RE.test(email) && domainAllowed(email, en.domains);
     const pepper = await getPepper(store, canSignUp);
     const notEnrolled = { error: 'not_enrolled', status: 401, domains: en.open ? en.domains : [] };
     if (!pepper || !EMAIL_RE.test(email)) return notEnrolled;
     const pid = pidFor(pepper, email);
     p = await store.get(pKey(pid));
+    const verify = en.verifyEmail === true;
+    if (verify) {
+      if (!opts.mail || !opts.mail.configured) return { error: 'mail_off', status: 503 };
+      if (creds.emailCode == null || String(creds.emailCode).trim() === '') {
+        if (p || (canSignUp && !notOpen(S, c0))) await sendEmailCode(S, pid, email, pepper, now, opts.mail);
+        return { error: 'code_sent', status: 401, email };
+      }
+      const bad = await checkEmailCode(S, pid, creds.emailCode, pepper, now, opts.ip || '');
+      if (bad) return bad;
+    }
     if (!p) {
       if (!canSignUp) return notEnrolled;
-      if (!creds.confirm) return { error: 'confirm_new', status: 401, email };
+      if (notOpen(S, c0)) return NOT_OPEN;
+      { const g = await sealGate(S, now); if (g) return g; }
+      // A code from the inbox already shows the address is right, so the "is this your email?" step is skipped.
+      if (!creds.confirm && !verify) return { error: 'confirm_new', status: 401, email };
       [p] = await enroll(S, [pid], { gapDays: en.gapDays, label: en.label || null, selfSignup: true }, now, Math.random);
     }
     const seal = await sealerFor(S);
     await setNew(store, contactKey(p.code), { email: seal ? seal(email) : email, firstSeenAt: now });
+    if (verify) await store.delete(emailCodeKey(pid));   // used: it cannot sign in again
   } else if (creds.panelId != null) {
     // Online panels (Prolific, MTurk, CloudResearch): the panel's participant ID arrives in the study link
     // (?PROLIFIC_PID=...). The study ID is a keyed hash of it, like an email, so the same person always gets the
     // same record and the panel ID itself is kept only under contact/{id} (for paying bonuses).
-    const en = (await getContent(store, S.type)).enrollment, panel = en.panel || {};
+    const c0 = await getContent(store, S.type), en = c0.enrollment, panel = en.panel || {};
     const id = String(creds.panelId || '').trim();
     if (!panel.enabled || !/^[A-Za-z0-9_-]{4,64}$/.test(id)) return { error: 'not_enrolled', status: 401, domains: [] };
     const pepper = await getPepper(store, true), pid = 'P-' + hmac(pepper, 'panel|' + id).toString('hex').slice(0, 16);
     p = await store.get(pKey(pid));
+    if (!p && notOpen(S, c0)) return NOT_OPEN;
+    if (!p) { const g = await sealGate(S, now); if (g) return g; }
     if (!p) [p] = await enroll(S, [pid], { gapDays: en.gapDays, label: panel.label || 'panel', selfSignup: true }, now, Math.random);
     // keepId: false (a study whose consent promises the panel ID is stored only hashed) skips the raw copy; the
     // record is still found again from the same ID, but bonus lists and {pid} completion links cannot name it.
     if (panel.keepId !== false) { const seal = await sealerFor(S); await setNew(store, contactKey(p.code), { panelId: seal ? seal(id) : id, firstSeenAt: now }); }
     await recordPanelMeta(S, p.code, creds.panelMeta, now);   // the panel's study and session IDs (not identifying)
   } else {
+    if ((await failureCount(store, 'code-try/', ip, now, CODE_WINDOW_MS)) >= CODE_FAIL_LIMIT) return { error: 'too_many_tries', status: 429 };
     p = await loadParticipant(S, creds.code);
-    if (!p || PID_RE.test(p.code)) return { error: 'invalid_code', status: 401 };
+    if (!p || PID_RE.test(p.code)) { await recordFailure(store, 'code-try/', ip, now, CODE_WINDOW_MS); return { error: 'invalid_code', status: 401 }; }
   }
   const u = await update(store, pKey(p.code), d => { d.lastSeenAt = now; });   // informational
   const rec = u.value || p;
@@ -325,15 +432,22 @@ export async function startSession(S, code, now = Date.now(), extra = {}) {
     const u = await update(S.store, pKey(p.code), d => { if (!d.flags) d.flags = flags; });
     p = u.value || p;
   }
-  let plan = await getPlan(S, p, n);
+  let plan = await getPlan(S, p, n), startedNow = false;
   if (!plan) {   // written once: whoever writes first wins and everyone reads that copy
     const latinRow = await chooseRow(S, p, n, c);
     if (await setNew(S.store, planKey(p.code, n), buildPlan(S, p, n, c, { ...extra, latinRow, seal: await sealerFor(S) }))) {
       await S.store.set(`started/${p.code}/s${n}-${now}`, { at: now });
       if (latinRow != null) await S.store.set(markerKey(p, n, latinRow), { at: now });
+      startedNow = true;
     }
     plan = await S.store.get(planKey(p.code, n));
     if (n === 1 && p.totalSessions == null) await update(S.store, pKey(p.code), d => { if (d.totalSessions == null) d.totalSessions = S.type.sessionCount(c); });
+  }
+  // The plan was stored but the marks that go with it were not (the request failed between the two): put them back, with the
+  // time the plan was made. Safe to run again: the keys are the same each time.
+  if (prog.sessions[n]?.startedAt == null && !startedNow && plan?.createdAt) {
+    await S.store.set(`started/${p.code}/s${n}-${plan.createdAt}`, { at: plan.createdAt, repaired: true });
+    if (plan.latin) await S.store.set(markerKey(p, n, plan.latin.row), { at: plan.createdAt });
   }
   const s = prog.sessions[n] || {};
   const state = { trialsDone: s.trialsDone || [], practiceDone: s.practiceDone || !plan.practice, preSurveyDone: s.preSurveyDone || !(plan.preItems || []).length, code: p.code };   // code: for types that bind data to the participant (multimodal recordingTag)
@@ -351,7 +465,7 @@ export async function viewTrial(S, code, session, index, now = Date.now()) {
 export function cleanTiming(t) {
   if (!t || typeof t !== 'object') return null;
   const n = (v, lo, hi) => (typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi ? Math.round(v * 100) / 100 : null);
-  const out = { onsetMs: n(t.onsetMs, 0, 864e5 * 7), onsetDelayMs: n(t.onsetDelayMs, -1000, 600000), frameMs: n(t.frameMs, 1, 1000), preloaded: typeof t.preloaded === 'boolean' ? t.preloaded : null };
+  const out = { onsetMs: n(t.onsetMs, 0, 864e5 * 7), onsetDelayMs: n(t.onsetDelayMs, -1000, 600000), firstSubmitMs: n(t.firstSubmitMs, 0, 864e5 * 7), frameMs: n(t.frameMs, 1, 1000), preloaded: typeof t.preloaded === 'boolean' ? t.preloaded : null };
   return Object.values(out).some(v => v != null) ? out : null;
 }
 const jsonSize = v => { try { return JSON.stringify(v).length; } catch { return Infinity; } };
@@ -361,7 +475,14 @@ export async function saveTrial(S, code, session, index, data, now = Date.now())
   if (!p) return { error: 'invalid_code', status: 401 };
   const kind = index === 'practice' ? 'practice' : 'trial';
   const key = kind === 'trial' ? `data/${p.code}/s${session}/t${index}` : `data/${p.code}/s${session}/practice`;
-  if (await store.get(key)) return { ok: true, repeat: true };   // re-sends never overwrite the first answer
+  const had = await store.get(key);
+  if (had) {   // re-sends never overwrite the first answer; they finish a step that failed after it was stored
+    let why = null;
+    if (kind === 'trial' && !p.screenedOut && S.type.screenOutReason) { const t = (await getPlan(S, p, session))?.trials[index]; why = t ? S.type.screenOutReason(had, t) : null; }
+    if (why) await screenOut(S, p.code, why, had.receivedAt);
+    await sealAfterSave(S, p, session, index);
+    return { ok: true, repeat: true, ...(why ? { screenedOut: true } : {}) };
+  }
   const c = await getContent(store, S.type), prog = await progressOf(S, p);
   const st = status(p, now, totalFor(S, p, c, prog), prog.completed);
   const plan = await getPlan(S, p, session);
@@ -382,34 +503,42 @@ export async function saveTrial(S, code, session, index, data, now = Date.now())
   // TraceLab's per-item measures, for every type: a type that does not keep them itself (reaction, game) used to
   // drop them, which left trial_ms and the other trace columns empty.
   if (!clean.traces && data?.traces && typeof data.traces === 'object' && jsonSize(data.traces) <= 50000) clean.traces = data.traces;
+  if (!clean.traces && data?.traces && typeof data.traces === 'object') clean.tracesDropped = jsonSize(data.traces);   // too large to keep: say so, since blank measures look like no activity
   if (kind === 'trial') {
-    const sent = Array.isArray(data?.rawEvents) ? data.rawEvents : [], raw = keepRaw(sent);
-    if (sent.length) clean.raw = { sent: sent.length, kept: raw.length };   // how much of the raw event log was stored
+    // The raw event log (rawlog.mjs), without any typed text. It is written before the record that describes it: when the save
+    // fails between the two, the browser sends the item again and both are written, so a record never claims a log that a
+    // failed write lost. If the log alone cannot be stored, the answers are saved and the record says the log is lost.
+    const raw = prepareRaw(data?.rawEvents, plan);
+    if (raw.summary) clean.raw = raw.summary;
     // The type's record fields include a copy of the item and answer key as scored, so later content
     // edits never change this record.
     const rec = { code: p.code, condition: p.condition, session, index, ...S.type.recordFields(t, plan), contentVersion: plan.contentVersion, receivedAt: now, data: clean,
       ...(plan.order?.questions ? { shown: plan.order.questions } : {}), ...(plan.latin ? { latin: plan.latin } : {}) };
-    if (!(await setNew(store, key, rec))) return { ok: true, repeat: true };
-    if (raw.length) await store.set(`raw/${p.code}/s${session}/t${index}`, { code: p.code, session, index, events: raw });
+    if (raw.events.length && !(await saveRaw(store, `raw/${p.code}/s${session}/t${index}`, { code: p.code, session, index, events: raw.events }))) clean.raw.lost = true;
+    if (!(await setNew(store, key, rec))) { await sealAfterSave(S, p, session, index); return { ok: true, repeat: true }; }
     // A gate item (for example an equipment check) can end the study for this participant.
     const why = S.type.screenOutReason ? S.type.screenOutReason(rec, t) : null;
-    if (why) { await screenOut(S, p.code, why, now); return { ok: true, screenedOut: true }; }
-  } else if (!(await setNew(store, key, { code: p.code, session, contentVersion: plan.contentVersion, receivedAt: now, data: clean }))) return { ok: true, repeat: true };
+    // Screen out before sealing: a re-send after a failed seal takes the repeat path, which seals but does not screen out.
+    if (why) { await screenOut(S, p.code, why, now); await sealAfterSave(S, p, session, index); return { ok: true, screenedOut: true }; }
+  } else if (!(await setNew(store, key, { code: p.code, session, contentVersion: plan.contentVersion, receivedAt: now, data: clean }))) { await sealAfterSave(S, p, session, index); return { ok: true, repeat: true }; }
+  await sealAfterSave(S, p, session, index);
   return { ok: true };
 }
 
-// The raw event log is stored when it fits (20,000 events, about 3 MB). A longer log keeps every event except
-// pointer moves, which are thinned to every second, fourth, ... sample until it fits; only if it still does not fit
-// is it left out. Before this, an oversized log was dropped without a trace.
-const RAW_MAX_EVENTS = 20000, RAW_MAX_BYTES = 3e6;
-export function keepRaw(events) {
-  let ev = events.filter(e => e && typeof e === 'object');
-  for (let pass = 0; pass < 6 && (ev.length > RAW_MAX_EVENTS || jsonSize(ev) > RAW_MAX_BYTES); pass++) {
-    let n = 0;
-    ev = ev.filter(e => e.type !== 'move' || n++ % 2 === 0);
-  }
-  if (ev.length > RAW_MAX_EVENTS) ev = ev.slice(0, RAW_MAX_EVENTS);
-  return jsonSize(ev) <= RAW_MAX_BYTES ? ev : [];
+// A type that keeps readable working records while an item runs (a conversation's turns, which the server needs for the next
+// reply) seals them here, once the item's answer is stored. Without a study key nothing changes. Safe to run again: a repeated
+// save runs it too, so a failure part-way is finished by the retry, and values that are already sealed stay as they are.
+async function sealAfterSave(S, p, session, index) {
+  if (!S.type.sealAfterSave) return;
+  const seal = await sealerFor(S);
+  if (!seal) return;
+  const plan = await getPlan(S, p, session);
+  if (plan) await S.type.sealAfterSave(S, p, plan, index, seal);
+}
+
+async function saveRaw(store, key, value) {
+  for (let i = 0; i < 2; i++) { try { await store.set(key, value); return true; } catch { /* once more, then the record says so */ } }
+  return false;
 }
 
 // A study that requires browser sealing (seal.mjs, requireBrowser) refuses free text that arrives readable.
@@ -420,7 +549,14 @@ export async function saveSurvey(S, code, session, kind, data, now = Date.now())
   if (!p) return { error: 'invalid_code', status: 401 };
   if (!['pre', 'post'].includes(kind)) return { error: 'bad_kind', status: 400 };
   const c = await getContent(store, S.type), key = `data/${p.code}/s${session}/survey-${kind}`;
-  if (await store.get(key)) { const prog = await progressOf(S, p); return { ok: true, repeat: true, status: status(p, now, totalFor(S, p, c, prog), prog.completed) }; }
+  const had = await store.get(key);
+  if (had) {   // sent again: the answers stay as first stored, and any step that failed after them is finished
+    let prog = await progressOf(S, p);
+    if (kind === 'post' && prog.sessions[session]?.completedAt == null) { await store.set(`done/${p.code}/s${session}-${had.receivedAt}`, { at: had.receivedAt }); prog = await progressOf(S, p); }
+    const why = !p.screenedOut && had.contentVersion === (c.version || 0) && S.type.screenSurvey ? S.type.screenSurvey(c, kind, session, had.data || {}) : null;
+    const pNow = why ? await screenOut(S, p.code, why, had.receivedAt) : p;
+    return { ok: true, repeat: true, ...(why ? { screenedOut: true } : {}), status: status(pNow || p, now, totalFor(S, p, c, prog), prog.completed) };
+  }
   const prog = await progressOf(S, p), st = status(p, now, totalFor(S, p, c, prog), prog.completed);
   const plan = await getPlan(S, p, session);
   if (st.finished || session !== st.nextSession || !plan) return { error: 'wrong_session', status: 409 };
@@ -440,6 +576,21 @@ export async function saveSurvey(S, code, session, kind, data, now = Date.now())
 }
 
 // ---------- enrollment ----------
+// A builder study whose consent is not marked IRB-approved takes no new self sign-ups: the first real one would lock its
+// structure (lockStructure), and the draft consent banner already says not to enroll. Previews and staff-made codes still work.
+const NOT_OPEN = { error: 'not_open', status: 403 };
+// A study does not start taking real sign-ups without a sealing key unless its owner chose that (meta/unsealed-ok).
+// A study that already has a real sign-up is let through (and marked, so the scan runs at most once). Applies to every
+// study, built-in ones included: they use the same per-study key and owner override. Only new self-sign-ups come here;
+// test participants and people signing in again never do.
+async function sealGate(S, now) {
+  if ((await sealInfo(S.store)).enabled) return null;
+  if (await S.store.get('meta/key-required')) return { error: 'not_ready', status: 503, hint: 'This study is not open yet. Please try again later.' };   // owner chose "Require a key again"
+  if (await S.store.get('meta/unsealed-ok')) return null;
+  if (await hasRealSignup(S)) { await S.store.set('meta/unsealed-ok', { reason: 'existing', at: now }); return null; }
+  return { error: 'not_ready', status: 503, hint: 'This study is not open yet. Please try again later.' };
+}
+const notOpen = (S, c) => !!(S.type.structureOf && c.builder && !(c.consent && c.consent.approved));
 // Conditions are assigned by minimization: the condition with the fewest participants so far (ties at
 // random), counted from write-once marker keys. Test participants are counted separately.
 // capped (self sign-ups): conditions at their quota are skipped, and null means the study is full (quota.mjs).
@@ -450,6 +601,12 @@ async function pickCondition(S, test, rand, capped = false) {
   const counts = await Promise.all(conds.map(cn => S.store.list(`${pre}/${cn}/`).then(k => k.length)));
   const min = Math.min(...counts), opts = conds.filter((cn, i) => counts[i] === min);
   return opts[Math.floor(rand() * opts.length)];
+}
+
+// The structure lock (docs/designs/study-builder.md): the first real participant record of a study whose type returns
+// a structure fingerprint writes lock/structure. setNew: the first write wins; deleting the participant never removes it.
+export async function lockStructure(S, c, now = Date.now()) {
+  if (S.type.structureOf && S.type.structureOf(c) != null) await setNew(S.store, 'lock/structure', { at: now });
 }
 
 export async function enroll(S, ids, opts, now, rand) {
@@ -466,6 +623,7 @@ export async function enroll(S, ids, opts, now, rand) {
     if (await setNew(S.store, pKey(id), p)) { if (condition != null) await S.store.set(`${p.test ? 'cond-test' : 'cond'}/${condition}/${id}`, { at: now }); made.push(p); }
     else made.push(await S.store.get(pKey(id)));
   }
+  if (!opts.test && made.some(p => p && !p.test)) await lockStructure(S, c, now);
   return made;
 }
 
@@ -491,7 +649,8 @@ export async function sessionGate(S, c, n, now = Date.now(), health = { asr: asr
 // that session, so people screened out in earlier sessions never hold an arm or count toward one.
 const assignAt = (S, c) => (S.type.assignAtSession ? S.type.assignAtSession(c) : 1);
 // deferAssignment: the arm is chosen when session 1 starts (after login has recorded the panel's study ID), not at enrollment.
-const deferred = (S, c) => assignAt(S, c) > 1 || !!S.type.deferAssignment;
+// It is a boolean, or a function of the content (multimodal: only studies built on the canvas).
+const deferred = (S, c) => { const d = S.type.deferAssignment; return assignAt(S, c) > 1 || !!(typeof d === 'function' ? d(c) : d); };
 async function assignNow(S, p, now, rand = Math.random) {
   // A type can allocate from its own list (for example permuted blocks fixed in advance); otherwise minimization.
   const condition = (S.type.allocate && await S.type.allocate(S, p, await getContent(S.store, S.type))) || await pickCondition(S, !!p.test, rand, !!p.selfSignup);
@@ -527,7 +686,7 @@ export async function createTestParticipant(S, condition, now = Date.now(), rand
 }
 
 export async function addRoster(S, emails, opts = {}, now = Date.now(), rand = Math.random) {
-  const pepper = await getPepper(S.store, true);
+  const pepper = await getPepper(S.store, true), seal = await sealerFor(S);   // sealed like a self-signup email when the study has a key
   const invalid = [], ids = []; let existing = 0;
   for (const raw of emails) {
     const e = normalizeEmail(raw);
@@ -536,7 +695,7 @@ export async function addRoster(S, emails, opts = {}, now = Date.now(), rand = M
     const id = pidFor(pepper, e);
     if (ids.includes(id)) continue;
     if (await S.store.get(pKey(id))) { existing++; continue; }
-    ids.push(id); await setNew(S.store, contactKey(id), { email: e, addedAt: now });
+    ids.push(id); await setNew(S.store, contactKey(id), { email: seal ? seal(e) : e, addedAt: now });
   }
   await enroll(S, ids, opts, now, rand);
   return { added: ids.length, existing, invalid };
@@ -617,43 +776,57 @@ export async function exportRecords(S, codes) {
   return { study: S.study.id, type: S.type.id, exportedAt: new Date().toISOString(), participants, records };
 }
 
+// One participant's raw logs. check says whether each is the log its trial record describes (rawlog.mjs, checkRaw); a log that
+// should be there and is not is listed with no events. Typed text in a log stored by an earlier version is replaced by its
+// length here; the stored log itself is not changed.
 export async function exportRaw(S, code) {
-  return (await getMany(S.store, await S.store.list(`raw/${code}/`))).filter(([, v]) => v).map(([, v]) => v);
+  const [raws, recs, plans] = await Promise.all(['raw', 'data', 'plans'].map(async x =>
+    new Map((await getMany(S.store, (await S.store.list(`${x}/${code}/`)).filter(k => x === 'plans' || /\/t\d+$/.test(k)))).filter(([, v]) => v).map(([k, v]) => [k.slice(x.length + 1), v]))));
+  const rules = {}, rulesFor = s => rules[s] || (rules[s] = fieldRules(plans.get(`${code}/s${s}`)));
+  return [...new Set([...raws.keys(), ...recs.keys()])].map(k => {
+    const v = raws.get(k), rec = recs.get(k), check = checkRaw(rec, v);
+    if (!v) return check === 'none' ? null : { code, session: rec.session, index: rec.index, events: [], check };
+    return { ...v, events: redactEvents(v.events, rulesFor(v.session)).events, check };
+  }).filter(Boolean);
 }
 
 // The raw TraceLab events as one row per event, for analysis software that wants a table rather than JSON lines.
 // t_ms counts from the trial's start (its item_begin event). Columns every event can have come first; anything else
 // an event carries goes into details as JSON. Definitions: static/lab/CODEBOOK.md ("Raw events CSV").
-export const EVENT_COLUMNS = ['code', 'session', 'trial_index', 't_ms', 'type', 'target', 'x', 'y', 'pointer', 'key', 'field', 'value', 'ms', 'details'];
-const EVENT_OWN = new Set(['t', 'type', 'item', 'target', 'x', 'y', 'pt', 'k', 'field', 'value', 'dwell', 'hold', 'ms']);
+export const EVENT_COLUMNS = ['code', 'session', 'trial_index', 't_ms', 'type', 'target', 'x', 'y', 'pointer', 'key', 'field', 'value', 'ms', 'details', 'seq', 'log_check'];
+const EVENT_OWN = new Set(['t', 'type', 'item', 'target', 'x', 'y', 'pt', 'k', 'field', 'value', 'dwell', 'hold', 'ms', 'n']);
 export async function rawEventRows(S, code) {
   const recs = (await exportRaw(S, code)).sort((a, b) => (a.session - b.session) || (a.index - b.index));
   const rows = [];
   for (const r of recs) {
     const ev = Array.isArray(r.events) ? r.events.filter(e => e && typeof e.t === 'number') : [];
     const begin = ev.find(e => e.type === 'item_begin'), t0 = begin ? begin.t : ev.length ? ev[0].t : 0;
+    // A log that should be there and is not still gets a row, so its absence is visible in the file.
+    if (!ev.length) rows.push({ ...Object.fromEntries(EVENT_COLUMNS.map(c => [c, ''])), code: r.code, session: r.session, trial_index: r.index, type: 'log_' + (r.check === 'lost' ? 'lost' : 'missing'), log_check: r.check });
     for (const e of ev) {
       const rest = Object.fromEntries(Object.entries(e).filter(([k]) => !EVENT_OWN.has(k)));
       const ms = e.dwell ?? e.hold ?? e.ms;
       rows.push({ code: r.code, session: r.session, trial_index: r.index, t_ms: Math.round((e.t - t0) * 10) / 10, type: String(e.type || ''),
         target: e.target ?? '', x: e.x ?? '', y: e.y ?? '', pointer: e.pt ?? '', key: e.k ?? '', field: e.field ?? '',
         value: e.value == null ? '' : typeof e.value === 'object' ? JSON.stringify(e.value) : e.value, ms: ms ?? '',
-        details: Object.keys(rest).length ? JSON.stringify(rest) : '' });
+        details: Object.keys(rest).length ? JSON.stringify(rest) : '', seq: e.n ?? '', log_check: r.check });
     }
   }
   return rows;
 }
 
 // One analysis row per trial: shared columns, then the type's measures. Definitions: static/lab/CODEBOOK.md.
+// condition: the arm the record was made under. A builder study that assigns at session 2 or later records session-1
+// rows before the arm exists; those take the participant's arm once it is known, so filtering on condition keeps them.
 export function trialRow(S, r, p) {
   const d = r.data || {}, s = p?.sessions?.[r.session] || {}, prev = (p?.completed || []).find(x => x.session === r.session - 1);
   return {
-    code: r.code, condition: r.condition, test: p?.test ? 1 : 0, label: p?.label || '', self_signup: p?.selfSignup ? 1 : 0,
+    code: r.code, condition: r.condition || p?.condition || '', test: p?.test ? 1 : 0, label: p?.label || '', self_signup: p?.selfSignup ? 1 : 0,
     session: r.session, trial_index: r.index,
     ...S.type.trialRow(r),
     trial_ms: d.traces?.durationMs ?? '', mouse_path_px: d.traces?.mousePathPx ?? '', idle_ms: d.traces?.idleMs ?? '', hidden_ms: d.traces?.hiddenMs ?? '',
-    ...traceColumns(d.traces, d.raw),
-    onset_ms: d.timing?.onsetMs ?? '', onset_delay_ms: d.timing?.onsetDelayMs ?? '', frame_ms: d.timing?.frameMs ?? '', preloaded: d.timing?.preloaded == null ? '' : d.timing.preloaded ? 1 : 0,
+    ...traceColumns(d.traces, d.raw), traces_dropped: d.tracesDropped ? 1 : d.traces ? 0 : '',
+    onset_ms: d.timing?.onsetMs ?? '', onset_delay_ms: d.timing?.onsetDelayMs ?? '', first_submit_ms: d.timing?.firstSubmitMs ?? '', frame_ms: d.timing?.frameMs ?? '', preloaded: d.timing?.preloaded == null ? '' : d.timing.preloaded ? 1 : 0,
     fullscreen: d.fullscreen ? (d.fullscreen.atOnset ? 1 : 0) : '', fullscreen_exits: d.fullscreen ? d.fullscreen.exitsMs.length : '', fullscreen_exit_ms: d.fullscreen ? d.fullscreen.exitsMs.join('|') : '',
     views: s.views?.[r.index] ?? '', viewport_w: d.viewport?.w ?? '', viewport_h: d.viewport?.h ?? '',
     received_at: r.receivedAt ? new Date(r.receivedAt).toISOString() : '',
@@ -675,12 +848,13 @@ function traceColumns(tr, raw) {
     keystrokes: v('keystrokes'), deletions: v('deletions'), paste_count: v('pastes'), key_interval_ms: v('keyIntervalMedianMs'), key_hold_ms: v('keyHoldMedianMs'), typing_pauses: v('typingPauses'),
     key_interval_cv: v('keyIntervalCv'), scripted_events: 'untrustedInputs' in t ? (t.untrustedInputs || 0) + (t.unpressedClicks || 0) : '',
     trace_version: t.traceVersion || (tr ? '0.1.0' : ''), raw_events: raw ? raw.kept : '', raw_events_sent: raw ? raw.sent : '',
+    raw_status: rawStatus(raw), raw_missing: raw?.seq ? raw.seq.missing : '', item_started_at: raw?.startedAt ? new Date(raw.startedAt).toISOString() : '', clock_diff_ms: raw?.clockDiffMs ?? '',
     save_retries: 'saveRetries' in t ? t.saveRetries : ''
   };
 }
 
 export function surveyRow(r, p) {
-  const row = { code: r.code, condition: r.condition, test: p?.test ? 1 : 0, label: p?.label || '', self_signup: p?.selfSignup ? 1 : 0,
+  const row = { code: r.code, condition: r.condition || p?.condition || '', test: p?.test ? 1 : 0, label: p?.label || '', self_signup: p?.selfSignup ? 1 : 0,
     session: r.session, survey: r.kind, content_version: r.contentVersion ?? 0, received_at: r.receivedAt ? new Date(r.receivedAt).toISOString() : '' };
   for (const [k, v] of Object.entries(r.embedded || {})) if (/^[a-z][a-z0-9_]{0,40}$/.test(k)) row[`ed_${k}`] = v;   // embedded data (URL parameters, constants)
   for (const [k, v] of Object.entries(r.data || {})) if (/^[a-z][a-z0-9_]{0,40}$/.test(k)) row[k in row ? `q_${k}` : k] = v;
@@ -718,7 +892,7 @@ export async function deleteParticipant(S, id) {
   // Hook: a study type may hold more keys for this participant (the economic game: matching, moves, payments).
   const extra = S.type.purgeParticipant ? await S.type.purgeParticipant(S, p) : [];
   for (const [, pl] of await getMany(store, keys.filter(k => k.startsWith('plans/')))) if (pl && pl.latin) extra.push(markerKey(p, pl.session, pl.latin.row));   // frees the Latin-square row
-  await deleteKeys(store, keys.concat(extra, [`consent/${p.code}`, `cond/${p.condition}/${p.code}`, `cond-test/${p.condition}/${p.code}`, contactKey(p.code)]));
+  await deleteKeys(store, keys.concat(extra, [`consent/${p.code}`, `cond/${p.condition}/${p.code}`, `cond-test/${p.condition}/${p.code}`, contactKey(p.code), `screenout/${p.code}`]));
   await store.delete(pKey(p.code));
   return { ok: true, code: p.code, condition: p.condition, test: !!p.test, extraKeys: extra, records: keys.filter(k => k.startsWith('data/')).length };
 }
@@ -737,6 +911,7 @@ export async function setTest(S, id, test) {
   const p = u.value;   // move the assignment marker so real and test participants are balanced separately
   await S.store.delete(`${test ? 'cond' : 'cond-test'}/${p.condition}/${p.code}`);
   await S.store.set(`${test ? 'cond-test' : 'cond'}/${p.condition}/${p.code}`, { at: Date.now() });
+  if (!p.test) await lockStructure(S, await getContent(S.store, S.type));   // a test participant made real locks the structure
   return { ok: true, code: p.code, test: p.test };
 }
 

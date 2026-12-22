@@ -155,6 +155,154 @@ function heroLinkFor(page) {
   const set = photo.widths.map((w) => `/ccair/assets/photos/${photo.base}-${w}.avif ${w}w`).join(', ');
   return `\n  <link rel="preload" as="image" type="image/avif" imagesrcset="${set}" imagesizes="100vw" fetchpriority="high">\n  `;
 }
+// Static list of every publication for the /ccair/publications/ shell (2026-11-26), so crawlers and visitors without
+// JavaScript get the same entries the app lists. Same data and default order as PublicationsPage (publications.json,
+// stable sort by year, newest first); the title links to the bampel.com paper page when paper-pages.json has one, and
+// the DOI links to doi.org. React replaces the whole #root summary on mount, so nothing here stays in the DOM.
+function publicationsList(esc) {
+  const pubs = JSON.parse(fs.readFileSync(path.join(ccairDir, 'data', 'publications.json'), 'utf8'));
+  const pages = JSON.parse(fs.readFileSync(path.join(ccairDir, 'data', 'paper-pages.json'), 'utf8'));
+  const items = pubs.slice().sort((a, b) => (b.year || 0) - (a.year || 0)).map((p) => {
+    const site = pages[normTitle(p.title)] || {};
+    const title = site.page ? `<a href="${esc(site.page)}">${esc(p.title)}</a>` : esc(p.title);
+    const venue = `${p.venue || ''}${p.year ? `, ${p.year}` : ''}`;
+    const doi = p.doi ? `<div class="side"><span class="links"><a href="${esc('https://doi.org/' + p.doi)}" aria-label="${esc('DOI for ' + p.title)}">DOI</a></span></div>` : '';
+    return `        <li class="pub"><cite>${title}</cite><span class="authors">${esc(p.authors || '')}</span><span class="venue">${esc(venue)}</span>${doi}</li>`;
+  });
+  return `\n      <h2 class="pub-year">All ${pubs.length} publications</h2>\n      <ol class="pub-list">\n${items.join('\n')}\n      </ol>`;
+}
+// Static list of every person for the /ccair/people/ shell (2026-11-26), grouped and ordered exactly as PeoplePage reads
+// people.json: director, then graduate researchers (Georgia State students, SFS scholars, current mentees, former
+// mentees), then faculty affiliates. Records carry no personal link, so none is written. React replaces the whole #root
+// summary on mount, so nothing here stays in the DOM.
+function peopleList(esc) {
+  const people = JSON.parse(fs.readFileSync(path.join(ccairDir, 'data', 'people.json'), 'utf8'));
+  const li = (name, ...lines) => `          <li class="person"><strong>${esc(name)}</strong>${lines.filter(Boolean).map((t) => `<span>${esc(t)}</span>`).join('')}</li>`;
+  const group = (title, items, level = 3) => items.length ? `\n      <h${level}>${esc(title)}</h${level}>\n        <ul class="people-list">\n${items.join('\n')}\n        </ul>` : '';
+  const join = (...a) => a.filter(Boolean).join(' \u00b7 ');
+  const d = people.director;
+  const mentees = people.mentees || [];
+  const out = [];
+  if (d) out.push(`\n      <h2>Director</h2>\n        <ul class="people-list">\n${li('Dr. ' + d.name, `${d.title}, ${d.dept}`)}\n        </ul>`);
+  out.push('\n      <h2>Graduate researchers</h2>');
+  out.push(group('Georgia State University', (people.students || []).map((s) => li(s.name, s.role, join(s.org, s.years)))));
+  out.push(group('NSF CyberCorps Scholarship for Service (SFS) scholars', (people.sfsScholars || []).map((s) => li(s.name, s.role, s.org))));
+  out.push(group('Mentees at partner universities', mentees.filter((s) => !s.now).map((s) => li(s.name, s.role, join(s.org, s.years)))));
+  out.push(group('Former mentees', mentees.filter((s) => s.now).map((s) => li(s.name, s.role, join(s.mentoredAt && `Mentored at ${s.mentoredAt}`, s.years), `Now at ${s.now}`))));
+  out.push(`\n      <h2>Faculty affiliates</h2>${group('Faculty', (people.affiliates || []).map((a) => li(a.name, a.role, a.dept, a.synergy)), 3)}`);
+  return out.join('');
+}
+// Static lists for the /ccair/research/ and /ccair/resources/ shells (2026-11-26). The research areas live as constants
+// in ccair-pages.jsx, so they are read from that file (the literal is evaluated in an empty vm context) instead of being
+// copied: one source for the page and the shell. Section titles and intros are read from the page's <Section> tags the
+// same way. The resources come from resources.json in file order, grouped as the page's tabs are (datasets, benchmarks,
+// tools; empty groups left out), all groups at once because there is no tab to switch without JavaScript. React replaces
+// the whole #root summary on mount, so nothing here stays in the DOM.
+function pageConst(pagesSrc, name) {
+  const m = new RegExp(`^const ${name} = (\\[[\\s\\S]*?^\\]);`, 'm').exec(pagesSrc);
+  if (!m) throw new Error(`ccair-pages.jsx: const ${name} not found`);
+  return require('vm').runInNewContext(`(${m[1]})`, Object.create(null));
+}
+function sectionText(body, id) {
+  const tag = new RegExp(`<Section id="${id}"[^>]*>`).exec(body);
+  if (!tag) throw new Error(`ccair-pages.jsx: <Section id="${id}"> not found`);
+  const attr = (n) => { const m = new RegExp(`\\b${n}="([^"]*)"`).exec(tag[0]); return m ? m[1] : ''; };
+  return { title: attr('title'), intro: attr('intro') };
+}
+function researchList(esc, pagesSrc, body) {
+  const head = (id, level = 'h2') => { const t = sectionText(body, id); return `\n      <${level}>${esc(t.title)}</${level}>${t.intro ? `\n      <p>${esc(t.intro)}</p>` : ''}`; };
+  const li = (name, desc) => `          <li class="static-item"><strong>${esc(name)}</strong><span>${esc(desc)}</span></li>`;
+  const list = (items) => `\n        <ul class="static-list">\n${items.join('\n')}\n        </ul>`;
+  const out = [head('primitives')];
+  out.push(`\n        <ol class="static-list">\n${pageConst(pagesSrc, 'PILLARS').map((p) => `          <li class="static-item"><strong>${esc(p.title)}</strong><span>${esc(p.desc)}</span>\n            <ul class="static-points">${p.points.map((pt) => `<li>${esc(pt)}</li>`).join('')}</ul></li>`).join('\n')}\n        </ol>`);
+  out.push(head('portfolio'));
+  pageConst(pagesSrc, 'RESEARCH_PORTFOLIO').forEach((t) => out.push(`\n      <h3>${esc(t.tier)}: ${esc(t.risk)}</h3>${list(t.areas.map((a) => li(a.name, a.desc)))}`));
+  out.push(head('constructs'), list(pageConst(pagesSrc, 'CONSTRUCTS').map((c) => li(c.name, c.desc))));
+  out.push(head('outputs'), list(pageConst(pagesSrc, 'CENTER_OUTPUTS').map((o) => li(o.title, o.desc))));
+  return out.join('');
+}
+function resourcesList(esc, body) {
+  const all = JSON.parse(fs.readFileSync(path.join(ccairDir, 'data', 'resources.json'), 'utf8'));
+  const t = sectionText(body, 'assets');
+  const out = [`\n      <h2>${esc(t.title)}</h2>\n      <p>${esc(t.intro)}</p>`];
+  for (const cat of ['dataset', 'benchmark', 'tool']) {
+    const items = all.filter((r) => r.category === cat);
+    if (!items.length) continue;
+    const label = cat[0].toUpperCase() + cat.slice(1) + 's';
+    out.push(`\n      <h3>${label}</h3>\n        <ul class="static-list">\n${items.map((r) => `          <li class="static-item"><strong>${esc(r.title)}</strong><span>${esc(r.status || '')}</span><span>${esc(r.description || '')}</span>${(r.tags || []).length ? `<span>${esc((r.tags || []).join(', '))}</span>` : ''}</li>`).join('\n')}\n        </ul>`);
+  }
+  return out.join('');
+}
+// Static contact details for the /ccair/contact/ shell (2026-12-12): the email button and GSU profile link from the page's
+// hero and the Director's address block, read from ContactPage in ccair-pages.jsx so the shell shows the same contact
+// route as the page (it had a lede saying "email is the best way" and no address). JSX attributes become HTML ones.
+// React replaces the whole #root summary on mount, so nothing here stays in the DOM.
+function contactList(esc, body) {
+  const links = [...body.slice(0, body.indexOf('</PageHead>')).matchAll(/<a className="btn btn-(?:primary|secondary)" href="([^"]+)">([^<]*?)(?: <Arrow \/>)?<\/a>/g)];
+  const addr = /<address className="contact-lines">([\s\S]*?)<\/address>/.exec(body);
+  const card = /<h3>([^<]*)<\/h3>\s*<address className="contact-lines">/.exec(body);
+  if (!links.length || !addr || !card) throw new Error('ccair-pages.jsx: ContactPage hero links or address block not found');
+  if (!links.some((m) => m[1].startsWith('mailto:'))) throw new Error('ccair-pages.jsx: ContactPage has no mailto link');
+  const t = sectionText(body, 'details');
+  const para = links.map((m) => `<a href="${esc(m[1])}">${esc(m[2].trim())}</a>`).join(' \u00b7 ');
+  const lines = addr[1].trim().split('\n').map((l) => '        ' + l.trim()).join('\n');
+  return `\n      <p>${para}</p>\n      <h2>${esc(t.title)}</h2>\n      <h3>${esc(card[1])}</h3>\n      <address class="contact-lines">\n${lines}\n      </address>`;
+}
+// Static summaries for the /ccair/about/ and /ccair/materials/ shells (2026-12-12), lifted the same way as the lists above:
+// the section titles and intros from the page's <Section> tags, the pipeline from the PIPELINE constant, the governance
+// and environment cards from the array literals inside AboutPage, and courses, funding, friends and materials from the
+// JSON files the page reads. The materials filter is the page's own isPlaceholderText / isPublicMaterial source, evaluated
+// in an empty vm context, so the shell lists exactly the entries the page shows. React replaces the whole #root summary
+// on mount, so nothing here stays in the DOM.
+function inlineArray(body, id) {
+  const m = new RegExp(`<Section id="${id}"[\\s\\S]*?(\\[\\s*\\{[\\s\\S]*?\\}\\s*,?\\s*\\])\\.map`).exec(body);
+  if (!m) throw new Error(`ccair-pages.jsx: card array in <Section id="${id}"> not found`);
+  return require('vm').runInNewContext(`(${m[1]})`, Object.create(null));
+}
+function aboutList(esc, pagesSrc, body) {
+  const data = (n) => JSON.parse(fs.readFileSync(path.join(ccairDir, 'data', n + '.json'), 'utf8'));
+  const head = (id) => { const t = sectionText(body, id); return `\n      <h2>${esc(t.title)}</h2>${t.intro ? `\n      <p>${esc(t.intro)}</p>` : ''}`; };
+  const li = (name, ...lines) => `          <li class="static-item"><strong>${esc(name)}</strong>${lines.filter(Boolean).map((t) => `<span>${esc(t)}</span>`).join('')}</li>`;
+  const list = (items) => items.length ? `\n        <ul class="static-list">\n${items.join('\n')}\n        </ul>` : '';
+  const label = (m) => (m ? `\n      <h3>${esc(m[1])}</h3>` : '');
+  const labels = [...body.matchAll(/<h3 className="group-label">([^<]*)<\/h3>/g)];
+  if (labels.length < 2) throw new Error('ccair-pages.jsx: AboutPage group labels not found');
+  const funding = data('funding');
+  const friends = (data('friends').friends || []);
+  const out = [head('pipeline')];
+  out.push(list(pageConst(pagesSrc, 'PIPELINE').map((p) => li(p.level, p.description, (p.programs || []).join(', ')))));
+  out.push(head('courses'), list(data('courses').map((c) => li(`${c.code} ${c.title}`, `${c.level} · ${c.rating}`))));
+  out.push(head('support'));
+  if ((funding.grants || []).length) out.push(label(labels[0]), list(funding.grants.map((g) => li(g.name, `${g.sponsor}${g.id ? ` (${g.id})` : ''}`, `${g.role} · ${g.years}`))));
+  out.push(label(labels[1]), list((funding.awarded || []).map((a) => li(a.name, a.role, a.id))));
+  if (labels[2]) out.push(label(labels[2]), list((funding.collaborations || []).map((c) => li(c.name, c.focus))));
+  out.push(head('friends'), list(friends.map((f) => `          <li class="static-item"><strong>${f.url ? `<a href="${esc(f.url)}">${esc(f.name)}</a>` : esc(f.name)}</strong><span>${esc(f.description || '')}</span></li>`)));
+  out.push(head('governance'), list(inlineArray(body, 'governance').map((g) => li(g.role, g.desc))));
+  out.push(head('environment'), list(inlineArray(body, 'environment').map((g) => li(g.name, g.desc))));
+  return out.join('');
+}
+function materialsList(esc, pagesSrc, body) {
+  const vm = require('vm');
+  const grab = (re, what) => { const m = re.exec(pagesSrc); if (!m) throw new Error(`ccair-pages.jsx: ${what} not found`); return m[0]; };
+  const ctx = vm.runInNewContext(`${grab(/^const isPlaceholderText = .*;$/m, 'isPlaceholderText')}\n${grab(/^const isPublicMaterial = .*;$/m, 'isPublicMaterial')}\n({ isPlaceholderText, isPublicMaterial })`, Object.create(null));
+  const kinds = pageConst(pagesSrc, 'MATERIAL_KINDS').filter((k) => k.value !== 'all');
+  const file = path.join(ccairDir, 'data', 'materials.json');
+  const all = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : [];
+  const shown = all.filter((m) => ctx.isPublicMaterial(m));
+  const out = [];
+  for (const k of kinds) {
+    const items = shown.filter((m) => m.kind === k.value);
+    if (!items.length) continue;
+    out.push(`\n      <h2>${esc(k.label)}</h2>\n        <ul class="static-list">\n${items.map((m) => {
+      const cite = ctx.isPlaceholderText(m.cite) ? '' : `How to cite: ${m.cite}`;
+      const links = [...(m.doi ? [`<a href="${esc('https://doi.org/' + m.doi)}">DOI</a>`] : []), ...(m.links || []).map((l) => `<a href="${esc(l.href)}">${esc(l.label)}</a>`)];
+      return `          <li class="static-item"><strong>${esc(m.title)}</strong><span>${esc(m.status || '')}</span><span>${esc(m.description)}</span>${cite ? `<span>${esc(cite)}</span>` : ''}${links.length ? `<span>${links.join(' · ')}</span>` : ''}</li>`;
+    }).join('\n')}\n        </ul>`);
+  }
+  const mail = /<a href="(mailto:[^"]+)">([^<]*)<\/a>\.<\/p>/.exec(body);
+  if (mail) out.push(`\n      <p>Using CCAIR materials in your work? We'd like to hear about it: <a href="${esc(mail[1])}">${esc(mail[2])}</a>.</p>`);
+  return out.join('');
+}
 function writeRoutePages() {
   const shell = fs.readFileSync(path.join(ccairDir, 'index.html'), 'utf8');
   const appSrc = fs.readFileSync(path.join(ccairDir, 'ccair-app.jsx'), 'utf8');
@@ -194,13 +342,52 @@ function writeRoutePages() {
     // People page: its hero is rendered by the app after the data loads, so the preload is written into the page's own
     // <head> (no script) for the same AVIF candidates the Picture component asks for.
     html = html.replace(/\n  <script src="\/ccair\/dist\/hero-preload.js"><\/script>\n  /, heroLinkFor(f.name));
-    html = swap(html, /<div class="narrow" style="padding:64px 0">[\s\S]*?<\/nav>\n    <\/div>/,
-      `<div class="narrow" style="padding:64px 0">\n      <h1 style="font-size:40px;line-height:1.1;font-weight:300;margin-bottom:20px">${esc(heading)}</h1>\n      <p class="lede" style="margin-bottom:16px">${esc(lede)}</p>\n      <p style="margin-bottom:16px"><a href="/ccair/">Center for CyberAI Research (CCAIR), Georgia State University</a></p>\n      ${nav}\n    </div>`);
+    // BreadcrumbList (2026-11-30): CCAIR home > this page, written into the static head so crawlers see it. The org block
+    // copied from the home shell stays; the last crumb's address is the page's canonical.
+    const crumb = JSON.stringify({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'CCAIR', item: 'https://bampel.com/ccair/' },
+      { '@type': 'ListItem', position: 2, name: title.replace(/\s+[\u2014|-]\s+CCAIR$/, ''), item: url },
+    ] }).replace(/</g, '\\u003c');
+    html = swap(html, /<\/head>/, `  <script type="application/ld+json">${crumb}</script>\n</head>`);
+    const extra = f.name === 'publications' ? publicationsList(esc) : f.name === 'people' ? peopleList(esc)
+      : f.name === 'research' ? researchList(esc, pagesSrc, body) : f.name === 'resources' ? resourcesList(esc, body) : f.name === 'contact' ? contactList(esc, body)
+      : f.name === 'about' ? aboutList(esc, pagesSrc, body) : f.name === 'materials' ? materialsList(esc, pagesSrc, body) : '';
+    html = swap(html, /(?:<main id="main-content">\n    )?<div class="narrow" style="padding:64px 0">[\s\S]*?<\/nav>\n    <\/div>(?:\n    <\/main>)?/,
+      `<main id="main-content">\n    <div class="narrow" style="padding:64px 0">\n      <h1 style="font-size:40px;line-height:1.1;font-weight:300;margin-bottom:20px">${esc(heading)}</h1>\n      <p class="lede" style="margin-bottom:16px">${esc(lede)}</p>\n      <p style="margin-bottom:16px"><a href="/ccair/">Center for CyberAI Research (CCAIR), Georgia State University</a></p>\n      ${nav}${extra}\n    </div>\n    </main>`);
     fs.mkdirSync(path.join(ccairDir, f.name), { recursive: true });
     fs.writeFileSync(path.join(ccairDir, f.name, 'index.html'), html);
     written++;
   });
+  writeNotFoundShell(shell, esc, pagesSrc, titles);
   return written;
+}
+// /ccair/404.html (2026-11-30): the not-found page for unknown addresses under /ccair/. netlify.toml serves it with
+// status 404 from a "/ccair/*" rule placed after every other /ccair rule and without force, so real files and the
+// redirects win. It is a copy of the home shell with noindex, no canonical or og:url, no hero preload and a static
+// list of the sections; the app (pageFromPath in ccair-app.jsx) mounts on it and shows NotFoundView, so the view
+// matches the static text. scripts/fingerprint-ccair.mjs rewrites its asset names like the other shells.
+function writeNotFoundShell(shell, esc, pagesSrc, titles) {
+  const title = titles.notfound;
+  if (!title) throw new Error("ccair-app.jsx: TITLES has no 'notfound' entry");
+  const links = pageConst(pagesSrc, 'NOT_FOUND_LINKS');
+  const lede = 'The address may be mistyped, or the page may have moved. These are the main sections of the center.';
+  const swap = (html, re, value) => { if (!re.test(html)) throw new Error(`index.html: ${re} not found`); return html.replace(re, value); };
+  let html = shell;
+  html = swap(html, /<title>[^<]*<\/title>/, `<title>${esc(title)}</title>`);
+  html = swap(html, /(<meta name="description" content=")[^"]*/, `$1${esc(lede)}`);
+  html = swap(html, /<link rel="canonical" href="[^"]*">\n/, '');
+  html = swap(html, /<meta property="og:url" content="[^"]*">\n/, '');
+  html = swap(html, /(<meta property="og:title" content=")[^"]*/, `$1${esc(title)}`);
+  html = swap(html, /(<meta property="og:description" content=")[^"]*/, `$1${esc(lede)}`);
+  html = swap(html, /(<meta name="twitter:title" content=")[^"]*/, `$1${esc(title)}`);
+  html = swap(html, /(<meta name="twitter:description" content=")[^"]*/, `$1${esc(lede)}`);
+  html = swap(html, /(<meta name="viewport"[^>]*>\n)/, '$1  <meta name="robots" content="noindex">\n');
+  html = swap(html, /\n  <script src="\/ccair\/dist\/hero-preload.js"><\/script>\n  /, '');
+  html = swap(html, /<noscript><p class="narrow" style="[^"]*">/, '<noscript><p class="narrow nf-noscript">');
+  const items = links.map((l) => `          <li><a href="${l.id === 'home' ? '/ccair/' : `/ccair/${l.id}/`}">${esc(l.label)}</a>: ${esc(l.desc)}</li>`).join('\n');
+  html = swap(html, /(?:<main id="main-content">\n    )?<div class="narrow" style="padding:64px 0">[\s\S]*?<\/nav>\n    <\/div>(?:\n    <\/main>)?/,
+    `<main id="main-content">\n    <div class="narrow nf-static">\n      <h1>We could not find that page</h1>\n      <p class="lede">${esc(lede)}</p>\n        <ul class="people-list">\n${items}\n        </ul>\n    </div>\n    </main>`);
+  fs.writeFileSync(path.join(ccairDir, '404.html'), html);
 }
 console.log('CCAIR pages: %d prerendered page shells written to /ccair/<page>/index.html', writeRoutePages());
 

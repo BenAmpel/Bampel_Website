@@ -76,7 +76,7 @@
       }
       // The answer as it changes, for TraceLab's first-answer time and answer changes.
       // (On this question's own element: the stage stays the same from question to question, so a listener there would pile up.)
-      document.getElementById('qzbody').addEventListener('change', function () { var v = value(); ctx.record('answer', v ? JSON.stringify(v).slice(0, 300) : ''); });
+      document.getElementById('qzbody').addEventListener('change', function () { var v = value(); ctx.record('answer', v ? JSON.stringify(v).slice(0, 300) : '', q.kind === 'number' || q.kind === 'text'); });
 
       var msg = document.getElementById('qzmsg');
       document.getElementById('qznext').addEventListener('click', function () {

@@ -22,15 +22,19 @@ const VALID_PAGES = ['home', 'research', 'publications', 'people', 'resources', 
 const TITLES = {
   home: 'Center for CyberAI Research (CCAIR) — Georgia State University', research: 'Research — CCAIR', publications: 'Publications — CCAIR',
   people: 'People — CCAIR', resources: 'Resources — CCAIR', materials: 'Research materials — CCAIR',
-  about: 'About — CCAIR', contact: 'Contact — CCAIR',
+  about: 'About — CCAIR', contact: 'Contact — CCAIR', notfound: 'Page not found | CCAIR',
 };
 
 // Each page has a real address, /ccair/<page>/, with its own prerendered HTML file (scripts/build-ccair.js) so it can be
 // found by search engines and shared. Old #/<page> links (the app used hash routes until 2026-10-24) are rewritten to
 // the path on load, keeping a #/publications?type=... query.
+// Any other address under /ccair/ is not a page: Netlify serves /ccair/404.html (status 404) there, and the app shows
+// the not-found view ('notfound') instead of the home page. /ccair/home/ is not an address either (home is /ccair/).
 function pageFromPath(pathname) {
-  const seg = (pathname || window.location.pathname).replace(/^\/ccair\/?/, '').split('/')[0];
-  return VALID_PAGES.includes(seg) ? seg : 'home';
+  const segs = (pathname || window.location.pathname).replace(/^\/ccair\/?/, '').split('/').filter(Boolean);
+  if (segs[segs.length - 1] === 'index.html') segs.pop();
+  if (!segs.length) return 'home';
+  return segs.length === 1 && segs[0] !== 'home' && VALID_PAGES.includes(segs[0]) ? segs[0] : 'notfound';
 }
 const pathFor = (page) => (page === 'home' ? '/ccair/' : `/ccair/${page}/`);
 (function upgradeHashRoute() {
@@ -116,7 +120,7 @@ function CCAIRApp() {
     if (h1) { h1.setAttribute('tabindex', '-1'); h1.focus({ preventScroll: true }); }
   }, [page]);
 
-  const pages = { home: HomePage, research: ResearchPage, publications: PublicationsPage, people: PeoplePage, resources: ResourcesPage, materials: MaterialsPage, about: AboutPage, contact: ContactPage };
+  const pages = { home: HomePage, research: ResearchPage, publications: PublicationsPage, people: PeoplePage, resources: ResourcesPage, materials: MaterialsPage, about: AboutPage, contact: ContactPage, notfound: NotFoundView };
   const Page = pages[page] || HomePage;
 
   // The nav and footer sit outside DataProvider: they use no data, so they paint at once and never wait on a fetch. The

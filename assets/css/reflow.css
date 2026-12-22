@@ -1,0 +1,24 @@
+/* Reflow at narrow widths and under WCAG 1.4.12 text spacing (2026-12-17).
+   The publications filter sits inside a details panel that clips its overflow. At 320 px, and at 375 px with
+   widened spacing, the "Clear Filters" button and the count line ran past the panel edge and the count was cut off.
+   Let both rows wrap. Specificity is higher than the rules in custom.scss so the load order does not matter. */
+.pub-filter .pub-filter-header,
+.pub-filter .pub-filter-actions {
+  flex-wrap: wrap;
+}
+
+.pub-filter .pub-filter-header,
+.pub-filter .pub-filter-actions,
+.pub-filter .pub-filter-count {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Year slider on the research dashboard (rdm.css): label, 180 px slider and value ran 10 px past the card at 320 px. */
+.rf-year {
+  flex-wrap: wrap;
+}
+
+.rf-year input[type="range"] {
+  max-width: 100%;
+}
