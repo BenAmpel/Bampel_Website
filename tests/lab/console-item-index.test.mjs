@@ -63,8 +63,8 @@ assert.deepEqual(await figure(id, people), people.map(p => at(p, id)), 'each tra
 const practice = people[0].stored[0].item.id; assert.equal(people[0].stored[0].practice, true);
 assert.deepEqual(await figure(practice, people), people.map(p => at(p, practice)), 'practice messages too');
 for (const i of [76, 80]) assert.deepEqual(await figure(`Session 1, trial ${i}`, people), [i, i], 'comprehension screens are separate items with their own traces');
-// Another type: trial_index is the stored number, and there is no item_index.
-const other = ['O1', 'O2'].map((code, n) => ({ code, rows: [0, 1, 2].map(i => ({ code, session: 1, trial_index: i, condition: 'c', item_id: 'q' + (i + n) % 3 })),
+// Another type: trial_index is the stored number, and item_index is absent or blank.
+const other = ['O1', 'O2'].map((code, n) => ({ code, rows: [0, 1, 2].map(i => ({ code, session: 1, trial_index: i, condition: 'c', item_id: 'q' + (i + n) % 3, ...(n && { item_index: '' }) })),
   raw: [0, 1, 2].map(index => ({ session: 1, index, events: [{ t: 1, type: 'item_begin' }, { t: 2, type: 'click', x: 1000 + index, y: 5 }] })) }));
 assert.deepEqual(await load(other), ['q0', 'q1', 'q2']);
 assert.deepEqual(await figure('q0', other), [0, 2], 'other types still pair on trial_index, 0 included');
