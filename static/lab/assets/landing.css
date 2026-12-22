@@ -116,6 +116,14 @@ footer a:hover { color: var(--accent); }
   .panel { border-radius: 20px; }
 }
 
+/* Enlarged text on a narrow phone: a word wider than the column breaks instead of widening the page. */
+.hero h1, .band h2 { overflow-wrap: break-word; }
+/* Hyphenate the main heading, but only when the text is large for its column (em here is the column's font size). */
+.hero .wrap:first-child { container-type: inline-size; }
+@container (max-width: 12em) {
+  .hero h1 { -webkit-hyphens: auto; hyphens: auto; }
+}
+
 @media (prefers-reduced-transparency: reduce) {
   header.site { background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }

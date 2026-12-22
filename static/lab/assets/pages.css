@@ -33,7 +33,7 @@ main:focus { outline: none; }
 @media (max-width: 640px) { .toc ol { columns: 1; } }
 /* One link per line item: give each a 24 px target. */
 .toc li a { display: inline-block; min-height: 24px; line-height: 24px; }
-.note { border-left: 4px solid var(--accent); background: var(--status-bg); padding: 10px 14px; border-radius: 4px; margin: 14px 0; }
+.note { border-left: 4px solid var(--accent); background: var(--status-bg); padding: 10px 14px; border-radius: 4px; margin: 14px 0; overflow-wrap: break-word; }   /* email addresses wrap at large text sizes */
 .page table { margin: 10px 0 16px; }
 .page th, .page td { white-space: normal; }
 .page details { border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; margin: 8px 0; }
