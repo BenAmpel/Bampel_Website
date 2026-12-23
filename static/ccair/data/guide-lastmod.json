@@ -2,13 +2,13 @@
   "note": "Written by scripts/build-students.mjs. lastmod is the date the hash of the page's <main> last changed. Commit this file after a build that changes it.",
   "pages": {
     "/ccair/students/": {
-      "hash": "a1ce84f0ae893e55cd5128c41fcdcecc1f151b863f0a64e1266f0467bc6efbdd",
+      "hash": "ac6bcbfe7e7f265d5cf0e6e17decc24c8fefc20062af777cd18097e2959494ac",
       "lastmod": "2026-12-23",
       "sitemap": true
     },
     "/ccair/students/skills/": {
-      "hash": "794b4a53761e45913db5c120afa1f5f950ffd8236e92c8fce06aa3e688d1e1e0",
-      "lastmod": "2026-12-03",
+      "hash": "08d88b5becda7182893dae383d4586ea412287ab27668ece91810da84184e12c",
+      "lastmod": "2026-12-23",
       "sitemap": true
     },
     "/ccair/students/certifications/": {
@@ -17,13 +17,13 @@
       "sitemap": true
     },
     "/ccair/students/get-hired/": {
-      "hash": "1d1ead2e1bc7996b8a4c33a2288fd21a0e17ab10e707f5759b772f041f46b7ff",
-      "lastmod": "2026-12-03",
+      "hash": "29bacdafa364f14cf8ae0a8d00e14e4b4216c25d98ab4bb9ae518b1518d3af2a",
+      "lastmod": "2026-12-23",
       "sitemap": true
     },
     "/ccair/students/research/": {
-      "hash": "435d038ceaeab53787e8decc40658ce0217f7544569851069876cc51d826f75a",
-      "lastmod": "2026-12-03",
+      "hash": "8b07ada778314b52dd185ace26749146aff7252a0373d70d7c3ba58bcd1f4674",
+      "lastmod": "2026-12-23",
       "sitemap": true
     },
     "/ccair/students/data/": {
@@ -32,13 +32,13 @@
       "sitemap": true
     },
     "/ccair/students/scholarships/": {
-      "hash": "23cb22e7bb94376b92ae9d993261122821352fa4d3ceaa581aa386bac5dff78c",
+      "hash": "4a0620f9ed368f09965280c16e2bb897a7b555343d16d6659f13021f18a81f7f",
       "lastmod": "2026-12-23",
       "sitemap": true
     },
     "/ccair/students/security-clearance/": {
-      "hash": "743ee1b9d6b5da1d9d058fc22904a98f9b1376b8db0d2a3fa42f3c8e732bae4b",
-      "lastmod": "2026-12-03",
+      "hash": "22adec78fe78794f9a7ae047f8ef2de9ec1da405e0dcf80ec07b59184a57b8a6",
+      "lastmod": "2026-12-23",
       "sitemap": true
     },
     "/ccair/students/outcomes/": {
