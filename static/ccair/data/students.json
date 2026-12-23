@@ -3,6 +3,7 @@
   "verified": "October 2026",
   "markup": "Text fields use a small markup that scripts/build-students.mjs renders: [text](url) for links, **text** for bold lead-ins, {{refId}} for a numbered citation to refs.refId, [[role:slug]] for a link to a Pathway Finder role guide. Blocks: p, ul, ol, note, warn, h3, table {caption, head, rows}, cards (the guide's own page list), audiences (the hub's starting-point cards), roleTable (the 14 Pathway Finder roles compared, from pathways.json), catalog (the dataset catalog). Section fields: h (the heading, usually a question), id (the anchor; keep it stable once published, because other pages link to it), toc (short label for On this page), answer (one or two sentences shown under the heading, bold lead first). [[count:datasets]] renders the number of datasets.",
   "changes": [
+    { "date": "2026-12-23", "title": "Clearance times and AI figures updated", "url": "/ccair/students/security-clearance/", "text": "Clearance timing now comes from the fiscal 2026 fourth quarter report, the AI skills figures from ISC2's 2026 workforce study, and the OWASP Top 10 for LLM Applications is listed as the 2026 edition." },
     { "date": "2026-12-23", "title": "Scholarship application windows updated", "url": "/ccair/students/scholarships/", "text": "Updated the application windows for ISC2, ISSA, ISACA, SMART and the WiCyS Cyber Defense Challenge after 2026 dates passed." },
     { "date": "2026-12-23", "title": "Certification dates and discounts updated", "url": "/ccair/students/certifications/", "text": "Security+ SY0-801 has launched and the English CySA+ CS0-003 exam has retired. We also reworded the ISC2 free code deadline and corrected the OffSec student discount and Learn One price wording." },
     {"date": "2026-10-26", "title": "New: is AI changing entry-level cybersecurity jobs?", "url": "/ccair/students/get-hired/#ai-and-entry-level-jobs", "text": "Get hired now answers how AI is changing entry-level hiring, with CyberSeek's count of employers asking for AI skills and ISC2's 2025 workforce study, and what students can do about it."},
@@ -161,7 +162,7 @@
           {"p": "AI security covers two kinds of work: protecting AI systems from attack, and using AI to defend other systems. Both build on security fundamentals plus enough machine learning to know how a model is trained, deployed and called. The [[role:ai-security-specialist]] guide lists the skills employers ask for."},
           {"h3": "Read the shared references"},
           { "ul": [
-            "**OWASP Top 10 for LLM Applications (2025).** The ten most common risks in applications built on large language models, from prompt injection and sensitive information disclosure to excessive agency, each with mitigations{{owasp-llm-top10}}.",
+            "**OWASP Top 10 for LLM Applications (2026).** The ten most common risks in applications built on large language models, from prompt injection and sensitive information disclosure to excessive agency, each with mitigations{{owasp-llm-top10}}.",
             "**MITRE ATLAS.** A public, continually updated knowledge base of attacker tactics and techniques involving AI, built from real-world attacks and red-team demonstrations and laid out as a matrix like ATT&CK, with case studies{{mitre-atlas}}.",
             "**NIST AI 100-2 E2025, Adversarial Machine Learning.** NIST's shared terms and taxonomy for attacks on predictive and generative AI, such as evasion, poisoning, privacy attacks and prompt injection, and for the defenses against them{{nist-aml}}.",
             "**NIST AI Risk Management Framework.** Voluntary guidance (NIST AI 100-1, January 2023) for managing AI risk through four functions: Govern, Map, Measure and Manage. A Generative AI Profile (NIST AI 600-1) followed in July 2024{{nist-ai-rmf}}."
@@ -336,7 +337,7 @@
         ] },
         {"h": "Is AI changing entry-level cybersecurity jobs?", "toc": "AI and entry-level jobs", "id": "ai-and-entry-level-jobs", "answer": "**Some employers now ask for AI skills, but security fundamentals still come first.** About 1 in 10 employers hiring for cybersecurity roles named AI as a requirement in 2024 to 2025.", "blocks": [
           {"p": "CyberSeek found that about 10% of employers recruiting for cybersecurity positions cited AI as a requirement from May 2024 through April 2025, and notes that other employers may expect AI skills without saying so in the listing{{cyberseek-release}}."},
-          {"p": "In ISC2's 2025 workforce study of 16,029 cybersecurity professionals, 41% named AI as a top skill need, ahead of cloud security at 36%. 28% said their organizations had already integrated AI tools into operations, and ISC2 reports that respondents see AI as less of a threat to the workforce than expected{{isc2-workforce-2025}}."},
+          {"p": "In ISC2's 2026 workforce study of 17,332 cybersecurity professionals, 41% named AI as a top skill need, ahead of cloud security at 31%. 29% said their teams had already integrated AI security tools into operations, and 69% believe their role will remain relevant as AI becomes more capable{{isc2-workforce-2026}}."},
           {"h3": "What to do about it"},
           { "ul": [
             "**Build the fundamentals first.** Employers who want AI skills still hire for the security work itself: networking, operating systems, logs and how attacks work.",
@@ -384,7 +385,7 @@
       "sections": [
         { "h": "Does research help an industry career?", "toc": "How research helps an industry career", "id": "how-research-helps-an-industry-career", "answer": "**Yes. Applied research and development (R&D), product security and threat research teams hire for the same skills.** Publications, posters and talks also count as portfolio items.", "blocks": [
           { "ul": [
-            "**Applied research and development (R&D).** Security vendors and large technology companies hire people to build and test new detection and defense methods. Palo Alto Networks lists security research among its early-career hiring areas{{pan-early}}, and Microsoft's student careers page listed a security research internship when we checked{{ms-students}}.",
+            "**Applied research and development (R&D).** Security vendors and large technology companies hire people to build and test new detection and defense methods. Palo Alto Networks lists security research among its early-career hiring areas{{pan-early}}.",
             "**Product security.** Product security teams find flaws in their own company's software before attackers do. Research on attacks and defenses trains the same threat modeling and careful testing.",
             "**Threat research.** Threat intelligence teams publish analyses of attacker campaigns. Clean data analysis, careful claims and clear writing are the skills a paper needs, too."
           ] },
@@ -504,7 +505,7 @@
           { "h3": "DoD SMART Scholarship" },
           { "p": "The Science, Mathematics and Research for Transformation (SMART) program pays full tuition and annual stipends and includes summer internships. In return you accept one-for-one civilian service after graduation. Cybersecurity is not a listed discipline, but computer science, information sciences, software engineering and data science are{{smart}}. Applications are open each year from August 1 to the first Friday in December{{smart-home}}." },
           { "h3": "CISA Pathways internships" },
-          { "p": "CISA's paid student internships are posted on USAJOBS. Interns who complete 640 hours can be eligible for noncompetitive conversion to a permanent job. Applicants must be U.S. citizens, at least 16, enrolled in school, with a GPA of 2.5 or higher{{cisa-pathways}}." },
+          { "p": "CISA hires students for paid cyber and IT internships and posts the openings on USAJOBS{{cisa-interns}}. Interns who complete 640 hours can be eligible for noncompetitive conversion to a permanent job. Applicants must be U.S. citizens, at least 16, enrolled in school, with a GPA of 2.5 or higher{{cisa-pathways}}." },
           { "p": "Many of these jobs need a security clearance. See [Working in government or defense](/ccair/students/security-clearance/)." }
         ] },
         { "h": "How do I find more scholarships?", "toc": "Search tips", "id": "search-tips", "answer": "**Start a year early, and ask your department.** Schools often know about local scholarships that never appear in national lists.", "blocks": [
@@ -527,13 +528,13 @@
       "disclaimer": "General information, not legal advice. Rules differ by agency and change over time. For your own situation, ask the hiring agency's security office or a qualified attorney.",
       "roles": ["threat-intelligence-analyst", "digital-forensics-investigator", "incident-responder", "systems-security-administrator"],
       "sections": [
-        { "h": "How does a security clearance work?", "toc": "How the process works", "id": "how-the-process-works", "answer": "**An employer sponsors you after a tentative offer, and you then go through the SF-86, an investigation and adjudication.** In the third quarter of fiscal year 2026, the full process took about 82 days for Secret and 146 days for Top Secret.", "blocks": [
+        { "h": "How does a security clearance work?", "toc": "How the process works", "id": "how-the-process-works", "answer": "**An employer sponsors you after a tentative offer, and you then go through the SF-86, an investigation and adjudication.** In the fourth quarter of fiscal year 2026, the full process took an estimated 100 days for Secret and 147 days for Top Secret.", "blocks": [
           { "ol": [
             "**A job offer.** The employer or agency sponsors your clearance after a tentative offer.",
-            "**The questionnaire.** You complete the SF-86 (Questionnaire for National Security Positions) in NBIS eApp, the Defense Counterintelligence and Security Agency (DCSA) system{{isl-eapp}}. The government is replacing the SF-86 with the Personnel Vetting Questionnaire (PVQ), with use in all vetting cases targeted for September 2027{{qpr-q3}}.",
-            "**The investigation.** In the third quarter of fiscal year 2026, initial investigations took about 57 days for Secret and 82 days for Top Secret, counting all cases. The full process, including the decision, took about 82 and 146 days{{qpr-q3}}.",
+            "**The questionnaire.** You complete the SF-86 (Questionnaire for National Security Positions) in NBIS eApp, the Defense Counterintelligence and Security Agency (DCSA) system{{isl-eapp}}. The government is replacing the SF-86 with the Personnel Vetting Questionnaire (PVQ), with use in all vetting cases targeted for September 2027{{qpr-q4}}.",
+            "**The investigation.** Secret clearances fall in the government's Moderate Risk tier and Top Secret in its High Risk tier, which also cover public trust jobs{{pv-basics}}. In the fourth quarter of fiscal year 2026, initial investigations took about 57 days for Moderate Risk and 81 days for High Risk, counting all cases. The full process, including the decision, took an estimated 100 and 147 days{{qpr-q4}}.",
             "**Adjudication.** An adjudicator applies the 13 guidelines in Security Executive Agent Directive 4 (SEAD 4). The review weighs the whole person, including how serious, frequent and recent any conduct was, your age at the time and evidence of rehabilitation. Any doubt is resolved in favor of national security{{sead4}}.",
-            "**Extra steps and continuous vetting.** Some agencies add a polygraph{{icpg}}, and the National Security Agency (NSA) adds a psychological assessment{{nsa-psych}}. Once cleared, you are enrolled in continuous vetting, which has replaced periodic reinvestigations{{qpr-q3}}{{dcsa-cv}}."
+            "**Extra steps and continuous vetting.** Some agencies add a polygraph{{icpg}}, and the National Security Agency (NSA) adds a psychological assessment{{nsa-psych}}. Once cleared, you are enrolled in continuous vetting, which has replaced periodic reinvestigations{{qpr-q4}}{{dcsa-cv}}."
           ] },
           { "p": "Ask the hiring office whether you can start work before the final decision. For federal applications, see [Get hired](/ccair/students/get-hired/#federal-jobs)." }
         ] },
@@ -570,8 +571,8 @@
     "roles": ["soc-analyst", "grc-analyst", "cloud-security-engineer", "application-security-engineer"]
   },
   "refs": {
-    "isc2-workforce-2025": {"publisher": "ISC2", "title": "ISC2 Publishes 2025 Cybersecurity Workforce Study (December 4, 2025)", "url": "https://www.isc2.org/Insights/2025/12/ISC2-Publishes-2025-Cybersecurity-Workforce-Study"},
-    "owasp-llm-top10": {"publisher": "OWASP Gen AI Security Project", "title": "OWASP Top 10 for LLM Applications 2025", "url": "https://genai.owasp.org/llm-top-10/"},
+    "isc2-workforce-2026": {"publisher": "ISC2", "title": "2026 ISC2 Cybersecurity Workforce Study (December 2026)", "url": "https://www.isc2.org/Insights/2026/12/2026-ISC2-Cybersecurity-Workforce-Study"},
+    "owasp-llm-top10": {"publisher": "OWASP Gen AI Security Project", "title": "OWASP Top 10 for LLM Applications 2026", "url": "https://genai.owasp.org/resource/owasp-genai-llm-top-10-2026/"},
     "mitre-atlas": {"publisher": "MITRE", "title": "ATLAS (Adversarial Threat Landscape for Artificial-Intelligence Systems)", "url": "https://atlas.mitre.org/"},
     "nist-aml": {"publisher": "NIST", "title": "NIST AI 100-2 E2025, Adversarial Machine Learning: A Taxonomy and Terminology of Attacks and Mitigations", "url": "https://csrc.nist.gov/news/2025/nist-ai-100-2-adversarial-machine-learning-taxonom"},
     "nist-ai-rmf": {"publisher": "NIST", "title": "AI Risk Management Framework", "url": "https://www.nist.gov/itl/ai-risk-management-framework"},
@@ -626,7 +627,8 @@
     "cisa-careers": { "publisher": "CISA", "title": "Careers", "url": "https://www.cisa.gov/careers" },
     "cyberseek": { "publisher": "CyberSeek", "title": "Cybersecurity supply and demand heat map", "url": "https://www.cyberseek.org/heatmap.html" },
     "isl-eapp": { "publisher": "Defense Counterintelligence and Security Agency", "title": "Industrial Security Letter 2024-02: e-QIP to NBIS eApp", "url": "https://www.dcsa.mil/Portals/128/Documents/CTP/tools/ISL_2024_02_eQIP_to_e_APP.pdf" },
-    "qpr-q3": { "publisher": "Performance Accountability Council", "title": "Trusted Workforce 2.0 quarterly progress report, FY2026 Q3", "url": "https://assets.performance.gov/files/Personnel_Vetting_QPR_(FY26-Q3).pdf" },
+    "qpr-q4": { "publisher": "Performance Accountability Council", "title": "Trusted Workforce 2.0 quarterly progress report, FY2026 Q4", "url": "https://www.performance.gov/assets/files/Personnel_Vetting_QPR_(FY26-Q4).pdf" },
+    "pv-basics": { "publisher": "Performance.gov", "title": "Personnel vetting basics fact sheet", "url": "https://assets.performance.gov/files/PV_Basics_Fact_Sheet.pdf" },
     "sead4": { "publisher": "ODNI (copy hosted by the Department of Energy)", "title": "Security Executive Agent Directive 4: National Security Adjudicative Guidelines", "url": "https://www.energy.gov/sites/prod/files/2018/02/f48/SEAD4_20170608.pdf" },
     "icpg": { "publisher": "ODNI", "title": "ICPG 704.6, Conduct of Polygraph Examinations for Personnel Security Vetting", "url": "https://archive.dni.gov/files/documents/ICPG/ICPG-704-6.pdf" },
     "nsa-psych": { "publisher": "IntelligenceCareers.gov", "title": "NSA suitability process", "url": "https://www.intelligencecareers.gov/nsa/suitability-process" },
@@ -653,6 +655,7 @@
     "wicys-schol": { "publisher": "WiCyS", "title": "WiCyS 2027 scholarships", "url": "https://www.wicys.org/events/wicys-2027/wicys-2027-scholarships/" },
     "cfcse": { "publisher": "ISC2 Center for Cyber Safety and Education", "title": "Academic scholarships", "url": "https://www.iamcybersafe.org/s/academic-scholarships" },
     "cisa-pathways": { "publisher": "CISA", "title": "Pathways interns", "url": "https://www.cisa.gov/careers/work-rolespathways-interns" },
+    "cisa-interns": { "publisher": "CISA", "title": "Cyber and IT interns", "url": "https://www.cisa.gov/careers/work-rolescyber-and-it-interns" },
     "gh-pages": { "publisher": "GitHub Docs", "title": "What is GitHub Pages?", "url": "https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages" },
     "gh-contribute": { "publisher": "GitHub Docs", "title": "Finding ways to contribute to open source on GitHub", "url": "https://docs.github.com/en/get-started/exploring-projects-on-github/finding-ways-to-contribute-to-open-source-on-github" },
     "wicys-chapters": { "publisher": "WiCyS", "title": "Student chapters", "url": "https://www.wicys.org/initiatives/student-chapters/" },
