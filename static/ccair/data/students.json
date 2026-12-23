@@ -3,6 +3,7 @@
   "verified": "October 2026",
   "markup": "Text fields use a small markup that scripts/build-students.mjs renders: [text](url) for links, **text** for bold lead-ins, {{refId}} for a numbered citation to refs.refId, [[role:slug]] for a link to a Pathway Finder role guide. Blocks: p, ul, ol, note, warn, h3, table {caption, head, rows}, cards (the guide's own page list), audiences (the hub's starting-point cards), roleTable (the 14 Pathway Finder roles compared, from pathways.json), catalog (the dataset catalog). Section fields: h (the heading, usually a question), id (the anchor; keep it stable once published, because other pages link to it), toc (short label for On this page), answer (one or two sentences shown under the heading, bold lead first). [[count:datasets]] renders the number of datasets.",
   "changes": [
+    { "date": "2026-12-23", "title": "Certification dates and discounts updated", "url": "/ccair/students/certifications/", "text": "Security+ SY0-801 has launched and the English CySA+ CS0-003 exam has retired. We also reworded the ISC2 free code deadline and corrected the OffSec student discount and Learn One price wording." },
     {"date": "2026-10-26", "title": "New: is AI changing entry-level cybersecurity jobs?", "url": "/ccair/students/get-hired/#ai-and-entry-level-jobs", "text": "Get hired now answers how AI is changing entry-level hiring, with CyberSeek's count of employers asking for AI skills and ISC2's 2025 workforce study, and what students can do about it."},
     {"date": "2026-10-25", "title": "New: how to get into AI security", "url": "/ccair/students/skills/#ai-security", "text": "Build skills now answers how students get into AI security: the shared references most teams start from (OWASP Top 10 for LLM Applications, MITRE ATLAS, NIST's adversarial machine learning taxonomy and AI Risk Management Framework) and two open-source tools for practicing on systems you own."},
     { "date": "2026-10-23", "title": "Question headings, comparison tables, printable pages and a catalog download", "url": "/ccair/students/", "text": "Each section now opens with the question it answers and a short answer. New: a table comparing the 14 Pathway Finder roles, a certification comparison, a printable year-by-year checklist and certification map, a CSV and JSON download of the dataset catalog, starting points for five kinds of students, and this update feed." },
@@ -206,7 +207,7 @@
           { "p": "Experience counts as much as certificates at entry level. In a 2025 ISC2 survey of 929 hiring managers in six countries, 90% would consider entry- and junior-level candidates whose only background was IT work experience. 89% would consider candidates with only entry-level certifications{{isc2-hiring}}. Build your portfolio alongside your first exam." }
         ] },
         { "h": "How do the main certifications compare?", "id": "compare", "toc": "Compare certifications", "answer": "**Entry certifications come first, and the advanced ones assume years of experience.** The CISSP requires five years of full-time security experience.", "blocks": [
-          { "table": { "caption": "Certifications compared: who each is for, when to take it and what it costs (checked October 2026)", "head": ["Certification", "Who it is for", "When to take it", "Price"], "rows": [
+          { "table": { "caption": "Certifications compared: who each is for, when to take it and what it costs (checked December 2026)", "head": ["Certification", "Who it is for", "When to take it", "Price"], "rows": [
             ["CompTIA Security+", "Entry roles, DoD jobs", "Before your first job", "Student pricing{{comptia-student}}"],
             ["ISC2 Certified in Cybersecurity (CC)", "Entry roles", "Before your first job", "US$199{{isc2-pricing}}"],
             ["AWS Certified Cloud Practitioner", "AWS beginners", "Before a cloud role", "US$100{{aws-ccp}}"],
@@ -223,17 +224,17 @@
           { "p": "Prices are exam fees in US dollars unless the row says otherwise, and they change. Confirm each one on the vendor's page before you pay." },
           { "note": "**Print it.** The [certification map](/ccair/students/print/certifications/) puts this comparison and the role table on one page." }
         ] },
-        { "h": "Should I take Security+ SY0-701 or SY0-801?", "toc": "Entry certifications", "id": "entry-certifications", "answer": "**Pick one version and study only for it.** SY0-701 stays available in English until June 11, 2027, and SY0-801 is expected around November 17, 2026.", "blocks": [
-          { "table": { "caption": "Entry certifications, current exams and key dates (checked October 2026)", "head": ["Certification", "Exam", "Date or price to know"], "rows": [
+        { "h": "Should I take Security+ SY0-701 or SY0-801?", "toc": "Entry certifications", "id": "entry-certifications", "answer": "**Pick one version and study only for it.** SY0-801 launched November 17, 2026, and SY0-701 stays available in English until June 11, 2027.", "blocks": [
+          { "table": { "caption": "Entry certifications, current exams and key dates (checked December 2026)", "head": ["Certification", "Exam", "Date or price to know"], "rows": [
             ["CompTIA Security+ (V7)", "SY0-701", "English retires June 11, 2027{{secplus-v7}}"],
-            ["CompTIA Security+ (V8)", "SY0-801", "Expected around November 17, 2026{{secplus-v8}}"],
+            ["CompTIA Security+ (V8)", "SY0-801", "Launched November 17, 2026{{secplus-v8}}"],
             ["ISC2 Certified in Cybersecurity (CC)", "CC", "US$199 exam fee{{isc2-pricing}}"]
           ] } },
           { "p": "Pick one Security+ version and study only for it. SY0-701 stays available in English until June 11, 2027, and SY0-801 adds objectives on risks in AI systems, models, prompts and data exposure{{secplus-v8}}." },
-          { "p": "ISC2 ended its free One Million Certified in Cybersecurity program on May 20, 2026. If you hold an unexpired free code, you must take the exam by December 31, 2026{{isc2-1mcc}}." }
+          { "p": "ISC2 ended its free One Million Certified in Cybersecurity program on May 20, 2026. Unexpired free codes are good only for exams taken by December 31, 2026{{isc2-1mcc}}." }
         ] },
         { "h": "Which cloud security certification should I start with?", "toc": "Cloud certifications", "id": "cloud-certifications", "answer": "**A fundamentals exam for the cloud your target employers name.** Save specialty and professional exams until you have secured real workloads.", "blocks": [
-          { "table": { "caption": "Cloud certifications and what to know (checked October 2026)", "head": ["Certification", "Level", "Price or date to know"], "rows": [
+          { "table": { "caption": "Cloud certifications and what to know (checked December 2026)", "head": ["Certification", "Level", "Price or date to know"], "rows": [
             ["AWS Certified Cloud Practitioner", "Foundational", "US$100{{aws-ccp}}"],
             ["Microsoft Azure Fundamentals", "AZ-900", "Price set by country{{ms-az900}}"],
             ["Microsoft Security, Compliance, and Identity Fundamentals", "SC-900", "Price set by country{{ms-sc900}}"],
@@ -245,21 +246,21 @@
           { "p": "Save the specialty and professional exams until you have built and secured real workloads. Microsoft's SC-500 exam leads to the Cloud and AI Security Engineer Associate credential{{ms-sc500}}. AWS has used exam SCS-C03 since December 2, 2025{{aws-scs-doc}}." }
         ] },
         { "h": "Which certifications help for a SOC analyst job?", "toc": "Security operations certifications", "id": "security-operations-certifications", "answer": "**An entry certification first, then CySA+ as a second one.** CompTIA recommends about four years of experience for CySA+, and Splunk certifications help when postings name Splunk.", "blocks": [
-          { "table": { "caption": "Security operations center (SOC) and analyst certifications (checked October 2026)", "head": ["Certification", "Exam", "Date or price to know"], "rows": [
+          { "table": { "caption": "Security operations center (SOC) and analyst certifications (checked December 2026)", "head": ["Certification", "Exam", "Date or price to know"], "rows": [
             ["CompTIA CySA+ (V4)", "CS0-004", "Launched June 23, 2026{{cysa-v4}}"],
-            ["CompTIA CySA+ (V3)", "CS0-003", "English retires December 22, 2026{{cysa}}"],
+            ["CompTIA CySA+ (V3)", "CS0-003", "English retired December 22, 2026; other languages until March 23, 2027{{cysa}}"],
             ["Splunk Core Certified User", "Splunk", "US$130 per attempt{{splunk-user}}"],
             ["Splunk Certified Cybersecurity Defense Analyst", "Splunk", "US$130 per attempt{{splunk-cda}}"]
           ] } },
-          { "p": "CySA+ suits security operations center (SOC) and vulnerability analyst roles, and CompTIA recommends about four years of experience in them{{cysa-v4}}. Treat it as a second certification." },
+          { "p": "CySA+ suits security operations center (SOC) and vulnerability analyst roles, and CompTIA recommends about four years of experience in them{{cysa-v4}}. Treat it as a second certification. Study for the current exam, CS0-004{{cysa-v4}}." },
           { "p": "Splunk (now part of Cisco) is a log search and security information and event management (SIEM) platform{{splunk-cda}}. If postings for your target role name Splunk, its certifications show that you can search and investigate in it." }
         ] },
         { "h": "Is OSCP worth it for a student?", "toc": "Offensive security certifications", "id": "offensive-security-certifications", "answer": "**Not as a first purchase.** The PEN-200 course with one exam attempt costs US$1,749, so build your skills on free platforms first.", "blocks": [
-          { "table": { "caption": "Penetration testing certifications (checked October 2026)", "head": ["Certification", "Course or exam", "Date or price to know"], "rows": [
+          { "table": { "caption": "Penetration testing certifications (checked December 2026)", "head": ["Certification", "Course or exam", "Date or price to know"], "rows": [
             ["CompTIA PenTest+", "PT0-003", "Launched December 17, 2024{{pentest}}"],
             ["OffSec OSCP+", "PEN-200", "US$1,749 course and one exam attempt{{offsec-pricing}}"]
           ] } },
-          { "p": "PEN-200 (Penetration Testing with Kali Linux) leads to the OSCP+ certification, which expires after three years. Passing also earns the OSCP, which does not expire{{offsec-pen200}}. OffSec's Learn One subscription costs US$2,749 a year, and full-time college students can get up to 10% off it{{offsec-pricing}}." },
+          { "p": "PEN-200 (Penetration Testing with Kali Linux) leads to the OSCP+ certification, which expires after three years. Passing also earns the OSCP, which does not expire{{offsec-pen200}}. OffSec's Learn One subscription lists at US$2,749 a year before discounts{{offsec-pricing}}. Students in a degree program may be eligible for 10% off it{{offsec-student}}." },
           { "p": "That is a lot of money for a hard exam. Build your skills on free platforms first, and buy the course when the free material feels easy." }
         ] },
         { "h": "When should I get the CISSP?", "toc": "Later, with experience", "id": "later-with-experience", "answer": "**After five years of full-time security experience, or as an Associate of ISC2 while you earn it.** A relevant degree can count for one year, and internships count as experience.", "blocks": [
@@ -276,7 +277,7 @@
             "**CompTIA.** Verify your student status through SheerID to get academic pricing{{comptia-student}}.",
             "**ISC2 Candidate.** The first year is free, then US$50 a year. It includes 10% off ISC2's official online self-paced training{{isc2-candidate}}.",
             "**Microsoft.** Academic exam pricing after you verify your student status{{ms-student}}.",
-            "**OffSec.** Up to 10% off Learn One for full-time college students{{offsec-pricing}}.",
+            "**OffSec.** Students in a degree program may be eligible for 10% off Learn One{{offsec-student}}.",
             "**ISACA.** Student membership is US$25 a year plus local chapter dues{{isaca}}."
           ] },
           { "p": "Ask your department about vouchers before you pay full price." }
@@ -684,6 +685,7 @@
     "splunk-cda": { "publisher": "Splunk", "title": "Splunk Certified Cybersecurity Defense Analyst", "url": "https://www.splunk.com/en_us/training/certification-track/splunk-certified-cybersecurity-defense-analyst.html" },
     "offsec-pen200": { "publisher": "OffSec", "title": "PEN-200: Penetration Testing with Kali Linux (OSCP+)", "url": "https://www.offsec.com/courses/pen-200/" },
     "offsec-pricing": { "publisher": "OffSec", "title": "Individual pricing", "url": "https://www.offsec.com/pricing/individual/" },
+    "offsec-student": { "publisher": "OffSec", "title": "Do you offer student discounts?", "url": "https://help.offsec.com/hc/en-us/articles/4415856211348-Do-you-offer-student-discounts" },
     "udel-resume": { "publisher": "University of Delaware Lerner College", "title": "Undergraduate resume guide", "url": "https://my.lerner.udel.edu/wp-content/uploads/NEW_Undergrad_Resume_Guide.pdf" },
     "mit-resume": { "publisher": "MIT Career Advising & Professional Development", "title": "Career toolkit: crafting an effective resume", "url": "https://capd.mit.edu/resources/career-toolkit-crafting-an-effective-resume/" },
     "vt-ats": { "publisher": "Virginia Tech Career and Professional Development", "title": "What is an applicant tracking system? Your questions answered", "url": "https://career.vt.edu/blog/2026/07/29/what-is-an-applicant-tracking-system-your-questions-answered/" },
