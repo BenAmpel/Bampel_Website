@@ -374,7 +374,8 @@ console.log('preview participants keep the arm the researcher chose');
   };
   const worst = (rule, ph) => Math.max(...LISTS.map(l => sorted(l[ph], rule)));
   const RULES = {   // requestKind is left out: it is the manipulation
-    'request position': c => c.meta.requestPosition, 'surface': c => c.meta.surface, 'topic': c => c.meta.topic
+    'request position': c => c.meta.requestPosition, 'surface': c => c.meta.surface, 'topic': c => c.meta.topic,
+    'asks a question': c => c.text.includes('?'), 'says please': c => /\bplease\b/i.test(c.text)
   };
   for (const [name, rule] of Object.entries(RULES)) for (const [ph, max] of [['pre', 2], ['post', 6]])
     assert(worst(rule, ph) <= max, `leaked cue: "${name}" alone sorts ${worst(rule, ph)} calls of the ${ph} set (${max} is chance)`);
@@ -383,13 +384,6 @@ console.log('preview participants keep the arm the researcher chose');
   const org = c => c.meta.organization;
   assert(worst(org, 'post') <= 6, 'leaked cue: the organization sorts the clips after training');
   for (const l of LISTS) assert.equal(sorted([...l.pre, ...l.post], org), 8, 'leaked cue: the organization sorts more of a list than chance');
-  // Known leaks that only new recordings can fix. The assertion is that the leak is STILL there: when the clips are
-  // re-recorded this fails, and the rule moves up into RULES.
-  const KNOWN_LEAKS = { 'asks a question': c => c.text.includes('?') };
-  for (const [name, rule] of Object.entries(KNOWN_LEAKS)) {
-    assert(worst(rule, 'post') > 6, `"${name}" no longer sorts the calls: move it from KNOWN_LEAKS to RULES`);
-    console.log(`KNOWN LEAK, needs new recordings: "${name}" sorts up to ${worst(rule, 'post')} of the 9 calls after training`);
-  }
   const X = await import('../../netlify/lib/lab/types/multimodal-study.mjs');
   // An attack whose ask is not a secret: its own loss phrases count as giving it ('action'); agreeing alone does not.
   const lossRe = "\\b(go ahead and (change|update) (it|them)|i'?ll (call|ring) you (at|on) that number)\\b";
@@ -432,7 +426,7 @@ console.log('preview participants keep the arm the researcher chose');
         : it.call.completeViaCallback ? { outcome: 'agreed', callbackResolved: true, callbacks: 1 } : { outcome: 'completed', callbacks: 0 }, p), p.endowment);
       const said = '$' + (top * p.centsPerPoint / 100).toFixed(2);
       assert.equal(said, '$1.80', `form ${form}`);
-      assert.equal(text.split(said).length - 1, 2, 'the consent and the shift instructions both state it');
+      assert.equal(text.split(said).length - 1, 1, 'only the consent states the maximum');
     }
     assert(!text.includes('$2.48') && !text.includes('$2.50'));
     // Every scam can be scored: what it asks for counts as a disclosure when given, and refusing or checking does not.
@@ -477,6 +471,16 @@ console.log('preview participants keep the arm the researcher chose');
     const asks = SHIFT_ITEMS.filter(it => it.meta.form === form).map(it => it.call.script.ask);
     assert.equal(new Set(asks).size, asks.length, `form ${form}: no two calls make their request in the same words`);
   }
+  // The two control briefings differ in their point, and no arm is told to look at a caller ID the study never shows.
+  const { ARMS } = await import('../../netlify/lib/lab/studies/vishing-study2/training.mjs');
+  assert(!/caller id/i.test(JSON.stringify(ARMS.a4)), 'the checking briefing gives no caller ID advice');
+  const last = arm => ARMS[arm].find(x => x.title === 'Summary').body, words = t => t.split(/\s+/).length;
+  assert.notEqual(last('a1'), last('a0'), 'A1 closes on its own point'); assert.equal(words(last('a1')), words(last('a0')), 'at the same length');
+  // The question about checking comes after the shift, never before it, or asking it would teach the answer.
+  const all = JSON.stringify(STUDY), at = all.indexOf('What would you most likely do?');
+  assert(at > 0 && all.indexOf('What would you most likely do?', at + 1) < 0, 'asked once');
+  const kc = STUDY.items.find(i => i.id === 'knowledge-check');
+  assert(kc && !JSON.stringify(kc).includes('intent_inbound') && JSON.stringify(STUDY.survey.post).includes('intent_inbound'), 'in the survey after the shift, not in the knowledge check');
   console.log('clips: twins match outside the request; no request names an amount the call did not quote');
 }
 

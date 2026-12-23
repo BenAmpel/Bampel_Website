@@ -1,4 +1,4 @@
-# Simulated Vishing Study 2 export, in the 135 columns of export-columns.csv (the live export has more), with known effects planted,
+# Simulated Vishing Study 2 export, in the 134 columns of export-columns.csv (the live export has more), with known effects planted,
 # so analyze_study2.R can be checked for recovering them before any real data exist. Base R only.
 #
 #   Rscript simulate_export.R [out.csv] [n_per_arm] [seed]

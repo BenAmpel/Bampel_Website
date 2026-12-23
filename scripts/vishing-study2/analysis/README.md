@@ -19,9 +19,9 @@ before anything is reported.
 | File | What it does |
 |---|---|
 | `analyze_study2.R` | The preregistered tests (H1 to H4, pooled clips and S2 to S5) on the lab's trials export (`admin/export.csv`). Writes `<prefix>_results.csv`. |
-| `simulate_export.R` | A simulated export in the 135 columns of `export-columns.csv` (a subset: the live export has since gained columns, so read by name), with known effects planted, or none (`null`). |
+| `simulate_export.R` | A simulated export in the 134 columns of `export-columns.csv` (a subset: the live export has since gained columns, so read by name), with known effects planted, or none (`null`). |
 | `summarize_validation.R` | Recovery of the planted effects and the false-positive rate across many simulated runs. |
-| `export-columns.csv` | The export header the simulator copies; refresh it from a real export if the platform adds columns. |
+| `export-columns.csv` | The export header the simulator copies; refresh it from a real export if the platform adds columns. `intent_inbound` is not in it: since 2026-12-22 it is asked in the survey after the shift, not in the knowledge check. |
 
 ```bash
 Rscript simulate_export.R sim.csv 150 11            # planted effects, 150 per arm, seed 11
