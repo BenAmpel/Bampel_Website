@@ -124,6 +124,7 @@ function linkRecord(a, main, byKeyboard) {
 }
 // The middle of the element is on screen and, outside the sticky nav, below it.
 function inViewport(el) {
+  if (el.closest('.sheet')) return false; // the open menu is about to unmount with anything focused in it
   const r = el.getBoundingClientRect(), bar = document.querySelector('.nav');
   const top = bar && !bar.contains(el) ? bar.getBoundingClientRect().bottom : 0, middle = r.top + r.height / 2;
   return r.width > 1 && r.height > 1 && middle >= top && middle <= window.innerHeight && window.getComputedStyle(el).visibility !== 'hidden';
@@ -211,6 +212,9 @@ function CCAIRApp() {
     shownPage.current = page;
     if (pageFromPath() === page) settled.current = true;
     if (cancelRestore.current) cancelRestore.current();
+    // Back or forward with the mobile menu open: the menu closes only after this effect, and its scroll lock on <html>
+    // would swallow the scroll below.
+    document.documentElement.classList.remove('menu-open');
     const main = mainRef.current;
     const saved = byHistory.current && settled.current ? positions.get(entryKey()) : null;
     if (!saved || saved.y < 1) {

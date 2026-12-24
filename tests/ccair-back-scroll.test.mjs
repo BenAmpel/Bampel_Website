@@ -24,7 +24,7 @@ async function boot({ path = '/ccair/', navigationApi = true, viewTransitions = 
   const dom = new JSDOM(read('index.html'), { url: 'http://localhost' + path, runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window, doc = w.document;
   windows.push(w);
-  const env = { w, doc, y: 0, height: 10000, boxes: [] }; // boxes: [selector, top in the document]
+  const env = { w, doc, y: 0, height: 10000, boxes: [], lost: 0 }; // boxes: [selector, top in the document]
   w.fetch = async (url) => ({ ok: true, json: async () => JSON.parse(read(url.replace('/ccair/', ''))) });
   w.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} });
   w.IntersectionObserver = class { observe() {} unobserve() {} disconnect() {} };
@@ -33,7 +33,11 @@ async function boot({ path = '/ccair/', navigationApi = true, viewTransitions = 
   const clamp = (top) => Math.max(0, Math.min(top, env.height - w.innerHeight));
   Object.defineProperty(w, 'scrollY', { get: () => env.y });
   Object.defineProperty(doc.documentElement, 'scrollHeight', { get: () => env.height });
-  w.scrollTo = (a, b) => { env.y = clamp(typeof a === 'object' ? a.top : b); };
+  // The open menu locks the page (overflow hidden on <html>), so a scroll made then goes nowhere.
+  w.scrollTo = (a, b) => {
+    if (doc.documentElement.classList.contains('menu-open')) { env.lost += 1; return; }
+    env.y = clamp(typeof a === 'object' ? a.top : b);
+  };
   w.Element.prototype.getBoundingClientRect = function () {
     const box = env.boxes.find(([selector]) => this.matches(selector));
     // Unlisted elements are off screen, except the sticky nav at the top of the window.
@@ -118,11 +122,31 @@ for (const navigationApi of [true, false]) {
   test(`${mode}: a filtered list keeps its position through replaceState`, async () => {
     const app = await boot({ navigationApi });
     await app.click('/ccair/publications/');
-    assert.ok(app.doc.querySelector('main .pub-list'), 'the list is loaded');
+    app.w.history.replaceState(null, '', '/ccair/publications/?type=journal'); // as the filter effect does
     app.y = 1200;
     await app.click('/ccair/people/');
     await app.go(-1);
     near(app.y, 1200, 'back');
+    assert.equal(app.w.location.search, '?type=journal');
+  });
+
+  test(`${mode}: back with the menu open restores the position, and focus does not stay in the menu`, async () => {
+    const app = await boot({ navigationApi });
+    app.y = 1800;
+    await app.click('/ccair/publications/');
+    app.y = 0;
+    await app.go(-1); // home, then forward again so the entry left by the menu link is a click
+    await app.click('/ccair/people/');
+    app.boxes = [['.sheet a', app.y + 100]];
+    app.y = 600;
+    app.doc.querySelector('.menu-btn').click();
+    await tick();
+    assert.ok(app.doc.documentElement.classList.contains('menu-open'), 'the menu is open');
+    app.boxes = [['.sheet a', 1900], ['main h2', 1900]];
+    await app.go(-1);
+    near(app.y, 1800, 'back');
+    assert.equal(app.lost, 0, 'no scroll was tried while the menu locked the page');
+    assert.ok(app.focused() !== app.doc.body && !app.focused().closest('.sheet'), 'focus is on the page');
   });
 
   test(`${mode}: waits for a short page to grow`, async () => {
