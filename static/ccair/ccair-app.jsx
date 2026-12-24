@@ -111,36 +111,120 @@ function routeTo(next, apply) {
   vt.finished.finally(() => { if (activeTransition === vt) { activeTransition = null; delete document.documentElement.dataset.vt; } });
 }
 
+// Back and forward return to where the visitor left that history entry. Positions are kept in memory only, so after a
+// reload Back lands at the top. Entries are told apart by the Navigation API's key, which survives the replaceState calls
+// of the Publications filter. Browsers without it use the pathname, so two visits to one page share one position.
+const positions = new Map(); // entry key -> { y, link: the link clicked to leave, or null }
+const entryKey = () => window.navigation?.currentEntry?.key || window.location.pathname;
+
+function linkRecord(a, main, byKeyboard) {
+  const inMain = !!main && main.contains(a), href = a.getAttribute('href');
+  const same = [...(inMain ? main : document).querySelectorAll('a[href]')].filter((el) => el.getAttribute('href') === href);
+  return { inMain, href, index: same.indexOf(a), byKeyboard };
+}
+// The middle of the element is on screen and, outside the sticky nav, below it.
+function inViewport(el) {
+  const r = el.getBoundingClientRect(), bar = document.querySelector('.nav');
+  const top = bar && !bar.contains(el) ? bar.getBoundingClientRect().bottom : 0, middle = r.top + r.height / 2;
+  return r.width > 1 && r.height > 1 && middle >= top && middle <= window.innerHeight && window.getComputedStyle(el).visibility !== 'hidden';
+}
+// Focus after returning part-way down a page: the link the visitor left by, else the first heading on screen, else main.
+function focusRestored(main, link) {
+  const left = link && [...(link.inMain ? main : document).querySelectorAll('a[href]')].filter((el) => el.getAttribute('href') === link.href)[link.index];
+  // The ring shows only if the link was used from the keyboard (WebKit would otherwise ring it after a mouse click).
+  if (left && inViewport(left)) { left.focus({ preventScroll: true, focusVisible: link.byKeyboard }); return; }
+  const target = [...main.querySelectorAll('h1, h2, h3, h4')].find(inViewport) || main;
+  target.setAttribute('tabindex', '-1');
+  target.focus({ preventScroll: true, focusVisible: false }); // a heading is not a control: no ring
+}
+const scrollToY = (y) => window.scrollTo({ top: y, left: 0, behavior: 'instant' });
+// scrollTo stops silently at the end of a page that is still short. Wait up to 5 s for it to grow; the visitor's first
+// wheel, touch, pointer or key input, or a new route, cancels. Returns the cancel function.
+function whenTallEnough(y, done, onEnd) {
+  const inputs = ['wheel', 'touchstart', 'pointerdown', 'keydown'], until = performance.now() + 5000;
+  let frame = 0;
+  const stop = () => {
+    window.cancelAnimationFrame(frame);
+    inputs.forEach((type) => window.removeEventListener(type, stop, true));
+    onEnd();
+  };
+  const step = () => {
+    if (document.documentElement.scrollHeight - window.innerHeight >= y - 1) { stop(); done(); }
+    else if (performance.now() > until) stop();
+    else frame = window.requestAnimationFrame(step);
+  };
+  inputs.forEach((type) => window.addEventListener(type, stop, { capture: true, passive: true }));
+  frame = window.requestAnimationFrame(step);
+  return stop;
+}
+
 function CCAIRApp() {
   const [page, setPage] = useState(() => pageFromPath());
   const mainRef = useRef(null);
   const firstRender = useRef(true);
+  const shownPage = useRef(page); // the page in the DOM
+  const settled = useRef(true); // false from a route change until its page is in the DOM: scrollY is not yet its own
+  const currentKey = useRef(null); // by popstate time the browser is already on the new entry
+  const byHistory = useRef(false); // the latest route change came from back or forward
+  const cancelRestore = useRef(null); // set while a restore waits for the page to grow
 
   // Links to other CCAIR pages change the page in place (pushState); the back and forward buttons work (popstate); a
   // link that is not a CCAIR page, or a modified click, behaves as a normal link.
   useEffect(() => {
     document.documentElement.dataset.page = pageFromPath();
+    currentKey.current = entryKey();
+    // Not while a page change or a restore is pending: scrollY would overwrite a good position.
+    const canSave = () => settled.current && !cancelRestore.current;
+    const go = (next) => {
+      if (cancelRestore.current) cancelRestore.current();
+      currentKey.current = entryKey();
+      if (next !== shownPage.current) settled.current = false;
+      routeTo(next, () => setPage(next));
+    };
     const onClick = (event) => {
       const t = appLinkTarget(event);
       if (!t) return;
       event.preventDefault();
-      if (t.url.href !== window.location.href) window.history.pushState(null, '', t.url.pathname + t.url.search + t.url.hash);
-      routeTo(t.page, () => setPage(t.page));
+      if (t.url.href !== window.location.href) {
+        if (canSave()) positions.set(entryKey(), { y: window.scrollY, link: linkRecord(event.target.closest('a[href]'), mainRef.current, event.detail === 0) });
+        window.history.pushState(null, '', t.url.pathname + t.url.search + t.url.hash);
+      }
+      byHistory.current = false;
+      go(t.page);
     };
-    const onPop = () => { const next = pageFromPath(); routeTo(next, () => setPage(next)); };
+    const onPop = () => {
+      // Left by back or forward, so no link to return focus to.
+      if (canSave()) positions.set(currentKey.current, { y: window.scrollY, link: null });
+      else if (cancelRestore.current && positions.has(currentKey.current)) positions.get(currentKey.current).link = null;
+      byHistory.current = true;
+      go(pageFromPath());
+    };
     document.addEventListener('click', onClick);
     window.addEventListener('popstate', onPop);
     return () => { document.removeEventListener('click', onClick); window.removeEventListener('popstate', onPop); };
   }, []);
 
-  // Layout effect: the scroll reset and focus happen in the same commit as the new page, inside the view transition.
+  // Layout effect: the scroll position and focus are set in the same commit as the new page, inside the view transition.
   useLayoutEffect(() => {
     syncHead(page);
     if (firstRender.current) { firstRender.current = false; return; }
-    window.scrollTo(0, 0);
-    // Move focus to the new page so screen readers announce it.
-    const h1 = mainRef.current && mainRef.current.querySelector('h1');
-    if (h1) { h1.setAttribute('tabindex', '-1'); h1.focus({ preventScroll: true }); }
+    shownPage.current = page;
+    if (pageFromPath() === page) settled.current = true;
+    if (cancelRestore.current) cancelRestore.current();
+    const main = mainRef.current;
+    const saved = byHistory.current && settled.current ? positions.get(entryKey()) : null;
+    if (!saved || saved.y < 1) {
+      window.scrollTo(0, 0);
+      // Move focus to the new page so screen readers announce it.
+      const h1 = main && main.querySelector('h1');
+      if (h1) { h1.setAttribute('tabindex', '-1'); h1.focus({ preventScroll: true }); }
+      return;
+    }
+    const focus = () => focusRestored(main, saved.link);
+    scrollToY(saved.y);
+    focus();
+    if (Math.abs(window.scrollY - saved.y) < 2) return;
+    cancelRestore.current = whenTallEnough(saved.y, () => { scrollToY(saved.y); focus(); }, () => { cancelRestore.current = null; });
   }, [page]);
 
   const pages = { home: HomePage, research: ResearchPage, publications: PublicationsPage, people: PeoplePage, resources: ResourcesPage, materials: MaterialsPage, about: AboutPage, contact: ContactPage, notfound: NotFoundView };
