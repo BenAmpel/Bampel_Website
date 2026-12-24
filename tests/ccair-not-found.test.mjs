@@ -9,6 +9,8 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { JSDOM } from 'jsdom';
+// ci.yml names each test file, so the in-app route change tests (canonical, og:url, not-found head) run from here.
+import './ccair-route-address.test.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const hasBuild = fs.existsSync(path.join(ROOT, 'public/ccair/404.html'));

@@ -37,6 +37,29 @@ function pageFromPath(pathname) {
   return segs.length === 1 && segs[0] !== 'home' && VALID_PAGES.includes(segs[0]) ? segs[0] : 'notfound';
 }
 const pathFor = (page) => (page === 'home' ? '/ccair/' : `/ccair/${page}/`);
+// The head tags that name the page, kept in step with in-app route changes the way scripts/build-ccair.js writes them
+// into each prerendered shell. The not-found view has no address and is noindex, as in 404.html.
+function setHeadTag(selector, tagName, attrs) {
+  let el = document.head.querySelector(selector);
+  if (!el) { el = document.createElement(tagName); document.head.appendChild(el); }
+  Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v));
+}
+const removeHeadTag = (selector) => document.head.querySelectorAll(selector).forEach((el) => el.remove());
+function syncHead(page) {
+  const title = TITLES[page] || TITLES.home;
+  document.title = title;
+  setHeadTag('meta[property="og:title"]', 'meta', { property: 'og:title', content: title });
+  setHeadTag('meta[name="twitter:title"]', 'meta', { name: 'twitter:title', content: title });
+  if (page === 'notfound') {
+    removeHeadTag('link[rel="canonical"], meta[property="og:url"]');
+    setHeadTag('meta[name="robots"]', 'meta', { name: 'robots', content: 'noindex' });
+    return;
+  }
+  const address = `https://bampel.com${pathFor(page)}`; // never from location: no query string, no preview host
+  removeHeadTag('meta[name="robots"]');
+  setHeadTag('link[rel="canonical"]', 'link', { rel: 'canonical', href: address });
+  setHeadTag('meta[property="og:url"]', 'meta', { property: 'og:url', content: address });
+}
 (function upgradeHashRoute() {
   const m = /^#\/([a-z]*)(\?[^#]*)?/.exec(window.location.hash);
   if (!m) return;
@@ -112,7 +135,7 @@ function CCAIRApp() {
 
   // Layout effect: the scroll reset and focus happen in the same commit as the new page, inside the view transition.
   useLayoutEffect(() => {
-    document.title = TITLES[page] || TITLES.home;
+    syncHead(page);
     if (firstRender.current) { firstRender.current = false; return; }
     window.scrollTo(0, 0);
     // Move focus to the new page so screen readers announce it.
