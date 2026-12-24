@@ -505,13 +505,13 @@ footer .photo-credits p { margin-top: 6px; }
 
   /* Black text on white */
   main.guide :is(h1, h2, h3, h4, p, li, dt, dd, small, span, b, strong, em, code, td, th, caption, summary, label, sup, a),
-  main.guide .grad, main.guide .lede, main.guide .answer b, main.guide .badge, main.guide .eyebrow { color: #000 !important; background: none !important; -webkit-text-fill-color: #000 !important; }
+  main.guide .grad, main.guide .lede, main.guide .answer b, main.guide .badge, main.guide .eyebrow, main.guide .warn { color: #000 !important; background: none !important; -webkit-text-fill-color: #000 !important; }
   main.guide a { text-decoration: underline !important; }
   main.guide .grad { background-image: none !important; }
   main.guide .badge, main.guide .eyebrow { border: 1px solid #555 !important; }
 
   /* Cards, panels and answer boxes: plain outlines */
-  main.guide :is(.card, .keyfacts > div, .numbers > div, .res a, .note, .answer, .ds article, .faq details, .table-wrap, .download) { background: none !important; border-color: #777 !important; border-radius: 0 !important; }
+  main.guide :is(.card, .keyfacts > div, .numbers > div, .res a, .note, .answer, .ds article, .faq details, .table-wrap, .download, .warn) { background: none !important; border-color: #777 !important; border-radius: 0 !important; }
   main.guide .answer { border-left: 3px solid #000 !important; }
 
   /* Web addresses after external links; in-page anchors, site paths and mailto links print as they are */
@@ -528,8 +528,8 @@ footer .photo-credits p { margin-top: 6px; }
   main.guide :is(td, th) { border-color: #777 !important; }
 
   /* Safari (WebKit) cuts lines in half when a page ends inside a grid, so lists and card pairs are plain blocks on paper */
-  main.guide :is(ul.list, ol.list, ol.refs, .certs ul, .res) { display: block !important; }
-  main.guide :is(ul.list, ol.list, ol.refs, .certs ul, .res) > * + * { margin-top: 7pt; }
+  main.guide :is(ul.list, ol.list, ol.refs, .certs ul, .res, .faq) { display: block !important; }
+  main.guide :is(ul.list, ol.list, ol.refs, .certs ul, .res, .faq) > * + * { margin-top: 7pt; }
   main.guide :is(.keyfacts, .numbers, .certs) { display: block !important; }
   main.guide :is(.keyfacts, .numbers, .certs) > div { display: inline-block; vertical-align: top; width: 47.5%; margin: 0 1.5% 8pt 0; }
 
