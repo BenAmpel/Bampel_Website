@@ -13,6 +13,8 @@ import { JSDOM } from 'jsdom';
 import './ccair-route-address.test.mjs';
 // Back and forward restoring the scroll position, the same way.
 import './ccair-back-scroll.test.mjs';
+// Links with a #fragment landing on their target, the same way.
+import './ccair-fragment-links.test.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const hasBuild = fs.existsSync(path.join(ROOT, 'public/ccair/404.html'));

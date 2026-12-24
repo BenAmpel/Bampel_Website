@@ -139,9 +139,9 @@ function focusRestored(main, link) {
   target.focus({ preventScroll: true, focusVisible: false }); // a heading is not a control: no ring
 }
 const scrollToY = (y) => window.scrollTo({ top: y, left: 0, behavior: 'instant' });
-// scrollTo stops silently at the end of a page that is still short. Wait up to 5 s for it to grow; the visitor's first
-// wheel, touch, pointer or key input, or a new route, cancels. Returns the cancel function.
-function whenTallEnough(y, done, onEnd) {
+// Calls tick once a frame until it returns true or 5 s pass; the visitor's first wheel, touch, pointer or key input, or a
+// new route, ends it too. Returns the cancel function.
+function watchFrames(tick, onEnd) {
   const inputs = ['wheel', 'touchstart', 'pointerdown', 'keydown'], until = performance.now() + 5000;
   let frame = 0;
   const stop = () => {
@@ -150,13 +150,45 @@ function whenTallEnough(y, done, onEnd) {
     onEnd();
   };
   const step = () => {
-    if (document.documentElement.scrollHeight - window.innerHeight >= y - 1) { stop(); done(); }
-    else if (performance.now() > until) stop();
+    if (tick() || performance.now() > until) stop();
     else frame = window.requestAnimationFrame(step);
   };
   inputs.forEach((type) => window.addEventListener(type, stop, { capture: true, passive: true }));
   frame = window.requestAnimationFrame(step);
   return stop;
+}
+// scrollTo stops silently at the end of a page that is still short: wait for it to grow.
+const whenTallEnough = (y, done, onEnd) => watchFrames(() => {
+  if (document.documentElement.scrollHeight - window.innerHeight < y - 1) return false;
+  done();
+  return true;
+}, onEnd);
+// A #fragment from another page or on first load: the browser looks for it before the app has drawn the page. Scroll to
+// the target (below the sticky nav, by the scroll-padding in ccair.css) and focus it once it is there, and follow it
+// while data loading above it moves it. A scroll of more than 40 px with no change in layout is the visitor's own and ends
+// it; a smaller one is corrected (WebKit can nudge the window a few px off the target after a first load).
+function followFragment(main, hash, onEnd) {
+  let id = hash.slice(1);
+  try { id = decodeURIComponent(id); } catch (e) { /* malformed: compared as written */ }
+  if (!main || !id || id[0] === '/') return null;
+  let layout = '', y = window.scrollY, focused = null;
+  return watchFrames(() => {
+    const found = document.getElementById(id), el = found && main.contains(found) ? found : null;
+    const now = `${document.documentElement.scrollHeight} ${el ? Math.round(el.getBoundingClientRect().top + window.scrollY) : ''}`;
+    const drift = Math.abs(window.scrollY - y);
+    if (now === layout && (drift <= 1 || drift > 40)) return drift > 40;
+    layout = now;
+    if (el) {
+      el.scrollIntoView({ block: 'start', behavior: 'instant' });
+      if (el !== focused) {
+        if (el.tabIndex < 0) el.setAttribute('tabindex', '-1');
+        el.focus({ preventScroll: true, focusVisible: false }); // not a control: no ring
+        focused = el;
+      }
+    }
+    y = window.scrollY;
+    return false;
+  }, onEnd);
 }
 
 function CCAIRApp() {
@@ -168,6 +200,7 @@ function CCAIRApp() {
   const currentKey = useRef(null); // by popstate time the browser is already on the new entry
   const byHistory = useRef(false); // the latest route change came from back or forward
   const cancelRestore = useRef(null); // set while a restore waits for the page to grow
+  const cancelFollow = useRef(null); // ends following a #fragment target; unlike a restore, the position counts as is
 
   // Links to other CCAIR pages change the page in place (pushState); the back and forward buttons work (popstate); a
   // link that is not a CCAIR page, or a modified click, behaves as a normal link.
@@ -178,6 +211,7 @@ function CCAIRApp() {
     const canSave = () => settled.current && !cancelRestore.current;
     const go = (next) => {
       if (cancelRestore.current) cancelRestore.current();
+      if (cancelFollow.current) cancelFollow.current();
       currentKey.current = entryKey();
       if (next !== shownPage.current) settled.current = false;
       routeTo(next, () => setPage(next));
@@ -208,20 +242,24 @@ function CCAIRApp() {
   // Layout effect: the scroll position and focus are set in the same commit as the new page, inside the view transition.
   useLayoutEffect(() => {
     syncHead(page);
-    if (firstRender.current) { firstRender.current = false; return; }
+    const main = mainRef.current;
+    const seekFragment = () => { cancelFollow.current = followFragment(main, window.location.hash, () => { cancelFollow.current = null; }); };
+    if (firstRender.current) { firstRender.current = false; seekFragment(); return; }
     shownPage.current = page;
     if (pageFromPath() === page) settled.current = true;
     if (cancelRestore.current) cancelRestore.current();
+    if (cancelFollow.current) cancelFollow.current();
     // Back or forward with the mobile menu open: the menu closes only after this effect, and its scroll lock on <html>
     // would swallow the scroll below.
     document.documentElement.classList.remove('menu-open');
-    const main = mainRef.current;
     const saved = byHistory.current && settled.current ? positions.get(entryKey()) : null;
     if (!saved || saved.y < 1) {
       window.scrollTo(0, 0);
       // Move focus to the new page so screen readers announce it.
       const h1 = main && main.querySelector('h1');
       if (h1) { h1.setAttribute('tabindex', '-1'); h1.focus({ preventScroll: true }); }
+      // A position saved for back or forward wins over the fragment, even at the top.
+      if (!saved && settled.current) seekFragment();
       return;
     }
     const focus = () => focusRestored(main, saved.link);
