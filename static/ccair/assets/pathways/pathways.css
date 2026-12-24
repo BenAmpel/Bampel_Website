@@ -527,6 +527,20 @@ footer .photo-credits p { margin-top: 6px; }
   main.guide thead { display: table-header-group; }
   main.guide :is(td, th) { border-color: #777 !important; }
 
+  /* Safari (WebKit) cuts lines in half when a page ends inside a grid, so lists and card pairs are plain blocks on paper */
+  main.guide :is(ul.list, ol.list, ol.refs, .certs ul, .res, .faq) { display: block !important; }
+  main.guide :is(ul.list, ol.list, ol.refs, .certs ul, .res, .faq) > * + * { margin-top: 7pt; }
+  main.guide :is(.keyfacts, .numbers, .certs) { display: block !important; }
+  main.guide :is(.keyfacts, .numbers, .certs) > div { display: inline-block; vertical-align: top; width: 47.5%; margin: 0 1.5% 8pt 0; }
+
+  /* WebKit ignores break-after: avoid and does not keep a table whole. The unbreakable heading reserves room below itself
+     (and gives it back), and a table's block gets the same kind of
+     reservation at its top so a caption and header row are not left alone. */
+  main.guide :is(h2, h3) { break-inside: avoid; }
+  main.guide :is(h2, h3)::after { content: ""; display: block; height: 80pt; margin-bottom: -80pt; }
+  main.guide .table-wrap { break-inside: avoid; }
+  main.guide .table-wrap::before { content: ""; display: block; height: 110pt; margin-bottom: -110pt; break-inside: avoid; }
+
   /* Collapsed FAQ answers print open */
   main.guide details::details-content { content-visibility: visible; display: block; height: auto; }
   main.guide summary { list-style: none; }
