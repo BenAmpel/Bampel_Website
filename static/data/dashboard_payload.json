@@ -419,7 +419,7 @@
     {
       "title": "Large Language Models for Infrastructure as Code Vulnerability Remediation",
       "authors": [
-        "Raul Reyes",
+        "Raul Y. Reyes",
         "Benjamin M. Ampel",
         "Hsinchun Chen"
       ],
@@ -570,7 +570,7 @@
         "Joseph Chen",
         "Benjamin M. Ampel",
         "Steven Ullman",
-        "Raul Reyes",
+        "Raul Y. Reyes",
         "Hsinchun Chen"
       ],
       "year": 2026,
@@ -1218,7 +1218,7 @@
         "value": 2,
         "year": 2025,
         "authors": [
-          "Raul Reyes",
+          "Raul Y. Reyes",
           "Benjamin M. Ampel",
           "Hsinchun Chen"
         ],
@@ -1345,7 +1345,7 @@
           "Joseph Chen",
           "Benjamin M. Ampel",
           "Steven Ullman",
-          "Raul Reyes",
+          "Raul Y. Reyes",
           "Hsinchun Chen"
         ],
         "venue": "IEEE CARS",
@@ -9443,7 +9443,7 @@
           "venueLinks": 3,
           "authorLinks": 68,
           "authors": [
-            "Raul Reyes",
+            "Raul Y. Reyes",
             "Benjamin M. Ampel",
             "Hsinchun Chen"
           ]
@@ -9594,7 +9594,7 @@
             "Joseph Chen",
             "Benjamin M. Ampel",
             "Steven Ullman",
-            "Raul Reyes",
+            "Raul Y. Reyes",
             "Hsinchun Chen"
           ]
         },
@@ -9961,7 +9961,7 @@
               "count": 1
             },
             {
-              "id": "Raul Reyes",
+              "id": "Raul Y. Reyes",
               "count": 2
             },
             {
@@ -10334,12 +10334,12 @@
             },
             {
               "source": "Benjamin M. Ampel",
-              "target": "Raul Reyes",
+              "target": "Raul Y. Reyes",
               "count": 2
             },
             {
               "source": "Hsinchun Chen",
-              "target": "Raul Reyes",
+              "target": "Raul Y. Reyes",
               "count": 2
             },
             {
@@ -10509,7 +10509,7 @@
             },
             {
               "source": "Joseph Chen",
-              "target": "Raul Reyes",
+              "target": "Raul Y. Reyes",
               "count": 1
             },
             {
@@ -10518,7 +10518,7 @@
               "count": 1
             },
             {
-              "source": "Raul Reyes",
+              "source": "Raul Y. Reyes",
               "target": "Steven Ullman",
               "count": 1
             },
@@ -10793,7 +10793,7 @@
                 "Mason Wagner": 2,
                 "Matthew Hashim": 3,
                 "Chi-Heng Yang": 1,
-                "Raul Reyes": 2,
+                "Raul Y. Reyes": 2,
                 "Chengjun Zhang": 3,
                 "Abena M. Darko": 1,
                 "Ting Chen": 1,
@@ -10857,7 +10857,7 @@
                 "Mason Wagner": 2,
                 "Matthew Hashim": 3,
                 "Chi-Heng Yang": 1,
-                "Raul Reyes": 2,
+                "Raul Y. Reyes": 2,
                 "Noah Abdellatif": 1,
                 "Zara Ahmad-Post": 1,
                 "Joseph Chen": 1,
@@ -10998,7 +10998,7 @@
                 "Mark Patton": 2,
                 "Sagar Samtani": 4,
                 "Joseph Chen": 1,
-                "Raul Reyes": 1,
+                "Raul Y. Reyes": 1,
                 "Jizell Quijada": 1
               }
             },
@@ -11175,7 +11175,7 @@
                 "James Hu": 1
               }
             },
-            "Raul Reyes": {
+            "Raul Y. Reyes": {
               "count": 2,
               "years": [
                 2025,
@@ -11362,7 +11362,7 @@
               "coauthors": {
                 "Benjamin M. Ampel": 1,
                 "Hsinchun Chen": 1,
-                "Raul Reyes": 1,
+                "Raul Y. Reyes": 1,
                 "Steven Ullman": 1
               }
             },
@@ -11639,7 +11639,7 @@
               "count": 1
             },
             {
-              "id": "Raul Reyes",
+              "id": "Raul Y. Reyes",
               "count": 2
             },
             {
@@ -11932,12 +11932,12 @@
             },
             {
               "source": "Benjamin M. Ampel",
-              "target": "Raul Reyes",
+              "target": "Raul Y. Reyes",
               "count": 2
             },
             {
               "source": "Hsinchun Chen",
-              "target": "Raul Reyes",
+              "target": "Raul Y. Reyes",
               "count": 2
             },
             {
@@ -12112,7 +12112,7 @@
             },
             {
               "source": "Joseph Chen",
-              "target": "Raul Reyes",
+              "target": "Raul Y. Reyes",
               "count": 1
             },
             {
@@ -12121,7 +12121,7 @@
               "count": 1
             },
             {
-              "source": "Raul Reyes",
+              "source": "Raul Y. Reyes",
               "target": "Steven Ullman",
               "count": 1
             },
@@ -12389,7 +12389,7 @@
                 "Mason Wagner": 2,
                 "Matthew Hashim": 3,
                 "Chi-Heng Yang": 1,
-                "Raul Reyes": 2,
+                "Raul Y. Reyes": 2,
                 "Chengjun Zhang": 3,
                 "Abena M. Darko": 1,
                 "Ting Chen": 1,
@@ -12446,7 +12446,7 @@
                 "Mason Wagner": 2,
                 "Matthew Hashim": 3,
                 "Chi-Heng Yang": 1,
-                "Raul Reyes": 2,
+                "Raul Y. Reyes": 2,
                 "Noah Abdellatif": 1,
                 "Zara Ahmad-Post": 1,
                 "Joseph Chen": 1,
@@ -12623,7 +12623,7 @@
                 "Benjamin M. Ampel": 5,
                 "Hsinchun Chen": 2,
                 "Joseph Chen": 1,
-                "Raul Reyes": 1,
+                "Raul Y. Reyes": 1,
                 "Jizell Quijada": 1
               }
             },
@@ -12693,7 +12693,7 @@
                 "James Hu": 1
               }
             },
-            "Raul Reyes": {
+            "Raul Y. Reyes": {
               "count": 2,
               "years": [
                 2025,
@@ -12880,7 +12880,7 @@
               "coauthors": {
                 "Benjamin M. Ampel": 1,
                 "Hsinchun Chen": 1,
-                "Raul Reyes": 1,
+                "Raul Y. Reyes": 1,
                 "Steven Ullman": 1
               }
             },
@@ -13141,7 +13141,7 @@
               "count": 2
             },
             {
-              "id": "Raul Reyes",
+              "id": "Raul Y. Reyes",
               "count": 2
             },
             {
@@ -13358,12 +13358,12 @@
             },
             {
               "source": "Benjamin M. Ampel",
-              "target": "Raul Reyes",
+              "target": "Raul Y. Reyes",
               "count": 2
             },
             {
               "source": "Hsinchun Chen",
-              "target": "Raul Reyes",
+              "target": "Raul Y. Reyes",
               "count": 2
             },
             {
@@ -13543,7 +13543,7 @@
             },
             {
               "source": "Joseph Chen",
-              "target": "Raul Reyes",
+              "target": "Raul Y. Reyes",
               "count": 1
             },
             {
@@ -13552,7 +13552,7 @@
               "count": 1
             },
             {
-              "source": "Raul Reyes",
+              "source": "Raul Y. Reyes",
               "target": "Steven Ullman",
               "count": 1
             },
@@ -13811,7 +13811,7 @@
                 "Matthew Hashim": 3,
                 "Chi-Heng Yang": 1,
                 "James Hu": 2,
-                "Raul Reyes": 2,
+                "Raul Y. Reyes": 2,
                 "Steven Ullman": 4,
                 "Chengjun Zhang": 3,
                 "Abena M. Darko": 1,
@@ -13879,7 +13879,7 @@
                 "Matthew Hashim": 3,
                 "Chi-Heng Yang": 1,
                 "James Hu": 2,
-                "Raul Reyes": 2,
+                "Raul Y. Reyes": 2,
                 "Noah Abdellatif": 1,
                 "Zara Ahmad-Post": 1,
                 "Joseph Chen": 1,
@@ -14019,7 +14019,7 @@
                 "Zara Ahmad-Post": 1
               }
             },
-            "Raul Reyes": {
+            "Raul Y. Reyes": {
               "count": 2,
               "years": [
                 2025,
@@ -14052,7 +14052,7 @@
                 "Benjamin M. Ampel": 4,
                 "Hsinchun Chen": 2,
                 "Joseph Chen": 1,
-                "Raul Reyes": 1,
+                "Raul Y. Reyes": 1,
                 "Jizell Quijada": 1
               }
             },
@@ -14226,7 +14226,7 @@
               "coauthors": {
                 "Benjamin M. Ampel": 1,
                 "Hsinchun Chen": 1,
-                "Raul Reyes": 1,
+                "Raul Y. Reyes": 1,
                 "Steven Ullman": 1
               }
             },
@@ -14479,7 +14479,7 @@
               "count": 2
             },
             {
-              "id": "Raul Reyes",
+              "id": "Raul Y. Reyes",
               "count": 2
             },
             {
@@ -14656,12 +14656,12 @@
             },
             {
               "source": "Benjamin M. Ampel",
-              "target": "Raul Reyes",
+              "target": "Raul Y. Reyes",
               "count": 2
             },
             {
               "source": "Hsinchun Chen",
-              "target": "Raul Reyes",
+              "target": "Raul Y. Reyes",
               "count": 2
             },
             {
@@ -14841,7 +14841,7 @@
             },
             {
               "source": "Joseph Chen",
-              "target": "Raul Reyes",
+              "target": "Raul Y. Reyes",
               "count": 1
             },
             {
@@ -14850,7 +14850,7 @@
               "count": 1
             },
             {
-              "source": "Raul Reyes",
+              "source": "Raul Y. Reyes",
               "target": "Steven Ullman",
               "count": 1
             },
@@ -15111,7 +15111,7 @@
                 "Yang Gao": 2,
                 "Chi-Heng Yang": 1,
                 "James Hu": 2,
-                "Raul Reyes": 2,
+                "Raul Y. Reyes": 2,
                 "Steven Ullman": 4,
                 "Chengjun Zhang": 3,
                 "Abena M. Darko": 1,
@@ -15159,7 +15159,7 @@
                 "Matthew Hashim": 3,
                 "Chi-Heng Yang": 1,
                 "James Hu": 2,
-                "Raul Reyes": 2,
+                "Raul Y. Reyes": 2,
                 "Noah Abdellatif": 1,
                 "Zara Ahmad-Post": 1,
                 "Joseph Chen": 1,
@@ -15278,7 +15278,7 @@
                 "Zara Ahmad-Post": 1
               }
             },
-            "Raul Reyes": {
+            "Raul Y. Reyes": {
               "count": 2,
               "years": [
                 2025,
@@ -15311,7 +15311,7 @@
                 "Benjamin M. Ampel": 4,
                 "Hsinchun Chen": 2,
                 "Joseph Chen": 1,
-                "Raul Reyes": 1,
+                "Raul Y. Reyes": 1,
                 "Jizell Quijada": 1
               }
             },
@@ -15485,7 +15485,7 @@
               "coauthors": {
                 "Benjamin M. Ampel": 1,
                 "Hsinchun Chen": 1,
-                "Raul Reyes": 1,
+                "Raul Y. Reyes": 1,
                 "Steven Ullman": 1
               }
             },

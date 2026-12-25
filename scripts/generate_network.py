@@ -38,7 +38,7 @@ AUTHOR_NORMALIZATION = {
     'CH Yang': 'Chi-Heng Yang', 'JF Nunamaker Jr': 'Jay Nunamaker',
     'C Marx': 'Carolin Marx', 'C Dacosta': 'Cade Dacosta',
     'C Zhang': 'Chengjun Zhang', 'M Hashim': 'Matthew Hashim',
-    'M Wagner': 'Mason Wagner', 'RY Reyes': 'Raul Reyes',
+    'M Wagner': 'Mason Wagner', 'RY Reyes': 'Raul Y. Reyes',
     'S Yang': 'Shanchieh Yang'
 }
 

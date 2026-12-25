@@ -2,7 +2,7 @@
 title: 'Large Language Models for Infrastructure as Code Vulnerability Remediation'
 
 authors:
-  - Raul Reyes
+  - Raul Y. Reyes
   - admin
   - Hsinchun Chen
 
