@@ -4,7 +4,7 @@ title: 'Email Phishing Prevention: An Explainable Nudging Approach'
 authors:
   - Mason Wagner
   - admin
-  - Matthew J. Hashim
+  - Matthew Hashim
   - Hsinchun Chen
 
 date: '2025-12-14T00:00:00Z'
