@@ -21,7 +21,8 @@ const pages = ['journal_publication', 'conference_publication', 'workshop_public
     if (!code) return [];
     const apa = doc.querySelector('.pub-citation-text').textContent.replace(/^\s*APA\s+/, '').trim();
     const copy = decodeURIComponent(doc.querySelector('.pub-copy[data-copy-label="BibTeX"]').dataset.copyText);
-    return [{ name: `${section}/${e.name}`, section, apa, copy, bib: code.textContent }];
+    const attr = (label) => decodeURIComponent(doc.querySelector(`.pub-copy[data-copy-label="${label}"]`).dataset.copyText);
+    return [{ name: `${section}/${e.name}`, section, apa, apaCopy: attr('APA'), chicago: attr('Chicago'), copy, bib: code.textContent }];
   }));
 
 // The template writes one "  field={value}" per line. Braces inside a value must balance.
@@ -86,4 +87,134 @@ test('BibTeX: suffixes, article numbers and acronyms', () => {
   assert.match(entry('attack-link-jmis').author, / and Nunamaker, Jr\., Jay F\.$/);
   assert.equal(entry('phish-dtrap').pages, 'Article 7');
   assert.match(entry('mitre-attandck-isi-2023').title, /the \{MITRE\} \{ATT\\&CK\} Framework/);
+});
+
+// ---------- Copy buttons and the research map's citations (assets/js/head-enhancements.js) ----------
+
+const SCRIPT = fs.readFileSync(path.join(ROOT, 'assets/js/head-enhancements.js'), 'utf8');
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// Runs the site script in JSDOM with a clipboard that accepts or refuses, and records what was copied.
+function site(body, { clipboard = 'ok', exec = false, url = 'https://bampel.com/research/' } = {}) {
+  const dom = new JSDOM(`<!doctype html><html><body>${body}</body></html>`, { url, runScripts: 'outside-only' });
+  const w = dom.window;
+  const copied = [];
+  Object.defineProperty(w.navigator, 'clipboard', {
+    value: {
+      writeText: (text) => {
+        if (clipboard !== 'ok') return Promise.reject(new Error('refused'));
+        copied.push(text);
+        return Promise.resolve();
+      },
+    },
+  });
+  w.document.execCommand = () => {
+    if (exec) copied.push(w.document.querySelector('textarea').value);
+    return exec;
+  };
+  w.IntersectionObserver = class { observe() {} unobserve() {} disconnect() {} }; // not in JSDOM
+  w.eval(SCRIPT);
+  w.document.dispatchEvent(new w.Event('DOMContentLoaded'));
+  return { w, copied };
+}
+
+const TEXT = '@misc{a,\n  title={A & B}\n}';
+const BUTTON = `<div><button data-copy-text="${encodeURIComponent(TEXT)}" data-copy-label="BibTeX">Copy BibTeX</button></div>`;
+
+async function press(options) {
+  const { w, copied } = site(BUTTON, options);
+  const button = w.document.querySelector('button');
+  button.focus();
+  button.click();
+  await wait(150);
+  const status = w.document.querySelector('[role="status"]');
+  return { w, copied, button, status: status ? status.textContent : '' };
+}
+
+test('copy: success is announced, the exact text is copied and focus stays on the button', async () => {
+  for (const options of [{}, { clipboard: 'refused', exec: true }]) {
+    const { w, copied, button, status } = await press(options);
+    assert.deepEqual(copied, [TEXT]);
+    assert.equal(button.textContent, 'Copied');
+    assert.equal(status, 'BibTeX citation copied.');
+    assert.equal(w.document.activeElement, button);
+    w.close();
+  }
+});
+
+test('copy: when the browser refuses, no "Copied"; the text is shown selected and Escape returns to the button', async () => {
+  const { w, button, status } = await press({ clipboard: 'refused' });
+  assert.equal(button.textContent, 'Copy BibTeX');
+  assert.match(status, /^Could not copy\./);
+  const field = w.document.querySelector('.copy-fallback textarea');
+  assert.equal(field.value, TEXT);
+  assert.equal(field.getAttribute('aria-label'), 'BibTeX citation');
+  assert.equal(w.document.activeElement, field);
+  assert.deepEqual([field.selectionStart, field.selectionEnd], [0, TEXT.length]);
+  let escaped = 0; // the research map listens for Escape further up and would close its panel
+  w.document.body.addEventListener('keydown', () => { escaped += 1; });
+  field.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  assert.equal(escaped, 0);
+  assert.equal(w.document.querySelector('.copy-fallback'), null);
+  assert.equal(w.document.activeElement, button);
+  w.close();
+});
+
+test('copy: a second click restarts the "Copied" timer', async () => {
+  const { w, button } = await press();
+  await wait(900);
+  button.click();
+  await wait(900); // past the first click's 1.5 s, inside the second's
+  assert.equal(button.textContent, 'Copied');
+  await wait(800);
+  assert.equal(button.textContent, 'Copy BibTeX');
+  w.close();
+});
+
+test('research map citations: BibTeX title, author and key agree with each paper page', () => {
+  const { w } = site('');
+  const nodes = JSON.parse(fs.readFileSync(path.join(ROOT, 'static/data/dashboard_payload.json'), 'utf8')).impactGraph.nodes;
+  const squash = (text) => text.replace(/\s+/g, ' ').trim();
+  let matched = 0;
+  for (const node of nodes) {
+    const made = parse(w.buildCitationFormats({ title: node.name, authors: node.authors, year: node.year, venue: node.venue, type: node.type }).bibtex);
+    const page = pages.map((p) => parse(p.bib)).find((p) => p.fields.title.toLowerCase() === squash(made.fields.title).toLowerCase());
+    if (!page) continue; // the map's title differs from the page's
+    matched += 1;
+    assert.equal(made.type, page.type, node.name);
+    assert.equal(made.fields.title, page.fields.title, node.name);
+    assert.equal(made.fields.author, page.fields.author, node.name);
+    assert.equal(made.fields.year, page.fields.year, node.name);
+  }
+  assert.ok(matched >= 40, `only ${matched} of ${nodes.length} map papers matched a page`);
+  w.close();
+});
+
+test('research map citations: names, punctuation and escaping', () => {
+  const { w } = site('');
+  const made = w.buildCitationFormats({ title: 'Email & ATT&CK?', authors: ['Jay F. Nunamaker Jr.', 'Chi-Heng Yang'], year: 2025, venue: 'R&D', type: 'journal' });
+  assert.equal(made.apa, 'Nunamaker, J. F., Jr., & Yang, C.-H. (2025). Email & ATT&CK? R&D.');
+  assert.equal(made.chicago, 'Nunamaker, Jay F., Jr., and Chi-Heng Yang. 2025. "Email & ATT&CK?" R&D.');
+  assert.equal(made.bibtex, '@article{nunamaker2025email,\n  title={Email \\& {ATT\\&CK}?},\n  author={Nunamaker, Jr., Jay F. and Yang, Chi-Heng},\n  journal={R\\&D},\n  year={2025}\n}');
+  const slash = w.buildCitationFormats({ title: 'A\\B_c', authors: ['Chi Yang'], year: 2025 });
+  assert.ok(slash.bibtex.includes('title={A\\textbackslash{}B\\_c}'), slash.bibtex);
+  w.close();
+});
+
+test('list pages get no scraped citation buttons', () => {
+  const { w } = site('<h2 class="article-title">A paper</h2><div class="btn-links"></div>', { url: 'https://bampel.com/journal_publication/' });
+  assert.equal(w.document.querySelectorAll('[data-copy-text]').length, 0);
+  w.close();
+});
+
+test('APA copy equals the line shown, and Chicago carries the same year, title and DOI, on every paper page', () => {
+  for (const p of pages) {
+    assert.equal(p.apaCopy, p.apa, p.name);
+    const [, year] = p.apa.match(/\((\d{4})\)\. /);
+    assert.ok(p.chicago.includes(` ${year}. "`), `${p.name}: Chicago year`);
+    const title = p.chicago.match(/"(.+)"/)[1].replace(/\.$/, '');
+    assert.ok(p.apa.includes(`(${year}). ${title}`), `${p.name}: Chicago title`);
+    const doi = p.apa.match(/https:\/\/doi\.org\/(\S+)$/);
+    if (doi) assert.ok(p.chicago.endsWith(`https://doi.org/${doi[1]}.`), `${p.name}: Chicago DOI`);
+  }
 });
