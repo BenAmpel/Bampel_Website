@@ -37,7 +37,7 @@ NAME_MAP = {
     'CH Yang': 'Chi-Heng Yang', 'JF Nunamaker Jr': 'Jay Nunamaker',
     'C Marx': 'Carolin Marx', 'C Dacosta': 'Cade Dacosta',
     'C Zhang': 'Chengjun Zhang', 'M Hashim': 'Matthew Hashim', 'Matthew J. Hashim': 'Matthew Hashim',
-    'M Wagner': 'Mason Wagner', 'RY Reyes': 'Raul Reyes', 'Raul Y. Reyes': 'Raul Reyes', 'Raul Y Reyes': 'Raul Reyes',
+    'M Wagner': 'Mason Wagner', 'RY Reyes': 'Raul Y. Reyes', 'Raul Reyes': 'Raul Y. Reyes', 'Raul Y Reyes': 'Raul Y. Reyes',
     'S Yang': 'Shanchieh Yang', 'Y Li': 'Yidong Li', 'Y. Li': 'Yidong Li'
 }
 
