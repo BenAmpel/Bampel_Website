@@ -10,7 +10,22 @@ const root = new URL('../static/ccair/', import.meta.url);
 const read = (rel) => readFileSync(new URL(rel, root), 'utf8');
 const SCRIPTS = ['vendor/react-18.3.1.production.min.js', 'vendor/react-dom-18.3.1.production.min.js', 'dist/ccair.js'].map(read);
 
-const tick = (ms = 80) => new Promise((r) => setTimeout(r, ms));
+// No fixed sleeps: on a busy machine a render and the next animation frame can take longer than any of them. A wait ends
+// once the app has drawn the page; the assertions after it are not part of the condition. After 30 s it gives up and lets
+// them fail.
+const tick = (ms = 10) => new Promise((r) => setTimeout(r, ms));
+const until = async (ready) => { for (const end = Date.now() + 30000; !ready() && Date.now() < end;) await tick(); };
+// Following a fragment runs once a frame: two frames give it at least one full step.
+const frames = async (w) => { for (let i = 0; i < 2; i++) await new Promise((r) => w.requestAnimationFrame(r)); };
+// The app is listening, the head names the address's page (set in the same commit as the page), and, unless the data is
+// held back, no section still says it is loading.
+async function drawn(w, data = true) {
+  const doc = w.document;
+  await until(() => doc.documentElement.dataset.page && doc.querySelector('.menu-btn')
+    && doc.querySelector('link[rel="canonical"]').href === 'https://bampel.com' + w.location.pathname
+    && !(data && doc.querySelector('.data-state:not(:empty)')));
+  await frames(w);
+}
 const focusedId = (app) => app.doc.activeElement.id || app.doc.activeElement.tagName.toLowerCase();
 
 const windows = [];
@@ -21,10 +36,13 @@ async function boot({ path = '/ccair/', tops = {}, holdData = false } = {}) {
   const dom = new JSDOM(read('index.html'), { url: 'http://localhost' + path, runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window, doc = w.document;
   windows.push(w);
-  const app = { w, doc, y: 0, tops, errors: [] };
+  const app = { w, doc, y: 0, tops, errors: [], clock: 0 };
+  // The app follows a fragment for 5 s. A slow machine can use that up between two steps of a test, so the clock stands
+  // still unless a test moves it.
+  w.performance.now = () => app.clock;
   let release;
   const held = holdData ? new Promise((r) => { release = r; }) : null;
-  app.release = async () => { release(); await tick(150); };
+  app.release = async () => { release(); await drawn(w); };
   w.fetch = async (url) => { await held; return { ok: true, json: async () => JSON.parse(read(url.replace('/ccair/', ''))) }; };
   w.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} });
   w.IntersectionObserver = class { observe() {} unobserve() {} disconnect() {} };
@@ -40,7 +58,7 @@ async function boot({ path = '/ccair/', tops = {}, holdData = false } = {}) {
   };
   for (const code of SCRIPTS) w.eval(code);
   w.eval("ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(CCAIRApp))");
-  await tick(300);
+  await drawn(w, !holdData);
 
   app.click = async (href) => { // a link outside <main>, so it survives the route change
     const a = doc.createElement('a');
@@ -48,11 +66,11 @@ async function boot({ path = '/ccair/', tops = {}, holdData = false } = {}) {
     doc.body.appendChild(a);
     a.click();
     a.remove();
-    await tick();
+    await drawn(w);
   };
   app.go = async (delta) => {
     await new Promise((r) => { w.addEventListener('popstate', r, { once: true }); w.history.go(delta); });
-    await tick();
+    await drawn(w);
   };
   return app;
 }
@@ -73,7 +91,7 @@ test('a first load lands on a target that appears only with the data, and follow
   assert.equal(app.y, 420);
   assert.equal(focusedId(app), 'director');
   app.tops.director = 900;
-  await tick();
+  await frames(app.w);
   assert.equal(app.y, 820);
 });
 
@@ -86,9 +104,9 @@ for (const [name, act] of [
     assert.equal(app.y, 2920);
     act(app);
     app.y = 40;
-    await tick();
+    await frames(app.w);
     app.tops.governance = 3500;
-    await tick();
+    await frames(app.w);
     assert.equal(app.y, 40);
   });
 }
@@ -96,7 +114,7 @@ for (const [name, act] of [
 test('a nudge of a few pixels with no change in layout is put right', async () => {
   const app = await boot({ path: '/ccair/about/#governance', tops: { governance: 3000 } });
   app.y = 2907;
-  await tick();
+  await frames(app.w);
   assert.equal(app.y, 2920);
 });
 
@@ -109,9 +127,8 @@ test('input before the target appears leaves the page where it is', async () => 
 
 test('it gives up after 5 seconds', async () => {
   const app = await boot({ path: '/ccair/people/#director', tops: { director: 500 }, holdData: true });
-  const now = app.w.performance.now.bind(app.w.performance);
-  app.w.performance.now = () => now() + 6000;
-  await tick();
+  app.clock = 6000;
+  await frames(app.w);
   await app.release();
   assert.equal(app.y, 0);
 });
