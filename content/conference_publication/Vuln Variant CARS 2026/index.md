@@ -5,7 +5,7 @@ authors:
   - Joseph Chen
   - admin
   - Steven Ullman
-  - Raul Y. Reyes
+  - Raul Reyes
   - Hsinchun Chen
 
 date: '2026-10-26T00:00:00Z'
