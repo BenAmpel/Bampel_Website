@@ -1,0 +1,40 @@
+{{- /* The venue, volume, issue and pages of a publication page, as its "Cite this" box shows them. Shared by
+     layouts/shortcodes/publication_extras.html (APA, Chicago, BibTeX) and layouts/partials/hooks/academic_seo.html
+     (citation_* meta tags, JSON-LD), so the two cannot disagree. A value the record lacks is "".
+     Venue: for journals the name in static/data/publications.json (e.g. "MIS Quarterly"); for proceedings the full title
+     from front matter, since the catalog only has a short name ("ICIS").
+     Volume, issue and pages come from volume/issue/pages front matter or the end of the publication string
+     ("*MIS Quarterly*, 48:1, 137-166", "*Journal*, 37:2", "*Journal*, 5:1, Article 7", "*Journal, 9*(1)"); when neither has
+     them they are left out, never guessed. Page ranges use an en dash. */ -}}
+{{- $page := . -}}
+{{- $venue := $page.Params.publication | default $page.Params.publication_short | default $page.Params.venue | default "" -}}
+{{- /* Front matter may carry markdown and status text ("In *Proceedings of X*", "*Journal (JMIS)*, Forthcoming"). */ -}}
+{{- $venuePlain := trim (replaceRE "^In\\s+" "" (replaceRE "\\*" "" (plainify $venue))) " " -}}
+{{- $venuePlain = trim (replaceRE "(?i),?\\s*\\(?(forthcoming|in press|accepted)\\)?\\.?$" "" $venuePlain) " " -}}
+{{- /* Drop trailing volume/issue/pages (", 41:1, 236-265", ", 5:1, Article 7", ", 9(1)") so the venue is a bare name. */ -}}
+{{- $venuePlain = trim (replaceRE ",\\s*\\d.*$" "" $venuePlain) " " -}}
+
+{{- $url := $page.RelPermalink -}}
+{{- if not (hasSuffix $url "/") }}{{ $url = printf "%s/" $url }}{{ end -}}
+{{- $pubData := os.ReadFile "static/data/publications.json" | transform.Unmarshal -}}
+{{- if reflect.IsMap $pubData }}{{ $pubData = $pubData.individualPublications | default slice }}{{ end -}}
+{{- $current := dict -}}
+{{- range $pubData }}{{ if eq .url $url }}{{ $current = . }}{{ end }}{{ end -}}
+{{- $citeVenue := $venuePlain | default $current.venue -}}
+{{- if or (eq $current.type "journal") (eq $page.Section "journal_publication") }}{{ $citeVenue = $current.venue | default $venuePlain }}{{ end -}}
+
+{{- $volume := "" -}}
+{{- $issue := "" -}}
+{{- $pages := "" -}}
+{{- $pubRaw := trim (replaceRE `\*` "" (plainify ($page.Params.publication | default ""))) " " -}}
+{{- with findRESubmatch `,\s*(\d+)\s*(?::\s*(\d+)|\((\d+)\))?\s*(?:,\s*((?:[Aa]rticle\s+)?\d+(?:\s*[-–]\s*\d+)?))?\s*$` $pubRaw 1 -}}
+  {{- $m := index . 0 -}}
+  {{- $volume = index $m 1 -}}
+  {{- $issue = or (index $m 2) (index $m 3) -}}
+  {{- $pages = index $m 4 -}}
+{{- end -}}
+{{- with $page.Params.volume }}{{ $volume = printf "%v" . }}{{ end -}}
+{{- with $page.Params.issue }}{{ $issue = printf "%v" . }}{{ end -}}
+{{- with $page.Params.pages }}{{ $pages = printf "%v" . }}{{ end -}}
+{{- $pages = replaceRE `\s*[-–]\s*` "–" $pages -}}
+{{- return dict "venue" $citeVenue "volume" $volume "issue" $issue "pages" $pages -}}

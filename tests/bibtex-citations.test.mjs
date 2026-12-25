@@ -2,6 +2,8 @@
 // Run after a build: node --test tests/bibtex-citations.test.mjs   (reads ./public, or the folder in BREADCRUMB_SITE)
 // CI runs it through the import in academic-seo.test.mjs. Every entry carries the authors, year, volume, number, pages and
 // DOI that the APA line on the same page shows, with LaTeX specials escaped in the text fields and left alone in doi.
+// The citation_* meta tags and the ScholarlyArticle JSON-LD (layouts/partials/hooks/academic_seo.html), which Google
+// Scholar and Zotero read, carry the same venue, year, volume, issue and pages as that line.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -22,7 +24,10 @@ const pages = ['journal_publication', 'conference_publication', 'workshop_public
     const apa = doc.querySelector('.pub-citation-text').textContent.replace(/^\s*APA\s+/, '').trim();
     const copy = decodeURIComponent(doc.querySelector('.pub-copy[data-copy-label="BibTeX"]').dataset.copyText);
     const attr = (label) => decodeURIComponent(doc.querySelector(`.pub-copy[data-copy-label="${label}"]`).dataset.copyText);
-    return [{ name: `${section}/${e.name}`, section, apa, apaCopy: attr('APA'), chicago: attr('Chicago'), copy, bib: code.textContent }];
+    const metas = [...doc.querySelectorAll('meta[name^="citation_"]')].map((m) => [m.getAttribute('name'), m.getAttribute('content')]);
+    const article = [...doc.querySelectorAll('script[type="application/ld+json"]')]
+      .flatMap((s) => [].concat(JSON.parse(s.textContent))).find((d) => d['@type'] === 'ScholarlyArticle');
+    return [{ name: `${section}/${e.name}`, section, apa, apaCopy: attr('APA'), chicago: attr('Chicago'), copy, bib: code.textContent, metas, article }];
   }));
 
 // The template writes one "  field={value}" per line. Braces inside a value must balance.
@@ -87,6 +92,44 @@ test('BibTeX: suffixes, article numbers and acronyms', () => {
   assert.match(entry('attack-link-jmis').author, / and Nunamaker, Jr\., Jay F\.$/);
   assert.equal(entry('phish-dtrap').pages, 'Article 7');
   assert.match(entry('mitre-attandck-isi-2023').title, /the \{MITRE\} \{ATT\\&CK\} Framework/);
+});
+
+test('citation_* meta tags and JSON-LD agree with the APA line', () => {
+  for (const p of pages) {
+    for (const [name, content] of p.metas) assert.ok(content?.trim(), `${p.name}: empty ${name}`);
+    const meta = Object.fromEntries(p.metas);
+    const journal = p.section === 'journal_publication';
+    const body = p.apa.replace(/ https?:\/\/\S+$/, '');
+    const [locator = '', volume, issue, pages_] = (journal && body.match(/, (\d+)(?:\((\d+)\))?(?:, ((?:Article )?\d+(?:–\d+)?))?(?=\.$)/)) || [];
+    const [first, last] = pages_?.startsWith('Article') ? [pages_] : (pages_?.split('–') ?? []);
+
+    assert.equal(meta.citation_volume, volume, `${p.name}: citation_volume`);
+    assert.equal(meta.citation_issue, issue, `${p.name}: citation_issue`);
+    assert.equal(meta.citation_firstpage, first, `${p.name}: citation_firstpage`);
+    assert.equal(meta.citation_lastpage, last, `${p.name}: citation_lastpage`);
+    assert.equal(meta.citation_publication_date.slice(0, 4), p.apa.match(/\((\d{4})\)\. /)[1], `${p.name}: year`);
+
+    const venue = journal ? meta.citation_journal_title : meta.citation_conference_title;
+    const tail = `${venue}${locator}.`;
+    assert.ok(body.endsWith(tail) && /[.?!]["”]? (In )?$/.test(body.slice(0, -tail.length)), `${p.name}: venue "${venue}" in "${body}"`);
+
+    // JSON-LD: PublicationIssue > PublicationVolume > Periodical, each level only when the line has it.
+    let part = p.article.isPartOf;
+    if (issue) {
+      assert.deepEqual([part['@type'], part.issueNumber], ['PublicationIssue', issue], `${p.name}: issue`);
+      part = part.isPartOf;
+    }
+    if (volume) {
+      assert.deepEqual([part['@type'], part.volumeNumber], ['PublicationVolume', volume], `${p.name}: volume`);
+      part = part.isPartOf;
+    }
+    assert.equal(part.name, venue, `${p.name}: isPartOf name`);
+    if (journal) assert.equal(part['@type'], 'Periodical', p.name);
+    assert.equal(part.isPartOf, undefined, `${p.name}: nothing above the venue`);
+    const range = first?.startsWith('Article') ? [undefined, undefined, first] : [first, last, undefined];
+    assert.deepEqual([p.article.pageStart, p.article.pageEnd, p.article.pagination], range, `${p.name}: JSON-LD pages`);
+    assert.equal(p.article.datePublished.slice(0, 4), meta.citation_publication_date.slice(0, 4), `${p.name}: JSON-LD year`);
+  }
 });
 
 // ---------- Copy buttons and the research map's citations (assets/js/head-enhancements.js) ----------
