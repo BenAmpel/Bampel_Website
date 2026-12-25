@@ -85,6 +85,7 @@
 {{ $sfxRE := `(?i),?\s+(jr|sr|ii|iii|iv)\.?$` }}
 {{ $apaNames := slice }}
 {{ $chiNames := slice }}
+{{ $bibNames := slice }}
 {{ range $i, $full := $authors }}
   {{ $n := trim (replaceRE `\s+` " " $full) " " }}
   {{ $suffix := "" }}
@@ -116,6 +117,12 @@
     {{ $chi = printf "%s %s" $n $suffix }}
   {{ end }}
   {{ $chiNames = $chiNames | append $chi }}
+  {{/* BibTeX takes "Last, Given" and "Last, Jr., Given", so its surname is the one APA shows. Written "Given Last Jr.",
+     it would read "Jr." as the surname. */}}
+  {{ $bibName := $last }}
+  {{ if $suffix }}{{ $bibName = printf "%s, %s" $bibName $suffix }}{{ end }}
+  {{ if $givens }}{{ $bibName = printf "%s, %s" $bibName (delimit $givens " ") }}{{ end }}
+  {{ $bibNames = $bibNames | append $bibName }}
 {{ end }}
 
 {{ $nA := len $apaNames }}
@@ -223,15 +230,30 @@
   {{ range $i, $p := $ordered }}{{ if eq $p.Permalink $page.Permalink }}{{ $citationKey = printf "%s%s" $citationKey (index (slice "a" "b" "c" "d" "e" "f") $i) }}{{ end }}{{ end }}
 {{ end }}
 
-{{ $venueLine := "" }}
+{{/* ---------- BibTeX ----------
+  Same facts as the APA line above; a field the record lacks is left out. LaTeX specials (& % $ # _) are escaped in the
+  text fields, never in the DOI. Title words with a capital after the first character (CVE, GitHub, ATT&CK) are braced so
+  bibliography styles do not lowercase them. An article number is written pages={Article 7}: the standard styles print
+  pages and ignore eid or articleno. */}}
+{{ $texRE := `([&%$#_])` }}
+{{ $texSub := `\$1` }}
+{{ $bibTitle := replaceRE `[\p{L}\p{N}&]+\p{Lu}[\p{L}\p{N}&]*` "{${0}}" $citeTitle }}
+{{ $bibFields := slice
+  (printf "  title={%s}" (replaceRE $texRE $texSub $bibTitle))
+  (printf "  author={%s}" (replaceRE $texRE $texSub (delimit $bibNames " and "))) }}
 {{ if $currentVenue }}
-  {{ $venueLine = printf "  %s={%s},\n" $bibVenueField $currentVenue }}
+  {{ $bibFields = $bibFields | append (printf "  %s={%s}" $bibVenueField (replaceRE $texRE $texSub $currentVenue)) }}
+  {{ if and $isJournal $volume }}
+    {{ $bibFields = $bibFields | append (printf "  volume={%s}" $volume) }}
+    {{ if $issue }}{{ $bibFields = $bibFields | append (printf "  number={%s}" $issue) }}{{ end }}
+  {{ end }}
+  {{ if $pages }}{{ $bibFields = $bibFields | append (printf "  pages={%s}" (replace $pages "–" "--")) }}{{ end }}
 {{ end }}
-{{ $doiLine := "" }}
+{{ $bibFields = $bibFields | append (printf "  year={%s}" $year) }}
 {{ with $doi | default $doiPending }}
-  {{ $doiLine = printf ",\n  doi={%s}" . }}
+  {{ $bibFields = $bibFields | append (printf "  doi={%s}" .) }}
 {{ end }}
-{{ $bibtex := printf "@%s{%s,\n  title={%s},\n  author={%s},\n%s  year={%s}%s\n}" $bibEntryType $citationKey $page.Title (delimit $authors " and ") $venueLine $year $doiLine }}
+{{ $bibtex := printf "@%s{%s,\n%s\n}" $bibEntryType $citationKey (delimit $bibFields ",\n") }}
 
 {{ $titleTokens := slice }}
 {{ if $currentTitle }}

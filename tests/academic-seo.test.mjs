@@ -11,6 +11,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { JSDOM } from 'jsdom';
+// The BibTeX checks on the same publication pages run with this file (CI names each test file it runs).
+import './bibtex-citations.test.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SITE = path.resolve(process.env.BREADCRUMB_SITE || path.join(ROOT, 'public'));
