@@ -295,14 +295,14 @@
     <div class="pub-extras-card">
       <h2 class="pub-extras-heading">Artifacts</h2>
       {{ $artifacts := slice }}
-      {{ with $page.Params.url_pdf }}{{ if ne . "" }}{{ $artifacts = $artifacts | append (dict "label" "PDF" "url" .) }}{{ end }}{{ end }}
+      {{ with $page.Params.url_pdf }}{{ if ne . "" }}{{ $label := "Publisher" }}{{ if partial "functions/is_pdf.html" . }}{{ $label = i18n "btn_pdf" }}{{ end }}{{ $artifacts = $artifacts | append (dict "label" $label "url" .) }}{{ end }}{{ end }}
       {{ with $page.Params.url_code }}{{ if ne . "" }}{{ $artifacts = $artifacts | append (dict "label" "Code" "url" .) }}{{ end }}{{ end }}
       {{ with $page.Params.url_dataset }}{{ if ne . "" }}{{ $artifacts = $artifacts | append (dict "label" "Data" "url" .) }}{{ end }}{{ end }}
       {{ with $page.Params.url_project }}{{ if ne . "" }}{{ $artifacts = $artifacts | append (dict "label" "Project" "url" .) }}{{ end }}{{ end }}
       {{ with $page.Params.url_slides }}{{ if ne . "" }}{{ $artifacts = $artifacts | append (dict "label" "Slides" "url" .) }}{{ end }}{{ end }}
       {{ with $page.Params.url_video }}{{ if ne . "" }}{{ $artifacts = $artifacts | append (dict "label" "Video" "url" .) }}{{ end }}{{ end }}
       {{/* Always offer the version of record; it is the only full-text link when no preprint PDF is listed. */}}
-      {{ with $doi }}{{ $artifacts = $artifacts | append (dict "label" "DOI" "url" (printf "https://doi.org/%s" .)) }}{{ else }}{{ if and $doiPending $landing }}{{ $artifacts = $artifacts | append (dict "label" "Article" "url" $landing) }}{{ end }}{{ end }}
+      {{ with $doi }}{{ $artifacts = $artifacts | append (dict "label" "DOI" "url" (printf "https://doi.org/%s" .)) }}{{ else }}{{ if and $doiPending $landing }}{{ $artifacts = $artifacts | append (dict "label" (partial "functions/source_label.html" $page | default "Article") "url" $landing) }}{{ end }}{{ end }}
 
       {{ if gt (len $artifacts) 0 }}
         <div class="pub-artifacts">
