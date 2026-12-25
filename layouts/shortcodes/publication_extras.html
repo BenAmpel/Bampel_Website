@@ -29,13 +29,8 @@
 {{ $year := $page.Date.Format "2006" }}
 {{ with $page.Params.year }}{{ $year = printf "%v" . }}{{ end }}
 
-{{ $venue := $page.Params.publication | default $page.Params.publication_short | default $page.Params.venue | default "" }}
-{{/* Front matter may carry markdown and status text ("In *Proceedings of X*", "*Journal (JMIS)*, Forthcoming"); same cleanup as academic_seo.html. */}}
-{{ $venuePlain := trim (replaceRE "^In\\s+" "" (replaceRE "\\*" "" (plainify $venue))) " " }}
-{{ $venuePlain = trim (replaceRE "(?i),?\\s*\\(?(forthcoming|in press|accepted)\\)?\\.?$" "" $venuePlain) " " }}
-{{/* Drop trailing volume/issue/pages (", 41:1, 236-265", ", 5:1, Article 7", ", 9(1)") so the venue is a bare name. */}}
-{{ $venuePlain = trim (replaceRE ",\\s*\\d.*$" "" $venuePlain) " " }}
-
+{{/* Venue, volume, issue and pages: shared with the meta tags and JSON-LD (partials/hooks/academic_seo.html). */}}
+{{ $facts := partial "functions/citation_facts.html" $page }}
 {{ $doi := "" }}
 {{ with $page.Params.doi }}
   {{ if ne . "" }}{{ $doi = . }}{{ end }}
@@ -69,19 +64,13 @@
   {{ $bibEntryType = "inproceedings" }}
 {{ end }}
 {{ $bibVenueField := cond (eq $bibEntryType "article") "journal" "booktitle" }}
-{{/* Citation venue: the catalog's journal name (e.g. "MIS Quarterly"); for proceedings the full title from front matter,
-   since the catalog only has a short name ("ICIS"). */}}
-{{ $currentVenue := $venuePlain | default $current.venue }}
-{{ if eq $bibEntryType "article" }}{{ $currentVenue = $current.venue | default $venuePlain }}{{ end }}
+{{ $currentVenue := $facts.venue }}
 
 {{/* ---------- Cite box: APA 7 and Chicago author-date ----------
   Names: "Benjamin M. Ampel" -> APA "Ampel, B. M.", Chicago (first author) "Ampel, Benjamin M.". Suffixes (Jr., Sr., II-IV)
   move after the initials: "Jay F. Nunamaker Jr." -> "Nunamaker, J. F., Jr.". Hyphenated given names keep the hyphen
   ("Chi-Heng Yang" -> "Yang, C.-H."). APA lists up to 20 authors (then the first 19, ". . .", and the last); Chicago lists
-  up to 10 (then the first 7 and "et al.").
-  Volume, issue and pages come from volume/issue/pages front matter or the end of the publication string
-  ("*MIS Quarterly*, 48:1, 137-166", "*Journal*, 37:2", "*Journal*, 5:1, Article 7", "*Journal, 9*(1)"); when neither has
-  them they are left out, never guessed. */}}
+  up to 10 (then the first 7 and "et al."). */}}
 {{ $sfxRE := `(?i),?\s+(jr|sr|ii|iii|iv)\.?$` }}
 {{ $apaNames := slice }}
 {{ $chiNames := slice }}
@@ -143,20 +132,9 @@
   {{ $authorsChicago = printf "%s, et al." (delimit (first 7 $chiNames) ", ") }}
 {{ end }}
 
-{{ $volume := "" }}
-{{ $issue := "" }}
-{{ $pages := "" }}
-{{ $pubRaw := trim (replaceRE `\*` "" (plainify ($page.Params.publication | default ""))) " " }}
-{{ with findRESubmatch `,\s*(\d+)\s*(?::\s*(\d+)|\((\d+)\))?\s*(?:,\s*((?:[Aa]rticle\s+)?\d+(?:\s*[-–]\s*\d+)?))?\s*$` $pubRaw 1 }}
-  {{ $m := index . 0 }}
-  {{ $volume = index $m 1 }}
-  {{ $issue = or (index $m 2) (index $m 3) }}
-  {{ $pages = index $m 4 }}
-{{ end }}
-{{ with $page.Params.volume }}{{ $volume = printf "%v" . }}{{ end }}
-{{ with $page.Params.issue }}{{ $issue = printf "%v" . }}{{ end }}
-{{ with $page.Params.pages }}{{ $pages = printf "%v" . }}{{ end }}
-{{ $pages = replaceRE `\s*[-–]\s*` "–" $pages }}
+{{ $volume := $facts.volume }}
+{{ $issue := $facts.issue }}
+{{ $pages := $facts.pages }}
 {{ $isJournal := eq $bibEntryType "article" }}
 {{ $isPreprint := findRE `(?i)^arxiv` $currentVenue }}
 

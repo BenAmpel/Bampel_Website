@@ -28,12 +28,10 @@
     {{ end }}
   {{ end }}
 
-  {{ $venue := $page.Params.publication | default $page.Params.publication_short | default "" }}
-  {{ $venuePlain := trim (replaceRE "^In\\s+" "" (replaceRE "\\*" "" (plainify $venue))) " " }}
-  {{/* Scholar parses this as the journal/conference name: strip status suffixes. */}}
-  {{ $venuePlain = trim (replaceRE "(?i),?\\s*\\(?(forthcoming|in press|accepted)\\)?\\.?$" "" $venuePlain) " " }}
-  {{/* ...and trailing volume/issue/pages (", 41:1, 236-265", ", 5:1, Article 7"). */}}
-  {{ $venuePlain = trim (replaceRE ",\\s*\\d.*$" "" $venuePlain) " " }}
+  {{/* Scholar parses this as the journal/conference name. Venue, volume, issue and pages are the ones the page's "Cite this"
+     box shows, so the tags, the JSON-LD and the APA line agree. */}}
+  {{ $facts := partial "functions/citation_facts.html" $page }}
+  {{ $venuePlain := $facts.venue }}
   {{ $doi := "" }}{{ with $page.Params.doi }}{{ if ne . "" }}{{ $doi = . }}{{ end }}{{ end }}
   {{/* doi_pending: a DOI the publisher assigned but has not registered, so doi.org cannot resolve it yet. It is still
      the paper's identifier (citation_doi, JSON-LD identifier), but nothing links to doi.org for it: the article's
@@ -51,6 +49,22 @@
 
   {{ $isJournal := eq $page.Section "journal_publication" }}
 
+  {{/* As in the APA line: volume and issue only for journals, and an issue only with its volume. An article number
+     ("Article 7") is not a page range: Zotero copies citation_firstpage into its Pages field as written, so the tag keeps
+     the word "Article" and there is no last page; JSON-LD uses "pagination" instead of pageStart. */}}
+  {{ $volume := "" }}{{ $issue := "" }}
+  {{ if and $isJournal $venuePlain $facts.volume }}{{ $volume = $facts.volume }}{{ $issue = $facts.issue }}{{ end }}
+  {{ $firstPage := "" }}{{ $lastPage := "" }}{{ $articleNumber := "" }}
+  {{ if and $venuePlain $facts.pages }}
+    {{ if findRE `(?i)^article` $facts.pages }}
+      {{ $articleNumber = $facts.pages }}
+    {{ else }}
+      {{ $range := split $facts.pages "–" }}
+      {{ $firstPage = index $range 0 }}
+      {{ if gt (len $range) 1 }}{{ $lastPage = index $range 1 }}{{ end }}
+    {{ end }}
+  {{ end }}
+
   {{/* ---------- Highwire Press citation_* meta tags ---------- */}}
   <meta name="citation_title" content="{{ $page.Title }}">
   {{ range $authors }}<meta name="citation_author" content="{{ . }}">
@@ -60,6 +74,10 @@
     {{ if $isJournal }}<meta name="citation_journal_title" content="{{ . }}">
     {{ else }}<meta name="citation_conference_title" content="{{ . }}">{{ end }}
   {{ end }}
+  {{ with $volume }}<meta name="citation_volume" content="{{ . }}">{{ end }}
+  {{ with $issue }}<meta name="citation_issue" content="{{ . }}">{{ end }}
+  {{ with $firstPage | default $articleNumber }}<meta name="citation_firstpage" content="{{ . }}">{{ end }}
+  {{ with $lastPage }}<meta name="citation_lastpage" content="{{ . }}">{{ end }}
   {{ with $doi }}<meta name="citation_doi" content="{{ . }}">{{ end }}
   <meta name="citation_abstract_html_url" content="{{ $page.Permalink }}">
   {{ with $pdf }}<meta name="citation_pdf_url" content="{{ . }}">{{ end }}
@@ -92,7 +110,17 @@
     {{ if fileExists (printf "static/media/papers/%s.png" $slug) }}{{ $ld = merge $ld (dict "image" (printf "media/papers/%s.png" $slug | absURL)) }}{{ end }}
   {{ end }}
   {{/* isPartOf ranges over CreativeWork: Periodical for journals, Book for proceedings volumes. */}}
-  {{ with $venuePlain }}{{ $ld = merge $ld (dict "isPartOf" (dict "@type" (cond $isJournal "Periodical" (cond (hasPrefix . "Proceedings") "Book" "CreativeWork")) "name" .)) }}{{ end }}
+  {{/* With a volume or issue the chain is article > PublicationIssue > PublicationVolume > Periodical, which is where
+     schema.org puts issueNumber and volumeNumber; pageStart, pageEnd and pagination belong to the article. */}}
+  {{ with $venuePlain }}
+    {{ $partOf := dict "@type" (cond $isJournal "Periodical" (cond (hasPrefix . "Proceedings") "Book" "CreativeWork")) "name" . }}
+    {{ with $volume }}{{ $partOf = dict "@type" "PublicationVolume" "volumeNumber" . "isPartOf" $partOf }}{{ end }}
+    {{ with $issue }}{{ $partOf = dict "@type" "PublicationIssue" "issueNumber" . "isPartOf" $partOf }}{{ end }}
+    {{ $ld = merge $ld (dict "isPartOf" $partOf) }}
+  {{ end }}
+  {{ with $firstPage }}{{ $ld = merge $ld (dict "pageStart" .) }}{{ end }}
+  {{ with $lastPage }}{{ $ld = merge $ld (dict "pageEnd" .) }}{{ end }}
+  {{ with $articleNumber }}{{ $ld = merge $ld (dict "pagination" .) }}{{ end }}
   {{ with $doi }}{{ $ld = merge $ld (dict "identifier" (dict "@type" "PropertyValue" "propertyID" "doi" "value" .)) }}{{ end }}
   {{ with $sameAs }}{{ $ld = merge $ld (dict "sameAs" .) }}{{ end }}
   <script type="application/ld+json">{{ $ld | jsonify (dict "indent" "  ") | safeJS }}</script>
