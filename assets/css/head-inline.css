@@ -455,7 +455,7 @@ section h1 {
   margin-top: 8px;
 }
 
-.copy-fallback p {
+.copy-fallback > div {
   margin: 0 0 6px;
   font-size: 0.82rem;
 }
@@ -465,11 +465,8 @@ section h1 {
   box-sizing: border-box;
   width: 100%;
   padding: 8px;
-  font: 0.75rem/1.45 monospace;
-  color: inherit;
-  background: transparent;
-  border: 1px solid rgba(128, 128, 128, 0.6);
-  border-radius: 8px;
+  font-size: 0.75rem;
+  line-height: 1.45;
 }
 
 .copy-fallback textarea:focus-visible {

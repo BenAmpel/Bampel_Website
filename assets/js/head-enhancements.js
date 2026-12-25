@@ -624,8 +624,8 @@ function runEnhancements() {
     removeCopyFallback();
     const box = document.createElement('div');
     box.className = 'copy-fallback';
-    const note = document.createElement('p');
-    note.textContent = 'Could not copy. The citation is selected below: press Ctrl+C or Command+C.';
+    const note = document.createElement('div'); // not a <p>: the light theme gives paragraphs a drop cap
+    note.textContent = 'Could not copy. The citation is selected below so you can copy it yourself.';
     const field = document.createElement('textarea');
     field.readOnly = true;
     field.value = text;
