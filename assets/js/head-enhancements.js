@@ -720,7 +720,8 @@ function runEnhancements() {
     const chicago = [stop(chicagoAuthors), `${year || 'n.d.'}.`, `"${stop(title)}"`, source, link && `${link}.`]
       .filter(Boolean).join(' ');
 
-    const tex = (text) => text.replace(/[&%$#_]/g, '\\$&');
+    // The backslash is in the same pass, so the ones this adds are not escaped again.
+    const tex = (text) => text.replace(/[\\&%$#_]/g, (c) => (c === '\\' ? '\\textbackslash{}' : `\\${c}`));
     // Words with a capital after the first character (CVE, GitHub, ATT&CK) are braced so styles keep them.
     const braced = title.replace(/[\p{L}\p{N}&]+\p{Lu}[\p{L}\p{N}&]*/gu, '{$&}');
     const keyName = (names.length ? names[0].last : 'ampel').toLowerCase().replace(/[^a-z]/g, '');

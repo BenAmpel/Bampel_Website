@@ -196,6 +196,8 @@ test('research map citations: names, punctuation and escaping', () => {
   assert.equal(made.apa, 'Nunamaker, J. F., Jr., & Yang, C.-H. (2025). Email & ATT&CK? R&D.');
   assert.equal(made.chicago, 'Nunamaker, Jay F., Jr., and Chi-Heng Yang. 2025. "Email & ATT&CK?" R&D.');
   assert.equal(made.bibtex, '@article{nunamaker2025email,\n  title={Email \\& {ATT\\&CK}?},\n  author={Nunamaker, Jr., Jay F. and Yang, Chi-Heng},\n  journal={R\\&D},\n  year={2025}\n}');
+  const slash = w.buildCitationFormats({ title: 'A\\B_c', authors: ['Chi Yang'], year: 2025 });
+  assert.ok(slash.bibtex.includes('title={A\\textbackslash{}B\\_c}'), slash.bibtex);
   w.close();
 });
 
