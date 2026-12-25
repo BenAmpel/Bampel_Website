@@ -40,10 +40,9 @@
   {{ if not $doi }}{{ with $page.Params.doi_pending }}{{ if ne . "" }}{{ $doi = . }}{{ $doiPending = true }}{{ end }}{{ end }}{{ end }}
   {{ $abstract := trim (replaceRE "\\s+" " " (plainify ($page.Params.abstract | default ""))) " " }}
 
-  {{/* citation_pdf_url only for real PDFs: many url_pdf values are publisher landing pages. Besides *.pdf,
-     accept known PDF endpoints (arXiv/ACM /pdf/, bepress viewcontent.cgi, NSF PAR servlets/purl). */}}
+  {{/* citation_pdf_url only for real PDFs: many url_pdf values are publisher landing pages (functions/is_pdf.html). */}}
   {{ $pdf := "" }}
-  {{ with $page.Params.url_pdf }}{{ if or (strings.HasSuffix (lower (replaceRE "[?#].*$" "" .)) ".pdf") (findRE "/pdf/|viewcontent\\.cgi|par\\.nsf\\.gov/servlets/purl/" .) }}
+  {{ with $page.Params.url_pdf }}{{ if partial "functions/is_pdf.html" . }}
     {{ $pdf = cond (hasPrefix . "http") . (printf "%s%s" $page.Site.BaseURL (strings.TrimPrefix "/" .)) }}
   {{ end }}{{ end }}
 

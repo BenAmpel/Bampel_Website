@@ -1,4 +1,5 @@
-// BibTeX in the "Cite this" box on publication pages (layouts/shortcodes/publication_extras.html).
+// BibTeX in the "Cite this" box on publication pages (layouts/shortcodes/publication_extras.html), and the labels of the
+// links on those pages (header buttons and "Artifacts" chips).
 // Run after a build: node --test tests/bibtex-citations.test.mjs   (reads ./public, or the folder in BREADCRUMB_SITE)
 // CI runs it through the import in academic-seo.test.mjs. Every entry carries the authors, year, volume, number, pages and
 // DOI that the APA line on the same page shows, with LaTeX specials escaped in the text fields and left alone in doi.
@@ -260,4 +261,32 @@ test('APA copy equals the line shown, and Chicago carries the same year, title a
     const doi = p.apa.match(/https:\/\/doi\.org\/(\S+)$/);
     if (doi) assert.ok(p.chicago.endsWith(`https://doi.org/${doi[1]}.`), `${p.name}: Chicago DOI`);
   }
+});
+
+test('header buttons and Artifacts chips give one address one label, and "PDF" means a PDF', () => {
+  // The PDF test of layouts/partials/functions/is_pdf.html, restated so a change there has to be made on purpose.
+  const isPdf = (url) => url.replace(/[?#].*$/, '').toLowerCase().endsWith('.pdf') || /\/pdf\/|viewcontent\.cgi|par\.nsf\.gov\/servlets\/purl\//.test(url);
+  const problems = [];
+  let chips = 0;
+  for (const p of pages) {
+    const doc = new JSDOM(fs.readFileSync(path.join(SITE, p.name, 'index.html'), 'utf8')).window.document;
+    const links = (selector) => [...doc.querySelectorAll(selector)]
+      .map((a) => ({ label: a.textContent.trim(), href: a.getAttribute('href') })).filter((l) => l.href !== '#');
+    const header = links('.btn-links a.btn-page-header');
+    const chip = links('.pub-artifacts a.pub-chip');
+    chips += chip.length;
+    for (const c of chip) {
+      for (const h of header) {
+        if (h.href === c.href && h.label !== c.label) problems.push(`${p.name}: "${h.label}" and "${c.label}" for ${c.href}`);
+      }
+    }
+    for (const list of [header, chip]) {
+      for (const l of list) {
+        if (l.label === 'PDF' && !isPdf(l.href)) problems.push(`${p.name}: "PDF" for ${l.href}`);
+        if (list.some((o) => o.label === l.label && o.href !== l.href)) problems.push(`${p.name}: two "${l.label}" links, ${l.href}`);
+      }
+    }
+  }
+  assert.ok(chips > 60, `only ${chips} chips found`);
+  assert.deepEqual([...new Set(problems)], []);
 });

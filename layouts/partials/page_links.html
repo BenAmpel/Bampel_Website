@@ -25,9 +25,8 @@
 {{ end }}
 
 {{ with $pdf }}
-{{/* Many url_pdf values are publisher landing pages (IEEE Xplore, ACM, MISQ, AIS, HICSS). Label the button "PDF" only
-   for a real PDF: same test as citation_pdf_url in hooks/academic_seo.html (2026-12-20). */}}
-{{ $isPDF := or (strings.HasSuffix (lower (replaceRE "[?#].*$" "" .)) ".pdf") (findRE "/pdf/|viewcontent\\.cgi|par\\.nsf\\.gov/servlets/purl/" .) }}
+{{/* "PDF" only for a real PDF; a publisher landing page is "Publisher". */}}
+{{ $isPDF := partial "functions/is_pdf.html" . }}
 <a class="btn btn-outline-primary btn-page-header{{ if $is_list }} btn-sm{{end}}" href="{{ . }}" target="_blank" rel="noopener">
   {{ if $isPDF }}{{ i18n "btn_pdf" }}{{ else }}Publisher{{ end }}
 </a>
@@ -127,7 +126,7 @@
     {{ $link = . | relURL }}
   {{ end }}
 <a class="btn btn-outline-primary btn-page-header{{ if $is_list }} btn-sm{{end}}" href="{{ $link }}" target="_blank" rel="noopener">
-  {{ i18n "btn_source" }}
+  {{ with partial "functions/source_label.html" $page }}{{ . }}{{ else }}{{ i18n "btn_source" }}{{ end }}
 </a>
 {{ end }}
 {{ with $page.Params.doi }}

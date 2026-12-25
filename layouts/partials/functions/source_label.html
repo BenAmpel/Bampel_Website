@@ -1,0 +1,15 @@
+{{- /* The label for a publication's url_source when it is a publisher landing page: "Publisher". "" otherwise, and the
+     caller keeps its own wording. Also "" when url_pdf is a different landing page, which is already called
+     "Publisher": two links with one name must not go to two places. Shared by page_links.html (header button) and
+     shortcodes/publication_extras.html (Artifacts chip), so the two cannot disagree. */ -}}
+{{- $label := "" -}}
+{{- $source := .Params.url_source | default "" -}}
+{{- if and (in (slice "journal_publication" "conference_publication" "workshop_publication") .Section) (hasPrefix $source "http") -}}
+  {{- if not (partial "functions/is_pdf.html" $source) -}}
+    {{- $pdf := .Params.url_pdf | default "" -}}
+    {{- if or (not $pdf) (eq $pdf $source) (partial "functions/is_pdf.html" $pdf) -}}
+      {{- $label = "Publisher" -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- return $label -}}

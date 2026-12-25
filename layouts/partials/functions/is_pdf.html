@@ -1,0 +1,8 @@
+{{- /* true when an address is a real PDF. Many url_pdf values are publisher landing pages (IEEE Xplore, ACM, MISQ, AIS,
+     HICSS), so only *.pdf and known PDF endpoints count: arXiv and ACM /pdf/, bepress viewcontent.cgi, NSF PAR
+     servlets/purl. Shared by page_links.html, shortcodes/publication_extras.html and hooks/academic_seo.html. */ -}}
+{{- $isPDF := false -}}
+{{- if or (strings.HasSuffix (lower (replaceRE "[?#].*$" "" .)) ".pdf") (findRE "/pdf/|viewcontent\\.cgi|par\\.nsf\\.gov/servlets/purl/" .) -}}
+  {{- $isPDF = true -}}
+{{- end -}}
+{{- return $isPDF -}}
