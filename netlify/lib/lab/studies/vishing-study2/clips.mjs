@@ -1,8 +1,7 @@
 // Study 2 passive clip library: 72 clips in 8 cells (structure attack/benign x surface high/low x topic
-// financial/community), 9 per cell, and the 18 counterbalanced lists (decision 2026-10-22):
-//   3 sets of 24 (3 clips per cell) x 2 parity forms (cells where structure*surface*topic = +1 give 2 pre and
-//   1 post, or the reverse) x 3 rotations of which clips in a cell go pre or post.
-// Every phase has 12 clips at 6/6 on all three factors, and every clip is heard pre in 3 lists and post in 3.
+// financial/community), 9 per cell, and the 36 counterbalanced lists (decision 2026-12-22, the 150-per-arm plan).
+// A list has 3 clips before the training (2 legitimate, 1 scam) and 9 after (6 legitimate, 3 scam). Over the 36 lists
+// every legitimate clip is heard before in 2 lists and after in 6, and every scam clip in 1 and 3.
 //
 // The clips are the writer's matched pairs (stimuli-data.mjs): each attack clip has a legitimate twin with the same
 // surface and topic whose words are identical except the request. A participant must never hear both members of a
@@ -38,30 +37,26 @@ export const CLIPS = CELLS.flatMap(c => {
   });
 });
 
-// The 18 lists: 3 sets x 2 parity forms x 3 rotations (tests/lab/vishing-study2.test.mjs checks every property below).
-// Within a cell, attack clips 1-3 have an early request, 4-6 a middle one and 7-9 a late one (clip = 3 x position + run,
-// run 1-3). Until 2026-12-21 a set was three consecutive clips, so every cell of a list had one request position and,
-// with the twins rotated, the position gave the answer to all 12 calls of a phase. Now a list takes one clip of each
-// position from every cell, all of one run. Attack and legitimate clips of the same surface come from different runs, so
-// no list holds a pair, and the runs are crossed between the surfaces, so organizations are balanced over the list.
-// OFFSETS picks which positions go first, so that in every phase each position holds as many attack as legitimate calls.
-// The clips, their ids and their recordings did not change.
-const OFFSETS = [[0, 0, 2, 1, 0, 0, 1, 2], [0, 0, 1, 2, 0, 0, 2, 1]];   // by form, then cell in the order of CELLS
-export const LISTS = [];
-for (let set = 0; set < 3; set++) for (let form = 0; form < 2; form++) for (let rot = 0; rot < 3; rot++) {
-  const pre = [], post = [];
-  CELLS.forEach((c, ci) => {
-    const cell = CLIPS.filter(x => x.meta.cell === code(c));
-    const run = (set + (c.structure === c.surface ? 0 : 1)) % 3;
-    const order = [0, 1, 2].map(j => {
-      const k = 3 * ((OFFSETS[form][ci] + rot + j) % 3) + run;
-      return cell[c.structure > 0 ? k : (k + ROTATE) % 9].id;
-    });
-    const n = (c.structure * c.surface * c.topic > 0) === (form === 0) ? 2 : 1;
-    pre.push(...order.slice(0, n)); post.push(...order.slice(n));
-  });
-  LISTS.push({ pre, post });
-}
+// The 36 lists: 4 base lists x 9 rotations (tests/lab/vishing-study2.test.mjs checks every property below, and that the
+// result is the audited set in tests/lab/fixtures/vishing-study2-lists.json).
+// Within a cell, attack clips 1-3 have an early request, 4-6 a middle one and 7-9 a late one (clip = 3 x position + run),
+// and a legitimate clip has the position and run of its attack twin. A base list names each clip as cell, position, run.
+// A rotation adds the same step to every position (mod 3) and the same step to every run, which keeps what a base list
+// balances: no matched pair in a list, and no simple rule (request position, surface, topic, organization) that sorts
+// more than 6 of the 9 clips after the training, or 2 of the 3 before it. With 6 legitimate clips of 9, answering
+// "legitimate" every time already gets 6.
+const BASES = [
+  { pre: 'BHF01 BLC22 AHF02', post: 'BHF10 BHC10 BHC00 BLF20 BLF02 BLC21 AHC21 ALF10 ALC00' },
+  { pre: 'BHC12 BLF02 AHC00', post: 'BHF20 BHF01 BHC21 BLF11 BLC11 BLC00 AHF11 ALF01 ALC21' },
+  { pre: 'BHF10 BLC02 ALF12', post: 'BHF12 BHC00 BHC12 BLF21 BLF00 BLC20 AHF00 AHC20 ALC12' },
+  { pre: 'BHC00 BLF10 ALC00', post: 'BHF02 BHF22 BHC11 BLF20 BLC10 BLC02 AHF20 AHC10 ALF02' }
+];
+const rotated = (names, dPos, dRun) => names.split(' ').map(x => {
+  const cell = x.slice(0, 3), k = 3 * ((+x[3] + dPos) % 3) + (+x[4] + dRun) % 3;
+  return `${cell}${(cell[0] === 'A' ? k : (k + ROTATE) % 9) + 1}`;
+});
+export const LISTS = BASES.flatMap(b => [0, 1, 2].flatMap(dPos => [0, 1, 2].map(dRun =>
+  ({ pre: rotated(b.pre, dPos, dRun), post: rotated(b.post, dPos, dRun) }))));
 
 export const CLIP_LIBRARY = {
   // agentText: the clip's words, sent only to simulated participants (agent mode, test codes) since they cannot listen.

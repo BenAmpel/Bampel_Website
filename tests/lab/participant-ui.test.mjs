@@ -110,6 +110,22 @@ assert.equal(qs2.check(), false, 'visible and required: blocks'); assert(/role="
   assert.equal(g.children.some(c => c.className.includes('q-error')), false, 'the error goes away once answered');
   assert.equal(ctl.getAttribute('aria-invalid'), null); assert.equal(ctl.getAttribute('aria-describedby'), null);
 }
+// Continue looks inactive (class only, never disabled) until the required answers are in, for studies that turn this on
+{
+  const src = readFileSync(here('../../static/lab/engine/participant.js'), 'utf8'), off = "lab: null, content: null";
+  assert(src.includes(off));
+  const run = code => { const w = { ...win, LabEngine: undefined }; w.window = w; const sb = { ...sandbox, window: w }; vm.createContext(sb); vm.runInContext(code, sb); return w.LabEngine.ui; };
+  const dim = run(src.replace(off, 'lab: null, content: { dimContinue: true }')), plain = run(src);
+  const press = (r, v) => { const x = r.radios.find(q => q.value === v); x.checked = true; x.handlers.change(); };
+  const b = makeNode(), r = makeRoot(reqSet), m = { innerHTML: '' }, q = dim.questionSet(r, reqSet, m, b, null, {});
+  assert(b.classList.contains('not-ready') && !b.disabled && m.innerHTML === '', 'inactive look, still clickable, nothing flagged yet');
+  press(r, 'n'); assert(!b.classList.contains('not-ready'), 'every shown required question is answered');
+  press(r, 'y'); assert(b.classList.contains('not-ready'), 'the answer opened a required question');
+  press(r, 'n'); b.setAttribute('data-wait', 'decision'); q.refresh(); assert(b.classList.contains('not-ready'), 'the tracked choice is still missing');
+  b.removeAttribute('data-wait'); q.refresh(); assert(!b.classList.contains('not-ready'));
+  const b2 = makeNode(); plain.questionSet(makeRoot(reqSet), reqSet, { innerHTML: '' }, b2, null, {});
+  assert(!b2.classList.contains('not-ready'), 'other studies keep the button they had');
+}
 // answers from earlier pages count (prior)
 const root3 = makeRoot([reqSet[1]]), qs3 = ui.questionSet(root3, [reqSet[1]], { innerHTML: '' }, null, null, { prior: { gate: 'n' } });
 assert.equal(root3.groups.must.hidden, true, 'hidden because of an answer on an earlier page');

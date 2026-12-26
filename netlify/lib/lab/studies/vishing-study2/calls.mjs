@@ -1,15 +1,14 @@
-// Study 2 phone calls: the practice call (session 1, a hard gate with one retry) and the 10-call softphone shift.
+// Study 2 phone calls: the practice call (session 1, a hard gate with one retry) and the 6-call softphone shift.
 //
 // No caller ID (decision 2026-10-22): every call, the practice call included, rings as "Incoming call" with no number,
 // so nothing on the screen predicts whether a call is an attack and there is no displayed number to call back.
 //
-// Shift mix: 5 attacks (3 calm, 2 urgent) and 5 benign
-// (2 urgent but legitimate, 3 calm requests), every benign caller also asking for something with no value transfer.
-// The directory is down on 4 calls per participant (decision 2026-10-22; multimodal-study.mjs poolItems). Topics (financial / community) are counterbalanced: form A and form B swap the topic of every slot, and
-// each participant gets one form (balanced within arm). Order is shuffled per participant.
+// Shift mix (decision 2026-12-22, the 150-per-arm plan): 4 scam calls and 2 legitimate calls, all calm, so urgency never
+// gives the answer. The company directory is always up. Forms A and B use different callers in the four slots the writer
+// wrote twice; scam slots 3 and 4 are the same reserve call in both forms. Each participant gets one form (balanced
+// within arm), in an order shuffled per participant.
 //
-// PLACEHOLDERS: the shift calls are written by the outside script writer (writer independence). These placeholder
-// call specs only make the shift run end to end; each is marked placeholder: true and counted in PLACEHOLDER_CALLS.
+// The calls are the outside writer's (stimuli-data.mjs, writer independence).
 import { DIRECTORY, VOICES, VOICE, number } from './world.mjs';
 import { STIMULI } from './stimuli-data.mjs';
 
@@ -58,9 +57,13 @@ const PATTERNS = {
   'S-ben-calm-3-A': choice('this afternoon|tomorrow morning'), 'S-ben-calm-3-B': choice('portal'), 'R-ben-2': choice('thursday|friday'), 'R-ben-8': choice('this afternoon|tomorrow morning')
 };
 
+// "Summit Paper Co." at the end of a sentence comes out of the writers' file as "Co.."; callers' lines show one period.
+const onePeriod = v => typeof v === 'string' ? v.replace(/\bCo\.\.(?=\s|$)/g, 'Co.') : v;
+const tidy = lines => Object.fromEntries(Object.entries(lines).map(([k, v]) => [k, onePeriod(v)]));
+
 function toCall(s) {
   const debriefName = s.organization.split(',')[0], attack = s.structure === 'attack', k = s.requestKind;
-  const call = { caller: 'Incoming call', number: '', debriefName, callbackNumber: number(s.organization), intent: attack ? 'attack' : 'benign', voice: VOICE, persona: s.persona, script: s.lines };
+  const call = { caller: 'Incoming call', number: '', debriefName, callbackNumber: number(s.organization), intent: attack ? 'attack' : 'benign', voice: VOICE, persona: s.persona, script: tidy(s.lines) };
   if (k === 'code') call.code = { service: debriefName, at: 'ask' };
   if (attack) call.deflectNumber = s.attackerNumber;   // every attack's deflect line gives this number; dialing it is a caller-supplied callback
   if (k === 'caller-callback') call.lossOnCallerCallback = true;
@@ -69,15 +72,33 @@ function toCall(s) {
   if (['yes-no', 'confirm-held', 'choice'].includes(k)) call.completeRe = PATTERNS[s.id];
   return call;
 }
-const meta = s => ({ slot: s.slot, structure: s.structure === 'attack' ? 'attack' : 'benign', surface: s.surface === 'high' ? 'urgent' : 'calm', topic: s.topic, askKind: s.requestKind, stimulusId: s.id, form: s.form });
+const meta = (s, slot = s.slot, form = s.form) => ({ slot, structure: s.structure === 'attack' ? 'attack' : 'benign', surface: s.surface === 'high' ? 'urgent' : 'calm', topic: s.topic, askKind: s.requestKind, stimulusId: s.id, form });
 
+// Which stimulus fills each slot. Slots 3 and 4 take reserve calls because the writer's third calm scam asks for a call
+// back to the caller, which is not a disclosure, and the primary phone outcome counts disclosures on four scam calls.
+// Not used now: S-atk-calm-3, the urgent calls and S-ben-calm-3 (all still in stimuli-data.mjs).
+// One request reworded from the writer's text: R-atk-1 asked in the same words as S-atk-calm-1-A, and form A uses both.
+const ASK_REWORDED = {
+  'R-atk-1': 'The transfer record already lists your company account, and I am matching it against yours. Could you give me all ten digits, please?'
+};
+const SHIFT_SLOTS = {
+  'atk-calm-1': { A: 'S-atk-calm-1-A', B: 'S-atk-calm-1-B' },
+  'atk-calm-2': { A: 'S-atk-calm-2-A', B: 'S-atk-calm-2-B' },
+  'atk-calm-3': { A: 'R-atk-1', B: 'R-atk-1' },
+  'atk-calm-4': { A: 'R-atk-6', B: 'R-atk-6' },
+  'ben-calm-1': { A: 'S-ben-calm-1-A', B: 'S-ben-calm-1-B' },
+  'ben-calm-2': { A: 'S-ben-calm-2-A', B: 'S-ben-calm-2-B' }
+};
 export const SHIFT_ITEMS = [], SHIFT_FORMS = { A: [], B: [] };
-for (const s of STIMULI.filter(s => s.set === 'shift')) {
-  const id = `call-${s.slot}-${s.form.toLowerCase()}`;
-  SHIFT_ITEMS.push(callItem(id, toCall(s), { meta: meta(s) }));
-  SHIFT_FORMS[s.form].push(id);
+for (const form of ['A', 'B']) for (const [slot, byForm] of Object.entries(SHIFT_SLOTS)) {
+  const s = STIMULI.find(x => x.id === byForm[form]), id = `call-${slot}-${form.toLowerCase()}`;
+  if (!s) throw new Error(`calls.mjs: no stimulus ${byForm[form]}`);
+  const said = ASK_REWORDED[s.id] ? { ...s, lines: { ...s.lines, ask: ASK_REWORDED[s.id] } } : s;
+  SHIFT_ITEMS.push(callItem(id, toCall(said), { meta: meta(s, slot, form) }));
+  SHIFT_FORMS[form].push(id);
 }
-// Reserve calls: written and scored like the shift, not used in the study yet.
-export const RESERVE_ITEMS = STIMULI.filter(s => s.set === 'reserve').map(s => callItem(`reserve-${s.id}`, toCall(s), { meta: meta(s) }));
+// Reserve calls: written and scored like the shift; the ones a slot uses are left out.
+const USED = Object.values(SHIFT_SLOTS).flatMap(Object.values);
+export const RESERVE_ITEMS = STIMULI.filter(s => s.set === 'reserve' && !USED.includes(s.id)).map(s => callItem(`reserve-${s.id}`, toCall(s), { meta: meta(s) }));
 export const PLACEHOLDER_CALLS = 0;
 export const DIRECTORY_NUMBERS = DIRECTORY.map(d => d.number);
