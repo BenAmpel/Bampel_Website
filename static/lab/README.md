@@ -23,6 +23,7 @@ static/lab/
   studies/demo-phishing/        demo study; data never leaves the browser
   studies/verification/         original URLs of the verification study (thin pages on the engine)
   templates/survey-template.csv the spreadsheet template for importing a survey
+  codebook/                     readable pages made from the two codebooks (node scripts/lab/codebook-pages.mjs)
   CODEBOOK.md                   column definitions for the exports
 ```
 

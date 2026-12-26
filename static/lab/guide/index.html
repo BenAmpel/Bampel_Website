@@ -229,7 +229,7 @@
 <li><strong>Reproducibility bundle</strong> (More → <em>Backups &amp; sharing</em>): one .zip with the design, the codebook, the exact platform version and code commit, every content version with its date, a citation file, and the fields for a Zenodo upload, which gives the materials a DOI. It has no participant data. Make it from the version you ran, and deposit it with the paper.</li>
 <li>Games add a groups CSV and the payments files.</li>
 <li>A "real participants only" box leaves out test data. The <code>test</code> column marks it otherwise.</li>
-<li>Column definitions: <a href="/lab/CODEBOOK.md">the codebook</a> and <a href="/lab/CODEBOOK-GAMES.md">the games codebook</a>.</li>
+<li>Column definitions: <a href="/lab/codebook/">the codebook</a> and <a href="/lab/codebook/games/">the games codebook</a>.</li>
 <li>Exports never contain email addresses. Participants appear under a study ID. The extra-credit list, which does contain emails, is a separate download for managers and owners.</li>
 </ul>
 <p>Downloads are assembled in your browser from small batches, so they work at any study size. Save them to storage your IRB protocol approves.</p>
@@ -249,7 +249,7 @@
 <li><strong>Consistency of response times</strong> (reaction time, smishing, alert triage; made for everyone). Spread of response times, lapses, and slowing after an error. The mean and spread are blank with fewer than 10 times. Wide CSV only.</li>
 <li><strong>Speed and accuracy model (EZ)</strong> (reaction time (flanker only); made for everyone). Drift rate, boundary separation and non-decision time. It needs at least 20 answers and 10 correct ones. Do not trust it for a person with few errors or a non-decision time below 0. Wide CSV only.</li>
 </ul>
-<p>The switches control these summaries only. They do not change what the event log records. Turning a measure off hides its columns. Summaries already stored are kept and come back if you turn it on again. Column definitions are in <a href="/lab/CODEBOOK.md">the codebook</a> and in your study's codebook.</p>
+<p>The switches control these summaries only. They do not change what the event log records. Turning a measure off hides its columns. Summaries already stored are kept and come back if you turn it on again. Column definitions are in <a href="/lab/codebook/">the codebook</a> and in your study's codebook.</p>
 
 <h3 id="quality">Data quality without a CAPTCHA</h3>
 <p>AI agents can now pass attention checks (Westwood 2025, <em>PNAS</em>), so every study also records signals that software shows and people rarely do: a hidden box on each survey page that only form-filling software fills in, a browser that says it is run by automation, pasted text, text that appears without typing, typing faster than people type, a session finished in under a quarter of the expected time, and the same panel ID arriving twice. Nothing is blocked and no text is kept, only counts. A flag that depends on the browser's report is blank, not 0, when no report arrived. The <strong>pilot report</strong> lists how many participants raise each flag and their study IDs, and the wide CSV has one <code>dq_</code> column per flag. Decide (and preregister) how you will use them before you look at the results.</p>

@@ -39,3 +39,9 @@ p, li { orphans: 3; widows: 3; }
 .page details::details-content { content-visibility: visible; display: block; height: auto; }
 .page details > summary { list-style: none; }
 .page details > summary::-webkit-details-marker { display: none; }
+
+/* Codebook pages: long tables run over pages (rows stay whole) and fit the paper width. */
+.codebook table { min-width: 0 !important; break-inside: auto; page-break-inside: auto; }
+.codebook table code { overflow-wrap: break-word !important; }
+.codebook th, .codebook td { overflow-wrap: break-word; }
+.codebook .table-scroll:focus-visible { outline: none; }

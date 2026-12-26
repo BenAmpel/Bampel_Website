@@ -12,7 +12,7 @@ import { JSDOM } from 'jsdom';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SITE = path.resolve(process.env.BREADCRUMB_SITE || path.join(ROOT, 'public'));
-const PAGES = ['lab', 'lab/analysis', 'lab/guide', 'lab/support', 'lab/signin'];
+const PAGES = ['lab', 'lab/analysis', 'lab/guide', 'lab/support', 'lab/signin', 'lab/codebook', 'lab/codebook/games'];
 const ORIGIN = /^https?:\/\/(www\.)?bampel\.com/i;
 const built = fs.existsSync(path.join(SITE, 'lab/index.html'));
 const opts = built ? {} : { skip: `no built site at ${SITE}; run the Hugo build first` };
