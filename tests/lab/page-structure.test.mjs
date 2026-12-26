@@ -8,7 +8,7 @@ import { join, relative, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'static', 'lab');
-const PUBLIC = ['index.html', '404.html', 'guide/index.html', 'analysis/index.html', 'signin/index.html', 'support/index.html', 'timing/index.html'];
+const PUBLIC = ['index.html', '404.html', 'guide/index.html', 'analysis/index.html', 'codebook/index.html', 'codebook/games/index.html', 'signin/index.html', 'support/index.html', 'timing/index.html'];
 // Not public lab pages: signed-in settings, the admin app, the participant entry point and study pages.
 const EXCLUDED = ['account/index.html', 'admin/index.html', 's/index.html', 'studies/'];
 

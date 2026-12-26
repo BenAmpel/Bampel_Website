@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const read = p => readFileSync(fileURLToPath(new URL(p, import.meta.url)), 'utf8');
 const css = read('../static/lab/assets/print.css');
 
-for (const page of ['guide', 'analysis', 'support']) {
+for (const page of ['guide', 'analysis', 'support', 'codebook', 'codebook/games']) {
   const html = read(`../static/lab/${page}/index.html`);
   assert.match(html, /<link rel="stylesheet" href="\/lab\/assets\/print\.css" media="print">/, `${page}: print.css linked for print only`);
   assert.equal((html.match(/<h1[ >]/g) || []).length, 1, `${page}: one h1`);

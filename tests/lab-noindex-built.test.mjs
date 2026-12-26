@@ -16,7 +16,7 @@ const SITE = path.resolve(process.env.BREADCRUMB_SITE || path.join(ROOT, 'public
 const built = fs.existsSync(path.join(SITE, 'lab/index.html'));
 const opts = built ? {} : { skip: `no built site at ${SITE}; run the Hugo build first` };
 const PRIVATE = ['signin', 'account', 'admin', 's'].map((p) => `/lab/${p}/`);
-const PUBLIC = ['/lab/', '/lab/analysis/', '/lab/guide/', '/lab/support/'];
+const PUBLIC = ['/lab/', '/lab/analysis/', '/lab/guide/', '/lab/support/', '/lab/codebook/', '/lab/codebook/games/'];
 const rules = productionRules();
 
 const robotsTokens = (urlPath) => {
