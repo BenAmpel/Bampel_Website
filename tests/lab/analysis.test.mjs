@@ -45,6 +45,8 @@ for (const s of [R, py]) for (const col of ['test', 'dq_flags', 'trace_version',
 // statsmodels' default optimizer can stop short of the maximum (checked against R below, when the tools are here).
 for (const how of ['lbfgs', 'powell']) assert(py.includes(`method=["${how}"]`), `Python starter fits with ${how}`);
 console.log('starters: linked from the admin, read the columns the exports have');
+// The same words in both scripts when no trial has a condition. Checked in the source, so it also runs without R or Python.
+for (const s of [R, py]) for (const words of ['No trial has a condition (the condition column is blank in every row).', 'No trial has a condition: no condition model.']) assert(s.includes(words), `starters say: ${words}`);
 
 // The starters end to end, when their software is here (CI may have neither): a small two-arm study, 40 participants
 // x 8 items, with the second arm 25% slower; each script must leave out the test participant and the flagged one and
@@ -66,6 +68,7 @@ try {
   for (let i = 0; i < 8; i++) sm.push(['LATER', '', 0, 1, i, 'item-' + i, 2000, '0.3.0', 0, 'message']);
   writeFileSync(join(dir, 'sm.csv'), sm.map(r => r.join(',')).join('\n') + '\n');
   writeFileSync(join(dir, 'smw.csv'), [...w, ['LATER', '', 0, 0]].map(r => r.join(',')).join('\n') + '\n');
+  writeFileSync(join(dir, 'none.csv'), t.map((r, i) => (i ? r.map((v, k) => (k === 1 ? '' : v)) : r).join(',')).join('\n') + '\n');
   const lr = {};
   const py = process.env.LAB_PYTHON || 'python3';
   const tools = [
@@ -88,6 +91,13 @@ try {
     assert.equal(Number((s.stdout.match(re) || [])[1]), ratio, `${name}: same effect from either shape`);
     lr[name] = Number((s.stdout.match(name === 'R' ? /\nm +\d+(?: +-?[\d.]+){4} +([\d.]+)/ : /chi2\(1\) = ([\d.]+)/) || [])[1]);
     assert(lr[name] > 0, `${name}: reports the likelihood-ratio test`);
+    // Every condition blank (none assigned yet, or a download without arms): descriptives, no model, no error.
+    const n = spawnSync(exe, [...(name === 'Python' ? ['-I'] : []), here('../../static/lab/analysis/' + file), join(dir, 'none.csv'), join(dir, 'w.csv')], { encoding: 'utf8', timeout: 120000 });
+    assert.equal(n.status, 0, n.stderr);
+    assert.match(n.stdout, /No trial has a condition \(the condition column is blank in every row\)\./, `${name}: says no trial has a condition`);
+    assert.match(n.stdout, /Median response time \(ms\), all trials: \d/, `${name}: still describes the response times`);
+    assert.match(n.stdout, /No trial has a condition: no condition model\./);
+    assert.doesNotMatch(n.stdout, /Only one condition|Likelihood|Series\(\[\]|extent 0/, `${name}: no model and no empty table`);
   }
   if (lr.R && lr.Python) assert(Math.abs(lr.R - lr.Python) < 0.05, `R and Python agree on the likelihood-ratio test (${lr.R}, ${lr.Python})`);
 } finally { rmSync(dir, { recursive: true, force: true }); }

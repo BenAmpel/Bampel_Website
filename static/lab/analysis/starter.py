@@ -47,13 +47,17 @@ if "row_kind" in trials:
     trials = trials[trials["row_kind"] != "comprehension"]
 # A study can assign the condition at a later session; people who have not reached it have none yet.
 blank = trials["condition"].isna()
-if blank.any() and not blank.all():
+has_condition = not blank.all()
+if blank.any() and has_condition:
     print(f"Leaving out {blank.sum()} trials from {trials.loc[blank, 'code'].nunique()} participants with no condition yet")
     trials = trials[~blank]
 print(f"Analysing {len(trials)} trials from {trials['code'].nunique()} participants")
 if trials.empty:
     sys.exit("No trials left. For pilot data, set include_test = True.")
-print(trials["condition"].value_counts().to_string())
+if has_condition:
+    print(trials["condition"].value_counts().to_string())
+else:
+    print("No trial has a condition (the condition column is blank in every row).")
 
 # ---- 2. Which TraceLab version recorded the behavior measures --------------------------------
 # 0.1.0 (before October 2026) counted leaving a form field as a window blur, counted skipped seconds of a clip as
@@ -73,8 +77,11 @@ trials = trials[trials["rt"] > 0].copy()
 trials["log_rt"] = np.log(trials["rt"])
 
 # Response times are right-skewed: describe with medians, model on the log scale.
-print("\nMedian response time (ms) by condition:")
-print(trials.groupby("condition")["rt"].median().to_string())
+if has_condition:
+    print("\nMedian response time (ms) by condition:")
+    print(trials.groupby("condition")["rt"].median().to_string())
+else:
+    print(f"\nMedian response time (ms), all trials: {trials['rt'].median()}")
 print("\nTrials per participant:")
 print(trials.groupby("code").size().describe().to_string())
 
@@ -82,7 +89,9 @@ print(trials.groupby("code").size().describe().to_string())
 # Each participant answers several items, and each item is seen by several participants, so neither trials nor
 # participants are independent (Baayen, Davidson & Bates 2008). statsmodels fits crossed random effects as variance
 # components inside one all-encompassing group.
-if trials["condition"].nunique() < 2:
+if not has_condition:
+    print("\nNo trial has a condition: no condition model.")
+elif trials["condition"].nunique() < 2:
     print("\nOnly one condition in the data: no condition model.")
 else:
     try:

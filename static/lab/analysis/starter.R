@@ -40,13 +40,18 @@ for (col in intersect(c("practice", "is_practice"), names(trials))) trials <- tr
 if ("row_kind" %in% names(trials)) trials <- trials[is.na(trials$row_kind) | trials$row_kind != "comprehension", ]
 # A study can assign the condition at a later session; people who have not reached it have none yet.
 blank <- is.na(trials$condition)
-if (any(blank) && !all(blank)) {
+has_condition <- !all(blank)
+if (any(blank) && has_condition) {
   cat("Leaving out", sum(blank), "trials from", length(unique(trials$code[blank])), "participants with no condition yet\n")
   trials <- trials[!blank, ]
 }
 cat("Analysing", nrow(trials), "trials from", length(unique(trials$code)), "participants\n")
 if (!nrow(trials)) stop("No trials left. For pilot data, set include_test <- TRUE.")
-print(table(condition = trials$condition))
+if (has_condition) {
+  print(table(condition = trials$condition))
+} else {
+  cat("No trial has a condition (the condition column is blank in every row).\n")
+}
 
 # ---- 2. Which TraceLab version recorded the behavior measures --------------------------------
 # 0.1.0 (before October 2026) counted leaving a form field as a window blur, counted skipped seconds of a clip as
@@ -64,15 +69,21 @@ trials$rt <- as.numeric(trials[[outcome]])
 trials <- trials[!is.na(trials$rt) & trials$rt > 0, ]
 
 # Response times are right-skewed: describe with medians, model on the log scale.
-cat("\nMedian response time (ms) by condition:\n")
-print(aggregate(rt ~ condition, data = trials, FUN = median))
+if (has_condition) {
+  cat("\nMedian response time (ms) by condition:\n")
+  print(aggregate(rt ~ condition, data = trials, FUN = median))
+} else {
+  cat("\nMedian response time (ms), all trials:", median(trials$rt), "\n")
+}
 cat("\nTrials per participant:\n"); print(summary(as.vector(table(trials$code))))
 
 # ---- 4. Mixed model: condition, with participants and items as random effects -----------------
 # Each participant answers several items, and each item is seen by several participants, so neither trials nor
 # participants are independent. (1 | code) and (1 | item) model that (Baayen, Davidson & Bates 2008).
 conditions <- unique(trials$condition)
-if (length(conditions) < 2) {
+if (!has_condition) {
+  cat("\nNo trial has a condition: no condition model.\n")
+} else if (length(conditions) < 2) {
   cat("\nOnly one condition in the data: no condition model.\n")
 } else if (!requireNamespace("lme4", quietly = TRUE)) {
   cat("\nInstall lme4 for the mixed models: install.packages(\"lme4\")\n")
