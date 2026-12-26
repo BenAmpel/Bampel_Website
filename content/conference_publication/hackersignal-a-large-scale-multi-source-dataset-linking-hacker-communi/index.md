@@ -35,3 +35,6 @@ url_video: ''
 plain_summary: "This paper introduces HackerSignal, a very large public dataset that stitches together 7.45 million documents from hacker forums, exploit databases, vulnerability advisories, and software fix commits collected over 36 years. Everything is connected through shared CVE vulnerability identifiers, letting researchers trace a security flaw from early hacker chatter all the way to its official patch. The authors demonstrate three AI benchmark tasks the dataset enables and release diagnostics and documentation to support responsible reuse. Published in the NeurIPS 2026 Evaluations & Datasets Track."
 ---
 {{< publication_extras >}}
+
+**Manuscript correction:** The updated [camera-ready source](https://github.com/BenAmpel/hackersignal/blob/main/paper/HackerSignal_neurips2026.tex) and [audit correction](https://github.com/BenAmpel/hackersignal/blob/main/docs/label-audit-correction.md) clarify the automated annotation methodology and withdraw the earlier linkage precision estimate.
+
