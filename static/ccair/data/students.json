@@ -3,7 +3,8 @@
   "verified": "October 2026",
   "markup": "Text fields use a small markup that scripts/build-students.mjs renders: [text](url) for links, **text** for bold lead-ins, {{refId}} for a numbered citation to refs.refId, [[role:slug]] for a link to a Pathway Finder role guide. Blocks: p, ul, ol, note, warn, h3, table {caption, head, rows}, cards (the guide's own page list), audiences (the hub's starting-point cards), roleTable (the 14 Pathway Finder roles compared, from pathways.json), catalog (the dataset catalog). Section fields: h (the heading, usually a question), id (the anchor; keep it stable once published, because other pages link to it), toc (short label for On this page), answer (one or two sentences shown under the heading, bold lead first). [[count:datasets]] renders the number of datasets.",
   "changes": [
-    { "date": "2026-12-27", "title": "Clearance sources rechecked", "url": "/ccair/students/security-clearance/", "text": "The clearance timing answer now names the investigation tiers the government reports, which include more than Secret and Top Secret jobs. The point about the new Personnel Vetting Questionnaire now cites the notice that says it will replace the SF-86." },
+    { "date": "2026-12-27", "title": "Hub and research sources rechecked", "url": "/ccair/students/", "text": "We reworded points on the start page and the research page to match their sources. They include which research the Common Rule covers, when OPT allows another 12 months and which government programs require U.S. citizenship." },
+    { "date": "2026-12-27", "title": "Clearance sources rechecked", "url": "/ccair/students/security-clearance/", "text": "The clearance timing answer now names the investigation tiers the government reports, which include more than Secret and Top Secret jobs. The point about the new Personnel Vetting Questionnaire now cites the notice that says the government plans to replace the SF-86 with it." },
     { "date": "2026-12-27", "title": "Scholarship sources rechecked", "url": "/ccair/students/scholarships/", "text": "We added two eligibility limits from the programs' own pages, for the ISC2 memorial scholarship and the WiCyS Security Training Scholarship, and now cite a page that supports the WiCyS membership point." },
     { "date": "2026-12-27", "title": "Skills and hiring sources rechecked", "url": "/ccair/students/skills/", "text": "We reworded several points on Build skills and Get hired to match their sources, including HackerOne's age rule, which older picoCTF logins still work and how screening questions can reject an application. The NIST AI framework and Splunk points now cite pages that support them." },
     { "date": "2026-12-27", "title": "Certification sources rechecked", "url": "/ccair/students/certifications/", "text": "The student discount answer now describes ISC2's Candidate program instead of listing ISC2 under student pricing. We also reworded the ISC2 free code date, and the DoD 8140 qualification point now cites the manual itself." },
@@ -52,9 +53,9 @@
             { "id": "international", "h": "International students (F-1)", "wide": true, "p": "General information, not legal advice. Confirm every job decision with your school's international student office before you accept an offer.", "ul": [
               "**On campus.** You can work up to 20 hours a week while school is in session{{sits-work}}.",
               "**Internships during your degree.** Curricular Practical Training (CPT) must be part of your program of study, and your Designated School Official (DSO) authorizes it{{ice-practical}}{{sits-practical}}.",
-              "**After you graduate.** Optional Practical Training (OPT) allows up to 12 months of work per degree level{{uscis-opt}}. Twelve months or more of full-time CPT makes you ineligible for OPT{{ice-practical}}.",
+              "**After you graduate.** Optional Practical Training (OPT) allows up to 12 months of work for each higher level of study{{uscis-opt}}{{sits-practical}}. Twelve months or more of full-time CPT makes you ineligible for OPT{{ice-practical}}.",
               "**STEM extension.** Degrees on the Department of Homeland Security (DHS) STEM list can add a 24-month extension with an employer enrolled in E-Verify{{sits-practical}}{{ice-stem}}.",
-              "**Government programs.** Many programs in this guide require U.S. citizenship or permanent residence, such as SFS and CISA internships."
+              "**Government programs.** Many programs in this guide require U.S. citizenship, such as CISA internships{{cisa-pathways}}. Others, such as SFS, also accept lawful permanent residents{{opm-sfs-overview}}."
             ], "links": [
               ["Georgia State ISSS: F-1 employment", "https://isss.gsu.edu/current-students/f-1-students/f-1-employment/"], ["Study in the States: practical training", "https://studyinthestates.dhs.gov/students/work/applying-for-practical-training"], ["Scholarships open to any country", "/ccair/students/scholarships/#professional-associations-and-nonprofits"], ["How industry hiring works", "/ccair/students/get-hired/"] ] }
           ] }
@@ -66,7 +67,7 @@
             "**Join a student club.** Ask your department which security clubs and competition teams meet on campus. Women in CyberSecurity (WiCyS) supports student chapters, though new chapter applications are paused until spring 2027{{wicys-chapters}}.",
             "**Find a faculty mentor.** Agree on a meeting schedule at the first meeting, and keep it.",
             "**Start a one-page resume.** Update it every term. See [Get hired](/ccair/students/get-hired/).",
-            "**Learn research ethics basics.** Complete your campus research ethics training before you work with data about people{{ohrp}}."
+            "**Learn research ethics basics.** Complete your campus research ethics training before you work with data about people. The Department of Health and Human Services (HHS) Office for Human Research Protections also develops educational materials on human research{{ohrp}}."
           ] }
         ] },
         { "h": "Where do I meet people who work in cybersecurity?", "toc": "Join the local security community", "id": "join-the-local-security-community", "answer": "**Go to local OWASP, ISSA, ISACA and BSides events.** OWASP chapter meetings are free, and ISSA and ISACA offer student rates.", "blocks": [
@@ -94,9 +95,9 @@
             "**Spring: update your plan.** Compare your resume and portfolio with two real job postings for your target role, and close one gap before fall."
           ] }
         ] },
-        { "h": "How do I get a full-time job in my final year?", "toc": "Your final year", "id": "your-final-year", "answer": "**Apply early in the fall, ask for referrals and compare offers before you accept.** Many large employers recruit new graduates on the same fall timeline as interns.", "blocks": [
+        { "h": "How do I get a full-time job in my final year?", "toc": "Your final year", "id": "your-final-year", "answer": "**Apply early in the fall, ask for referrals and compare offers before you accept.** Full-time recruiting, especially in finance, consulting and technology, often begins in late summer or early fall of your final year.", "blocks": [
           { "ul": [
-            "**Apply early.** Many large employers fill new-graduate roles on the same fall timeline as internships{{cornell-timeline}}.",
+            "**Apply early.** Full-time recruiting, especially in finance, consulting and technology, often begins in late summer or early fall of a student's final year{{cornell-timeline}}.",
             "**Ask for referrals.** Former internship managers, club alumni and chapter contacts can refer you. Send each one the posting and your resume.",
             "**Compare offers before you accept.** See [Get hired](/ccair/students/get-hired/#offers) for how to compare pay and ask for time."
           ] },
@@ -422,7 +423,7 @@
           ] }
         ] },
         { "h": "Do I need IRB approval for security research?", "toc": "Ethics and approvals", "id": "ethics-and-approvals", "answer": "**Yes, if your project collects data from or about people.** Talk to your Institutional Review Board (IRB) before you collect it.", "blocks": [
-          { "p": "Complete your campus research ethics training before you start. If your project collects data from or about people (surveys, interviews, user logs), talk to your Institutional Review Board (IRB) before you collect it. The federal Common Rule (45 CFR 46) sets the baseline protections for human subjects research{{common-rule}}{{ohrp}}." },
+          { "p": "Complete your campus research ethics training before you start. If your project collects data from or about people (surveys, interviews, user logs), talk to your Institutional Review Board (IRB) before you collect it. The Common Rule is Subpart A of the Health and Human Services (HHS) regulations at 45 CFR 46, and it sets protections for human research subjects{{common-rule}}. Apart from listed exemptions, it covers research with human subjects that a participating federal department or agency conducts, supports or regulates{{common-rule-scope}}." },
           { "p": "Security research can affect people who never agreed to take part, such as users of a network you measure. The Menlo Report sets out ethical principles for information and communication technology research{{menlo}}." }
         ] },
         { "h": "How do I join CCAIR research?", "toc": "Research with CCAIR", "id": "research-with-ccair", "answer": "**Read about current research, then use the contact page.** Send a resume and one paragraph on the problem you want to work on.", "blocks": [
@@ -549,7 +550,7 @@
         { "h": "How do I prepare for a clearance as a student?", "toc": "What to do now", "id": "what-to-do-now", "answer": "**Tell the truth, stop using marijuana before you apply, keep your finances current and keep records.**", "blocks": [
           { "ul": [
             "**Tell the truth.** Knowingly false statements on the form are a felony under 18 U.S.C. 1001, with up to five years in prison{{usc-1001}}{{sf86}}. Honesty falls under Guideline E{{sead4}}.",
-            "**Stop using marijuana before you apply.** Marijuana use remains a federal matter for clearances. Guidance from the Office of the Director of National Intelligence (ODNI) says past use is relevant but not determinative. It expects applicants to stop once they sign the SF-86, and it treats CBD products with more than 0.3% THC as marijuana{{odni-mj}}. An April 2026 rule moved only FDA-approved marijuana products and state-licensed medical marijuana to Schedule III{{fr-resched}}. We found no change to clearance guidance after it.",
+            "**Stop using marijuana before you apply.** Marijuana use remains a federal matter for clearances. Guidance from the Office of the Director of National Intelligence (ODNI) says past use is relevant but not determinative. It expects applicants to stop once they sign the SF-86, and it treats CBD products with more than 0.3% THC as marijuana{{odni-mj}}. An April 2026 rule moved only FDA-approved marijuana products and state-licensed medical marijuana to Schedule III{{fr-resched}}.",
             "**Keep finances current.** The SF-86 asks about debts more than 120 days delinquent and about taxes not filed or paid in the last seven years{{sf86}}. Bring any defaulted student loan back into good standing before you apply.",
             "**Keep records as you go.** The table below lists what the SF-86 asks for{{sf86}}."
           ] },
@@ -647,7 +648,8 @@
     "odni-mj": { "publisher": "ODNI", "title": "Security Executive Agent clarifying guidance concerning marijuana (December 21, 2021)", "url": "https://archive.dni.gov/files/NCSC/documents/Regulations/12-21-21_Memo_SecEA_Clarifying_Guidance_re_Marijuana_21-01529_U_SIGNED-FINAL.pdf" },
     "fr-resched": { "publisher": "Federal Register", "title": "Rescheduling of FDA-approved products (April 28, 2026)", "url": "https://www.federalregister.gov/documents/2026/04/28/2026-08176/schedules-of-controlled-substances-rescheduling-of-food-and-drug-administration-approved-products" },
     "ohrp": { "publisher": "HHS Office for Human Research Protections", "title": "Office for Human Research Protections", "url": "https://www.hhs.gov/ohrp/index.html" },
-    "common-rule": { "publisher": "HHS Office for Human Research Protections", "title": "45 CFR 46 (the Common Rule)", "url": "https://www.hhs.gov/ohrp/regulations-and-policy/regulations/45-cfr-46/index.html" },
+    "common-rule": { "publisher": "HHS Office for Human Research Protections", "title": "45 CFR 46, whose Subpart A is the Common Rule", "url": "https://www.hhs.gov/ohrp/regulations-and-policy/regulations/45-cfr-46/index.html" },
+    "common-rule-scope": { "publisher": "Legal Information Institute", "title": "45 CFR 46.101, to what does this policy apply?", "url": "https://www.law.cornell.edu/cfr/text/45/46.101" },
     "menlo": { "publisher": "Department of Homeland Security (archived)", "title": "The Menlo Report", "url": "https://www.dhs.gov/archive/science-and-technology/publication/st-menlo-report" },
     "attack": { "publisher": "MITRE", "title": "ATT&CK", "url": "https://attack.mitre.org/" },
     "cve": { "publisher": "CVE Program", "title": "cve.org", "url": "https://www.cve.org/" },
