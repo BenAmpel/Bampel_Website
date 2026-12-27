@@ -3,6 +3,7 @@
   "verified": "October 2026",
   "markup": "Text fields use a small markup that scripts/build-students.mjs renders: [text](url) for links, **text** for bold lead-ins, {{refId}} for a numbered citation to refs.refId, [[role:slug]] for a link to a Pathway Finder role guide. Blocks: p, ul, ol, note, warn, h3, table {caption, head, rows}, cards (the guide's own page list), audiences (the hub's starting-point cards), roleTable (the 14 Pathway Finder roles compared, from pathways.json), catalog (the dataset catalog). Section fields: h (the heading, usually a question), id (the anchor; keep it stable once published, because other pages link to it), toc (short label for On this page), answer (one or two sentences shown under the heading, bold lead first). [[count:datasets]] renders the number of datasets.",
   "changes": [
+    { "date": "2026-12-27", "title": "Certification sources rechecked", "url": "/ccair/students/certifications/", "text": "The student discount answer now describes ISC2's Candidate program instead of listing ISC2 under student pricing. We also reworded the ISC2 free code date, and the DoD 8140 qualification point now cites the manual itself." },
     { "date": "2026-12-23", "title": "Clearance times and AI figures updated", "url": "/ccair/students/security-clearance/", "text": "Clearance timing now comes from the fiscal 2026 fourth quarter report, the AI skills figures from ISC2's 2026 workforce study, and the OWASP Top 10 for LLM Applications is listed as the 2026 edition." },
     { "date": "2026-12-23", "title": "Scholarship application windows updated", "url": "/ccair/students/scholarships/", "text": "Updated the application windows for ISC2, ISSA, ISACA, SMART and the WiCyS Cyber Defense Challenge after 2026 dates passed." },
     { "date": "2026-12-23", "title": "Certification dates and discounts updated", "url": "/ccair/students/certifications/", "text": "Security+ SY0-801 has launched and the English CySA+ CS0-003 exam has retired. We also reworded the ISC2 free code deadline and corrected the OffSec student discount and Learn One price wording." },
@@ -233,7 +234,7 @@
             ["ISC2 Certified in Cybersecurity (CC)", "CC", "US$199 exam fee{{isc2-pricing}}"]
           ] } },
           { "p": "Pick one Security+ version and study only for it. SY0-701 stays available in English until June 11, 2027, and SY0-801 adds objectives on risks in AI systems, models, prompts and data exposure{{secplus-v8}}." },
-          { "p": "ISC2 ended its free One Million Certified in Cybersecurity program on May 20, 2026. Unexpired free codes are good only for exams taken by December 31, 2026{{isc2-1mcc}}." }
+          { "p": "ISC2 ended its free One Million Certified in Cybersecurity program on May 20, 2026. ISC2 set December 31, 2026 as the last date to take the exam with an unexpired free code{{isc2-1mcc}}." }
         ] },
         { "h": "Which cloud security certification should I start with?", "toc": "Cloud certifications", "id": "cloud-certifications", "answer": "**A fundamentals exam for the cloud your target employers name.** Save specialty and professional exams until you have secured real workloads.", "blocks": [
           { "table": { "caption": "Cloud certifications and what to know (checked December 2026)", "head": ["Certification", "Level", "Price or date to know"], "rows": [
@@ -274,7 +275,7 @@
           { "p": "You can pass the Certified Information Systems Security Professional (CISSP) exam before you have the experience and become an Associate of ISC2. You then have six years to earn the five years of experience. A degree in computer science, IT or a related field can count for one year, and paid or unpaid internships count as experience{{cissp-exp}}." },
           { "p": "Avoid paying for advanced certifications yourself before you have the experience they assume. Once you have a security job, ask whether your employer has a training budget that covers them." }
         ] },
-        { "h": "How do I get student discounts on exams?", "toc": "Student discounts", "id": "student-discounts", "answer": "**Verify your student status with each vendor before you pay.** CompTIA, Microsoft, ISC2, OffSec and ISACA offer student pricing, and your department may have vouchers.", "blocks": [
+        { "h": "How do I get student discounts on exams?", "toc": "Student discounts", "id": "student-discounts", "answer": "**Verify your student status with each vendor before you pay.** CompTIA, Microsoft, OffSec and ISACA offer student pricing, ISC2 has a Candidate program with a free first year, and your department may have vouchers.", "blocks": [
           { "ul": [
             "**CompTIA.** Verify your student status through SheerID to get academic pricing{{comptia-student}}.",
             "**ISC2 Candidate.** The first year is free, then US$50 a year. It includes 10% off ISC2's official online self-paced training{{isc2-candidate}}.",
@@ -285,7 +286,7 @@
           { "p": "Ask your department about vouchers before you pay full price." }
         ] },
         { "h": "Which certifications do DoD cyber jobs require?", "toc": "If you target defense jobs: DoD 8140", "id": "if-you-target-defense-jobs-dod-8140", "answer": "**It depends on the work role.** DoD Manual 8140.03 codes positions to work roles, and a certification is one of several ways to qualify.", "blocks": [
-          { "p": "Department of Defense (DoD) cyber positions follow DoD Manual 8140.03, which took effect on February 15, 2023 and replaced the old DoD 8570.01-M{{dodm-8140}}. Positions are coded to work roles, and a certification is one of several ways to qualify{{cwm-8140}}. Security+ was one of the first certifications approved{{comptia-8140}}. Check the qualification matrix for your target work role before you buy a voucher{{cwm-matrix}}." },
+          { "p": "Department of Defense (DoD) cyber positions follow DoD Manual 8140.03, which took effect on February 15, 2023 and replaced the old DoD 8570.01-M{{dodm-8140}}. Positions are coded to work roles, and a certification is one of several ways to qualify{{dodm-8140}}. Security+ was one of the first certifications approved{{comptia-8140}}. Check the qualification matrix for your target work role before you buy a voucher{{cwm-matrix}}." },
           { "p": "See [Working in government or defense](/ccair/students/security-clearance/) for clearances." }
         ] }
       ]
@@ -615,7 +616,6 @@
     "aws-scs-doc": { "publisher": "Amazon Web Services", "title": "Security - Specialty (SCS-C03) exam guide: version history", "url": "https://docs.aws.amazon.com/aws-certification/latest/security-specialty-03/security-specialty-03-appendix-b.html" },
     "aws-scs": { "publisher": "Amazon Web Services", "title": "AWS Certified Security - Specialty", "url": "https://aws.amazon.com/certification/certified-security-specialty/" },
     "dodm-8140": { "publisher": "Department of Defense", "title": "DoD Manual 8140.03, Cyberspace Workforce Qualification and Management Program", "url": "https://www.esd.whs.mil/Portals/54/Documents/DD/issuances/dodm/814003p.PDF" },
-    "cwm-8140": { "publisher": "DoD Cyber Workforce", "title": "DoD 8140", "url": "https://www.cyberworkforce.mil/DoD-8140/" },
     "cwm-matrix": { "publisher": "DoD Cyber Workforce", "title": "DCWF work role qualification matrix", "url": "https://www.cyberworkforce.mil/DoD-8140/Sample-DCWF-Work-Role-Qualification-Matrix/" },
     "usajobs": { "publisher": "OPM", "title": "USAJOBS", "url": "https://www.usajobs.gov/" },
     "usajobs-leave": { "publisher": "U.S. Department of the Treasury", "title": "Tips for building an effective resume (USAJOBS guidance)", "url": "https://home.treasury.gov/about/careers-at-treasury/how-to-apply/resume-tips" },
