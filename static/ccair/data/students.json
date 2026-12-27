@@ -3,6 +3,7 @@
   "verified": "October 2026",
   "markup": "Text fields use a small markup that scripts/build-students.mjs renders: [text](url) for links, **text** for bold lead-ins, {{refId}} for a numbered citation to refs.refId, [[role:slug]] for a link to a Pathway Finder role guide. Blocks: p, ul, ol, note, warn, h3, table {caption, head, rows}, cards (the guide's own page list), audiences (the hub's starting-point cards), roleTable (the 14 Pathway Finder roles compared, from pathways.json), catalog (the dataset catalog). Section fields: h (the heading, usually a question), id (the anchor; keep it stable once published, because other pages link to it), toc (short label for On this page), answer (one or two sentences shown under the heading, bold lead first). [[count:datasets]] renders the number of datasets.",
   "changes": [
+    { "date": "2026-12-27", "title": "Skills and hiring sources rechecked", "url": "/ccair/students/skills/", "text": "We reworded several points on Build skills and Get hired to match their sources, including HackerOne's age rule, which older picoCTF logins still work and how screening questions can reject an application. The NIST AI framework and Splunk points now cite pages that support them." },
     { "date": "2026-12-27", "title": "Certification sources rechecked", "url": "/ccair/students/certifications/", "text": "The student discount answer now describes ISC2's Candidate program instead of listing ISC2 under student pricing. We also reworded the ISC2 free code date, and the DoD 8140 qualification point now cites the manual itself." },
     { "date": "2026-12-23", "title": "Clearance times and AI figures updated", "url": "/ccair/students/security-clearance/", "text": "Clearance timing now comes from the fiscal 2026 fourth quarter report, the AI skills figures from ISC2's 2026 workforce study, and the OWASP Top 10 for LLM Applications is listed as the 2026 edition." },
     { "date": "2026-12-23", "title": "Scholarship application windows updated", "url": "/ccair/students/scholarships/", "text": "Updated the application windows for ISC2, ISSA, ISACA, SMART and the WiCyS Cyber Defense Challenge after 2026 dates passed." },
@@ -138,7 +139,7 @@
             "**Bug bounty programs.** Companies invite outside researchers to find and report vulnerabilities, and some pay rewards. Each program publishes a policy that sets its scope (the systems you may test) and its rules{{h1-disclosure}}.",
             "**Safe harbor.** A safe harbor statement is the program's promise that good-faith research within its policy counts as authorized, and that it will not take legal action against you for that research{{h1-safe-harbor}}. disclose.io publishes open safe harbor policy templates and a directory of disclosure programs{{disclose-io}}. Safe harbor terms differ by program, so read each one.",
             "**Stay in scope.** HackerOne requires you to review a program's policy before you test{{h1-coc}}. Bugcrowd tells researchers never to test out-of-scope targets and warns that doing so can end in a ban{{bugcrowd-briefs}}.",
-            "**Check age and payment rules.** HackerOne requires a parent or guardian to accept its terms for users under 18{{h1-terms}}. Bugcrowd pays rewards only to researchers who are at least 18 or have reached the age of majority{{bugcrowd-sdt}}."
+            "**Check age and payment rules.** HackerOne requires a parent or legal guardian to agree to its terms for users who are still minors{{h1-terms}}. Bugcrowd pays rewards only to researchers who are at least 18 or have reached the age of majority{{bugcrowd-sdt}}."
           ] },
           { "p": "Start with practice targets and programs that accept reports without rewards. A clear report is a portfolio item once the program allows you to disclose it." }
         ] },
@@ -147,13 +148,13 @@
             "**CISA Learning.** The Cybersecurity and Infrastructure Security Agency (CISA) replaced its old FedVTE platform with CISA Learning. It offers about 850 hours of no-cost training mapped to the NICE Framework, and U.S. residents sign in with Login.gov{{cisa-learning}}.",
             "**NICCS Education and Training Catalog.** A searchable list of thousands of in-person and online cybersecurity courses from many providers{{niccs-catalog}}. Check the price on each listing.",
             "**MITRE ATT&CK training.** MITRE publishes courses on ATT&CK (a public knowledge base of attacker tactics and techniques), including ATT&CK Fundamentals and a Cyber Threat Intelligence course{{attack-training}}.",
-            "**Microsoft Learn AI security fundamentals.** A beginner learning path of three modules: AI security, AI security controls and an introduction to AI security testing{{ms-ai-sec}}."
+            "**Microsoft Learn AI security fundamentals.** A beginner learning path of three modules: AI security, AI security controls and an introduction to AI security testing{{ms-ai-sec}}. Microsoft Learn training is free{{ms-learn-free}}."
           ] }
         ] },
         { "h": "Where can I practice hands-on skills?", "toc": "Practice platforms", "id": "practice-platforms", "answer": "**Start with OverTheWire Bandit and Carnegie Mellon's free CyLab Security Academy.** TryHackMe and Hack The Box offer student discounts on paid plans.", "blocks": [
           { "ul": [
-            "**OverTheWire.** Start with Bandit, which teaches Unix and Linux basics through short levels{{otw}}.",
-            "**CyLab Security Academy.** Carnegie Mellon's free practice platform, formerly picoCTF. Older picoCTF logins still work{{cylab}}.",
+            "**OverTheWire.** Start with Bandit, which teaches Unix and Linux basics{{otw}}.",
+            "**CyLab Security Academy.** Carnegie Mellon's free practice platform{{cylab}}, formerly picoCTF. picoCTF logins created before May 8, 2026 still work{{cylab-status}}.",
             "**TryHackMe.** Guided exercises that run in your browser. Students get 20% off an annual Premium subscription{{thm}}.",
             "**Hack The Box Academy.** A discounted student subscription is available once you verify an academic email address{{htb}}.",
             "**After graduation: SANS Cyber Academy.** Free, intensive training for career changers. Full-time students are not eligible, and it requires U.S. citizenship or permanent residence{{sans}}."
@@ -163,14 +164,14 @@
           {"p": "AI security covers two kinds of work: protecting AI systems from attack, and using AI to defend other systems. Both build on security fundamentals plus enough machine learning to know how a model is trained, deployed and called. The [[role:ai-security-specialist]] guide lists the skills employers ask for."},
           {"h3": "Read the shared references"},
           { "ul": [
-            "**OWASP Top 10 for LLM Applications (2026).** The ten most common risks in applications built on large language models, from prompt injection and sensitive information disclosure to excessive agency, each with mitigations{{owasp-llm-top10}}.",
+            "**OWASP Top 10 for LLM Applications (2026).** The ten most critical risks in applications built on large language models, from prompt injection and sensitive information disclosure to excessive agency{{owasp-llm-top10-list}}, each with mitigations{{owasp-llm-top10}}.",
             "**MITRE ATLAS.** A public, continually updated knowledge base of attacker tactics and techniques involving AI, built from real-world attacks and red-team demonstrations and laid out as a matrix like ATT&CK, with case studies{{mitre-atlas}}.",
-            "**NIST AI 100-2 E2025, Adversarial Machine Learning.** NIST's shared terms and taxonomy for attacks on predictive and generative AI, such as evasion, poisoning, privacy attacks and prompt injection, and for the defenses against them{{nist-aml}}.",
-            "**NIST AI Risk Management Framework.** Voluntary guidance (NIST AI 100-1, January 2023) for managing AI risk through four functions: Govern, Map, Measure and Manage. A Generative AI Profile (NIST AI 600-1) followed in July 2024{{nist-ai-rmf}}."
+            "**NIST AI 100-2 E2025, Adversarial Machine Learning.** NIST's shared terms and taxonomy for attacks on predictive and generative AI, such as evasion, poisoning, privacy and misuse attacks, and for the defenses against them{{nist-aml}}.",
+            "**NIST AI Risk Management Framework.** Voluntary guidance (NIST AI 100-1, January 2023) for managing AI risk{{nist-ai-rmf}} through four functions: Govern, Map, Measure and Manage{{nist-ai-rmf-core}}. A Generative AI Profile (NIST AI 600-1) followed in July 2024{{nist-ai-600-1}}."
           ] },
           {"h3": "Practice with open-source tools"},
           { "ul": [
-            "**PyRIT.** Microsoft's open-source Python Risk Identification Tool, a framework for finding risks in generative AI systems before they cause harm{{pyrit}}.",
+            "**PyRIT.** Microsoft's open-source Python Risk Identification Tool, a framework for finding risks in generative AI systems{{pyrit}}.",
             "**garak.** NVIDIA's open-source scanner that probes language models and LLM apps for failures such as prompt injection, jailbreaks and data leakage{{garak}}.",
             "**Microsoft Learn AI security fundamentals.** The free beginner path listed under [free training](#free-training) ends with an introduction to AI security testing{{ms-ai-sec}}."
           ] },
@@ -256,7 +257,7 @@
             ["Splunk Certified Cybersecurity Defense Analyst", "Splunk", "US$130 per attempt{{splunk-cda}}"]
           ] } },
           { "p": "CySA+ suits security operations center (SOC) and vulnerability analyst roles, and CompTIA recommends about four years of experience in them{{cysa-v4}}. Treat it as a second certification. Study for the current exam, CS0-004{{cysa-v4}}." },
-          { "p": "Splunk (now part of Cisco) is a log search and security information and event management (SIEM) platform{{splunk-cda}}. If postings for your target role name Splunk, its certifications show that you can search and investigate in it." }
+          { "p": "Splunk (now part of Cisco){{splunk-cda}} sells Splunk Enterprise Security, a platform that includes security information and event management (SIEM){{splunk-es}}. If postings for your target role name Splunk, its certifications show that you can search and investigate in it." }
         ] },
         { "h": "Is OSCP worth it for a student?", "toc": "Offensive security certifications", "id": "offensive-security-certifications", "answer": "**Not as a first purchase.** The PEN-200 course with one exam attempt costs US$1,749, so build your skills on free platforms first.", "blocks": [
           { "table": { "caption": "Penetration testing certifications (checked December 2026)", "head": ["Certification", "Course or exam", "Date or price to know"], "rows": [
@@ -309,9 +310,9 @@
             "**List certifications with dates.** Include one in progress with your target exam date."
           ] }
         ] },
-        { "h": "Do applicant tracking systems reject resumes automatically?", "toc": "Get through applicant tracking systems", "id": "get-through-applicant-tracking-systems", "answer": "**Rarely for missing keywords.** Screening questions about required qualifications are the more common filter, so answer them accurately.", "blocks": [
-          { "p": "Employers often collect applications in an applicant tracking system (ATS), software that recruiters use to review resumes, take notes and manage candidates. Virginia Tech's career center calls automatic rejection for missing keywords highly unlikely. Screening questions about required qualifications (knockout questions) are the more common filter, so answer them accurately{{vt-ats}}." },
-          { "p": "Use a simple single-column layout with standard section headings, and avoid tables, columns and images{{mit-resume}}. Ignore claims that most resumes never reach a human. The same career center calls that idea outdated{{vt-ats}}." }
+        { "h": "Do applicant tracking systems reject resumes automatically?", "toc": "Get through applicant tracking systems", "id": "get-through-applicant-tracking-systems", "answer": "**Rarely for missing keywords.** Screening questions about required qualifications can reject you automatically, so answer them accurately.", "blocks": [
+          { "p": "Employers often collect applications in an applicant tracking system (ATS), software that recruiters use to review resumes, take notes and manage candidates. Virginia Tech's career center calls automatic rejection for missing keywords highly unlikely. Screening questions about required qualifications (knockout questions) can reject you automatically, so answer them accurately{{vt-ats}}." },
+          { "p": "Use a simple single-column layout with standard bullet points, and avoid tables, columns and images{{mit-resume}}. Ignore claims that most resumes never reach a human. The same career center calls that idea outdated{{vt-ats}}." }
         ] },
         { "h": "What should my LinkedIn and GitHub show?", "toc": "Show your work online", "id": "show-your-work-online", "answer": "**Your target role, your projects and your certifications.** Pin your three best repositories, each with a README.", "blocks": [
           { "ul": [
@@ -574,9 +575,12 @@
   "refs": {
     "isc2-workforce-2026": {"publisher": "ISC2", "title": "2026 ISC2 Cybersecurity Workforce Study (December 2026)", "url": "https://www.isc2.org/Insights/2026/12/2026-ISC2-Cybersecurity-Workforce-Study"},
     "owasp-llm-top10": {"publisher": "OWASP Gen AI Security Project", "title": "OWASP Top 10 for LLM Applications 2026", "url": "https://genai.owasp.org/resource/owasp-genai-llm-top-10-2026/"},
+    "owasp-llm-top10-list": {"publisher": "OWASP Gen AI Security Project", "title": "Top 10 for LLM Applications 2026: final list (source repository)", "url": "https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/blob/main/2026/README.md"},
     "mitre-atlas": {"publisher": "MITRE", "title": "ATLAS (Adversarial Threat Landscape for Artificial-Intelligence Systems)", "url": "https://atlas.mitre.org/"},
     "nist-aml": {"publisher": "NIST", "title": "NIST AI 100-2 E2025, Adversarial Machine Learning: A Taxonomy and Terminology of Attacks and Mitigations", "url": "https://csrc.nist.gov/news/2025/nist-ai-100-2-adversarial-machine-learning-taxonom"},
-    "nist-ai-rmf": {"publisher": "NIST", "title": "AI Risk Management Framework", "url": "https://www.nist.gov/itl/ai-risk-management-framework"},
+    "nist-ai-rmf": {"publisher": "NIST", "title": "Artificial Intelligence Risk Management Framework (AI RMF 1.0), NIST AI 100-1", "url": "https://www.nist.gov/publications/artificial-intelligence-risk-management-framework-ai-rmf-10"},
+    "nist-ai-rmf-core": {"publisher": "NIST AI Resource Center", "title": "AI RMF Core", "url": "https://airc.nist.gov/airmf-resources/airmf/5-sec-core/"},
+    "nist-ai-600-1": {"publisher": "NIST", "title": "AI Risk Management Framework: Generative AI Profile (NIST AI 600-1)", "url": "https://www.nist.gov/publications/artificial-intelligence-risk-management-framework-generative-artificial-intelligence"},
     "pyrit": {"publisher": "Microsoft", "title": "PyRIT (Python Risk Identification Tool)", "url": "https://github.com/microsoft/PyRIT"},
     "garak": {"publisher": "NVIDIA", "title": "garak, the LLM vulnerability scanner", "url": "https://github.com/NVIDIA/garak"},
     "cyberseek-pathway": { "publisher": "CyberSeek", "title": "Cybersecurity career pathway", "url": "https://www.cyberseek.org/pathway.html" },
@@ -590,12 +594,14 @@
     "niccs-catalog": { "publisher": "CISA NICCS", "title": "Education and Training Catalog", "url": "https://niccs.cisa.gov/training/catalog" },
     "attack-training": { "publisher": "MITRE", "title": "ATT&CK training", "url": "https://attack.mitre.org/resources/learn-more-about-attack/training/" },
     "ms-ai-sec": { "publisher": "Microsoft Learn", "title": "AI security fundamentals learning path", "url": "https://learn.microsoft.com/en-us/training/paths/ai-security-fundamentals/" },
+    "ms-learn-free": { "publisher": "Microsoft Learn", "title": "Training support FAQ", "url": "https://learn.microsoft.com/en-us/training/support/faq" },
     "otw": { "publisher": "OverTheWire", "title": "Wargames", "url": "https://overthewire.org/wargames/" },
     "cylab": { "publisher": "Carnegie Mellon University CyLab", "title": "CyLab Security Academy", "url": "https://cylabacademy.org/" },
+    "cylab-status": { "publisher": "CyLab Security Academy Status", "title": "picoctf.org is now CyLab Security Academy (May 8, 2026)", "url": "https://status.cylabacademy.org/issues/2026-05-08-academy/" },
     "thm": { "publisher": "TryHackMe", "title": "Student discount", "url": "https://help.tryhackme.com/en/articles/6494960-student-discount" },
     "htb": { "publisher": "Hack The Box", "title": "Getting the student subscription", "url": "https://help.hackthebox.com/en/articles/13465244-getting-the-student-subscription" },
     "sans": { "publisher": "SANS Institute", "title": "SANS Cyber Academy", "url": "https://www.sans.org/cyber-academy/" },
-    "ncl": { "publisher": "National Cyber League", "title": "National Cyber League", "url": "https://nationalcyberleague.org/" },
+    "ncl": { "publisher": "National Cyber League", "title": "NCL competition FAQ: who can participate", "url": "https://nationalcyberleague.org/competition/faq" },
     "ccdc": { "publisher": "National Collegiate Cyber Defense Competition", "title": "NCCDC", "url": "https://www.ccdc.io/" },
     "secplus-v7": { "publisher": "CompTIA", "title": "Security+ V7 (SY0-701)", "url": "https://www.comptia.org/en-us/certifications/security/v7/" },
     "secplus-v8": { "publisher": "CompTIA", "title": "Security+ V8 (SY0-801)", "url": "https://www.comptia.org/en-us/certifications/security/v8/" },
@@ -679,7 +685,7 @@
     "bugcrowd-briefs": { "publisher": "Bugcrowd", "title": "Reviewing bounty briefs", "url": "https://docs.bugcrowd.com/researchers/participating-in-program/reviewing-bounty-briefs/" },
     "bugcrowd-sdt": { "publisher": "Bugcrowd", "title": "Standard disclosure terms", "url": "https://www.bugcrowd.com/resources/hacker-resources/standard-disclosure-terms/" },
     "disclose-io": { "publisher": "disclose.io", "title": "Vulnerability disclosure standards and tools", "url": "https://disclose.io/" },
-    "ncl-spring": { "publisher": "National Cyber League", "title": "Spring 2026 NCL winners", "url": "https://nationalcyberleague.org/36c78798f2f680848050f322fdd34c0c" },
+    "ncl-spring": { "publisher": "National Cyber League", "title": "NCL season results, fall and spring", "url": "https://nationalcyberleague.org/competition/results" },
     "isc2-hiring": { "publisher": "ISC2", "title": "ISC2 research: organizations must amend early-career hiring practices (June 11, 2025)", "url": "https://www.isc2.org/insights/2025/06/isc2-research-organizations-must-amend-early-career-hiring-practices" },
     "aws-ccp": { "publisher": "Amazon Web Services", "title": "AWS Certified Cloud Practitioner", "url": "https://aws.amazon.com/certification/certified-cloud-practitioner/" },
     "ms-az900": { "publisher": "Microsoft Learn", "title": "Microsoft Certified: Azure Fundamentals", "url": "https://learn.microsoft.com/en-us/credentials/certifications/azure-fundamentals/" },
@@ -688,6 +694,7 @@
     "gcp-pcse": { "publisher": "Google Cloud", "title": "Professional Cloud Security Engineer", "url": "https://cloud.google.com/learn/certification/cloud-security-engineer" },
     "splunk-user": { "publisher": "Splunk", "title": "Splunk Core Certified User", "url": "https://www.splunk.com/en_us/training/certification-track/splunk-core-certified-user.html" },
     "splunk-cda": { "publisher": "Splunk", "title": "Splunk Certified Cybersecurity Defense Analyst", "url": "https://www.splunk.com/en_us/training/certification-track/splunk-certified-cybersecurity-defense-analyst.html" },
+    "splunk-es": { "publisher": "Splunk", "title": "Splunk Enterprise Security", "url": "https://www.splunk.com/en_us/products/enterprise-security.html" },
     "offsec-pen200": { "publisher": "OffSec", "title": "PEN-200: Penetration Testing with Kali Linux (OSCP+)", "url": "https://www.offsec.com/courses/pen-200/" },
     "offsec-pricing": { "publisher": "OffSec", "title": "Individual pricing", "url": "https://www.offsec.com/pricing/individual/" },
     "offsec-student": { "publisher": "OffSec", "title": "Do you offer student discounts?", "url": "https://help.offsec.com/hc/en-us/articles/4415856211348-Do-you-offer-student-discounts" },
