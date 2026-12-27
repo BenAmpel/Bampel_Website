@@ -183,3 +183,30 @@ footer a:hover { color: var(--accent); }
   .scene { margin: 32px 0 36px; }
   .scene img { border-radius: 18px; }
 }
+
+/* Print / save as PDF. The scroll-driven "rise" animations and the pointer trace start invisible and only finish when
+   scrolled into view, so on paper most of the page came out blank. Screen styles are untouched. */
+@media print {
+  @page { margin: 0.5in; }
+  .hero h1, .hero .lede, .hero .cta, .hero .cta-note, .scene img, .stage .shot, .band .row, .specs > *, .facts > *, .trace-art { animation: none !important; }
+  .trace-armed .trace-line { animation: none !important; stroke-dasharray: none; stroke-dashoffset: 0; }
+  .trace-armed .trace-dot { animation: none !important; opacity: 1; transform: none; }
+
+  .skip, header.site nav { display: none; }
+  header.site, .split-head { position: static; }
+  header.site, .scene img, .shot img { box-shadow: none; }
+  body, h1, h2, h3, p, li, dt, dd, b, a, small, figcaption, .lede, .sub, footer, footer .wrap { color: #000 !important; }
+  .btn { background: none !important; border: 1px solid #000 !important; color: #000 !important; }
+
+  .hero { padding: 16px 0 8px; }
+  .scene { margin: 20px 0 24px; }
+  .stage { grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 0; padding: 0; background: none; }
+  .band { padding: 24px 0; }
+  #researchers { padding-top: 0; }
+  .panel { padding: 0; background: none; }
+  .facts { grid-template-columns: 1fr 1fr; gap: 20px 32px; margin-top: 20px; }
+  footer { padding: 16px 0 0; }
+
+  figure, .row, .specs > div, .facts > div, .panel { break-inside: avoid; }
+  h2, h3, .sub { break-after: avoid; }
+}

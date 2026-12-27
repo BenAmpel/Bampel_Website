@@ -25,4 +25,7 @@ assert.match(css, /table, tr, pre/, 'tables, rows and code blocks stay whole');
 const pages = read('../static/lab/assets/pages.css');
 assert.match(pages, /\.labbar nav a \{ display: inline-block; min-height: 24px/, 'nav links at least 24 px tall');
 assert.match(pages, /\.toc li a \{ display: inline-block; min-height: 24px/, 'contents links at least 24 px tall');
+// The lab landing page (2026-12-26): its scroll-driven animations must be off in print, or the sections below the hero print blank.
+const landing = read('../static/lab/assets/landing.css').split('@media print {')[1] || '';
+assert.match(landing, /\.stage \.shot, \.band \.row, \.specs > \*, \.facts > \*, \.trace-art \{ animation: none !important/, 'landing: nothing waits for a scroll in print');
 console.log('ok lab-print-css');
