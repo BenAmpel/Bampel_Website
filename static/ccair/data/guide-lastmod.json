@@ -2,7 +2,7 @@
   "note": "Written by scripts/build-students.mjs. lastmod is the date the hash of the page's <main> last changed. Commit this file after a build that changes it.",
   "pages": {
     "/ccair/students/": {
-      "hash": "e78e936646b704eebbc454bf0c52c7beec2865436a195d34ca094e8d8a24e1e5",
+      "hash": "11fe634c70f35cc9e0d2ef5ac7d85e01bae709cfb1a77ef603e9fbd839d1a3ea",
       "lastmod": "2026-12-27",
       "sitemap": true
     },
@@ -32,13 +32,13 @@
       "sitemap": true
     },
     "/ccair/students/scholarships/": {
-      "hash": "4a0620f9ed368f09965280c16e2bb897a7b555343d16d6659f13021f18a81f7f",
-      "lastmod": "2026-12-23",
+      "hash": "2354b0b6bf0937af1b8721dcdccee713bfbaadb36c53ba93da4412447b77304d",
+      "lastmod": "2026-12-27",
       "sitemap": true
     },
     "/ccair/students/security-clearance/": {
-      "hash": "44a1bf7bc7a460550a36d046c2a123da72107acab0c8ff671d084097a00cbc1c",
-      "lastmod": "2026-12-23",
+      "hash": "881aec1a5d9bccd13126283c0938c7876feaf25850affa2eb9ce3c4ebe38054a",
+      "lastmod": "2026-12-27",
       "sitemap": true
     },
     "/ccair/students/outcomes/": {
