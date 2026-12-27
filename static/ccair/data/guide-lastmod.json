@@ -2,23 +2,23 @@
   "note": "Written by scripts/build-students.mjs. lastmod is the date the hash of the page's <main> last changed. Commit this file after a build that changes it.",
   "pages": {
     "/ccair/students/": {
-      "hash": "7e8a0c224dea5cfb70af6930e91c8c8d5fbf6493336ddb08edcdf6f3116f080e",
+      "hash": "e78e936646b704eebbc454bf0c52c7beec2865436a195d34ca094e8d8a24e1e5",
       "lastmod": "2026-12-27",
       "sitemap": true
     },
     "/ccair/students/skills/": {
-      "hash": "08d88b5becda7182893dae383d4586ea412287ab27668ece91810da84184e12c",
-      "lastmod": "2026-12-23",
+      "hash": "9f2b9c97c4ac6dc905f67756aeeca9e811c8031d43a6a53038786fe2daf59c98",
+      "lastmod": "2026-12-27",
       "sitemap": true
     },
     "/ccair/students/certifications/": {
-      "hash": "0cc2ccb365f37bf080b041bb1853df08c95a0cfb94669363033b072af0ed1ef8",
+      "hash": "2c683fd66a4e55b9bb45f4296313056055a17941e804c0c8d4da52cc5ba19e28",
       "lastmod": "2026-12-27",
       "sitemap": true
     },
     "/ccair/students/get-hired/": {
-      "hash": "29bacdafa364f14cf8ae0a8d00e14e4b4216c25d98ab4bb9ae518b1518d3af2a",
-      "lastmod": "2026-12-23",
+      "hash": "375a6721814080f49db886fb635b06c9131d397175ad93b03f60ad7dad83e9a9",
+      "lastmod": "2026-12-27",
       "sitemap": true
     },
     "/ccair/students/research/": {
