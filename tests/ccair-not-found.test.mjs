@@ -17,6 +17,8 @@ import './ccair-back-scroll.test.mjs';
 import './ccair-fragment-links.test.mjs';
 // Data files that stall or fail: the time limit, the second try and the "Try again" button.
 import './ccair-data-retry.test.mjs';
+// The view shown when a page component throws.
+import './ccair-crash-view.test.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const hasBuild = fs.existsSync(path.join(ROOT, 'public/ccair/404.html'));
