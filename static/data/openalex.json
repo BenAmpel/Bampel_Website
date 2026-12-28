@@ -1,5 +1,5 @@
 {
-  "refresh_date": "2026-12-21",
+  "refresh_date": "2026-12-28",
   "papers": [
     {
       "id": "https://openalex.org/W4404330874",
@@ -13,7 +13,7 @@
       "year": 2024,
       "venue": "arXiv",
       "doi": "10.48550/arxiv.2410.21276",
-      "cited_by_count": 12123,
+      "cited_by_count": 12235,
       "topics": [
         "Computer science"
       ],
@@ -32,7 +32,7 @@
       "year": 2026,
       "venue": "Frontiers of Computer Science",
       "doi": "10.1007/s11704-026-60308-3",
-      "cited_by_count": 9637,
+      "cited_by_count": 9733,
       "topics": [
         "Language model",
         "Computer science",
@@ -54,7 +54,7 @@
       "year": 2025,
       "venue": "ACM Transactions on Information Systems",
       "doi": "10.1145/3703155",
-      "cited_by_count": 8316,
+      "cited_by_count": 8468,
       "topics": [
         "Visual Hallucination",
         "Psychology",
@@ -75,7 +75,7 @@
       "year": 2024,
       "venue": "ACM Transactions on Intelligent Systems and Technology",
       "doi": "10.1145/3641289",
-      "cited_by_count": 6736,
+      "cited_by_count": 6787,
       "topics": [
         "Popularity",
         "Computer science"
@@ -95,7 +95,7 @@
       "year": 2024,
       "venue": "Frontiers of Computer Science",
       "doi": "10.1007/s11704-024-40231-1",
-      "cited_by_count": 6497,
+      "cited_by_count": 6625,
       "topics": [
         "Computer science"
       ],
@@ -114,7 +114,7 @@
       "year": 2024,
       "venue": "International Conference on Learning Representations",
       "doi": "10.48550/arxiv.2308.00352",
-      "cited_by_count": 5098,
+      "cited_by_count": 5210,
       "topics": [
         "Computer science",
         "Workflow",
@@ -136,7 +136,7 @@
       "year": 2025,
       "venue": "neural information processing systems",
       "doi": "10.52202/085713-3775",
-      "cited_by_count": 4548,
+      "cited_by_count": 4623,
       "topics": [
         "Computer science",
         "Reinforcement learning",
@@ -145,6 +145,26 @@
       ],
       "url": "https://doi.org/10.52202/085713-3775",
       "abstract": "Inference scaling empowers LLMs with unprecedented reasoning ability, with reinforcement learning as the core technique to elicit complex reasoning. However, key technical details of state-of-the-art reasoning LLMs are concealed (such as in OpenAI o1 blog and DeepSeek R1 technical report), thus the "
+    },
+    {
+      "id": "https://openalex.org/W4407142724",
+      "title": "Generative AI at Work",
+      "authors": [
+        "Erik Brynjolfsson",
+        "Danielle Li",
+        "Lindsey Raymond"
+      ],
+      "year": 2025,
+      "venue": "The Quarterly Journal of Economics",
+      "doi": "10.1093/qje/qjae044",
+      "cited_by_count": 3906,
+      "topics": [
+        "Generative grammar",
+        "Work (physics)",
+        "Computer science"
+      ],
+      "url": "https://doi.org/10.1093/qje/qjae044",
+      "abstract": "We study the staggered introduction of a generative AI–based conversational assistant using data from 5,172 customer-support agents. Access to AI assistance increases worker productivity, as measured by issues resolved per hour, by 15% on average, with substantial heterogeneity across workers. The e"
     },
     {
       "id": "https://openalex.org/W4406800520",
@@ -158,7 +178,7 @@
       "year": 2025,
       "venue": "Science China Information Sciences",
       "doi": "10.1007/s11432-024-4222-0",
-      "cited_by_count": 3741,
+      "cited_by_count": 3793,
       "topics": [
         "Computer science"
       ],
@@ -177,32 +197,12 @@
       "year": 2024,
       "venue": "Conference on Pattern Languages of Programs",
       "doi": "10.64346/plop2023p05",
-      "cited_by_count": 3697,
+      "cited_by_count": 3721,
       "topics": [
         "Computer science"
       ],
       "url": "https://doi.org/10.64346/plop2023p05",
       "abstract": "Prompt engineering is an increasingly important skill set needed to converse effectively with large language models (LLMs), such as ChatGPT. Prompts are instructions given to an LLM to enforce rules, automate processes, and ensure specific qualities (and quantities) of generated output. Prompts are "
-    },
-    {
-      "id": "https://openalex.org/W4407142724",
-      "title": "Generative AI at Work",
-      "authors": [
-        "Erik Brynjolfsson",
-        "Danielle Li",
-        "Lindsey Raymond"
-      ],
-      "year": 2025,
-      "venue": "The Quarterly Journal of Economics",
-      "doi": "10.1093/qje/qjae044",
-      "cited_by_count": 3696,
-      "topics": [
-        "Generative grammar",
-        "Work (physics)",
-        "Computer science"
-      ],
-      "url": "https://doi.org/10.1093/qje/qjae044",
-      "abstract": "We study the staggered introduction of a generative AI–based conversational assistant using data from 5,172 customer-support agents. Access to AI assistance increases worker productivity, as measured by issues resolved per hour, by 15% on average, with substantial heterogeneity across workers. The e"
     },
     {
       "id": "https://openalex.org/W7119523234",
@@ -216,7 +216,7 @@
       "year": 2026,
       "venue": "arXiv",
       "doi": "10.48550/arxiv.2601.03267",
-      "cited_by_count": 3297,
+      "cited_by_count": 3330,
       "topics": [
         "Feature (linguistics)",
         "Computer science",
@@ -238,7 +238,7 @@
       "year": 2024,
       "venue": "Science",
       "doi": "10.1126/science.adj0998",
-      "cited_by_count": 3125,
+      "cited_by_count": 3194,
       "topics": [
         "Economics"
       ],
@@ -257,7 +257,7 @@
       "year": 2025,
       "venue": "International Conference on Learning Representations",
       "doi": "10.48550/arxiv.2403.07974",
-      "cited_by_count": 3117,
+      "cited_by_count": 3181,
       "topics": [
         "Contamination",
         "Code (set theory)",
@@ -278,7 +278,7 @@
       "year": 2024,
       "venue": "arXiv",
       "doi": "10.48550/arxiv.2402.06196",
-      "cited_by_count": 2847,
+      "cited_by_count": 2865,
       "topics": [],
       "url": "https://doi.org/10.48550/arxiv.2402.06196",
       "abstract": "Large Language Models (LLMs) have drawn a lot of attention due to their strong performance on a wide range of natural language tasks, since the release of ChatGPT in November 2022. LLMs' ability of general-purpose language understanding and generation is acquired by training billions of model's para"
@@ -295,7 +295,7 @@
       "year": 2024,
       "venue": "ACM Transactions on Software Engineering and Methodology",
       "doi": "10.1145/3695988",
-      "cited_by_count": 2783,
+      "cited_by_count": 2844,
       "topics": [
         "Computer science",
         "Systematic review",
@@ -316,7 +316,7 @@
       "year": 2024,
       "venue": "National Science Review",
       "doi": "10.1093/nsr/nwae403",
-      "cited_by_count": 2715,
+      "cited_by_count": 2734,
       "topics": [],
       "url": "https://doi.org/10.1093/nsr/nwae403",
       "abstract": "Recently, the multimodal large language model (MLLM) represented by GPT-4V has been a new rising research hotspot, which uses powerful large language models (LLMs) as a brain to perform multimodal tasks. The surprising emergent capabilities of the MLLM, such as writing stories based on images and op"
@@ -333,7 +333,7 @@
       "year": 2026,
       "venue": "The Innovation",
       "doi": "10.1016/j.xinn.2025.101253",
-      "cited_by_count": 2520,
+      "cited_by_count": 2552,
       "topics": [
         "Computer science",
         "Process (computing)",
@@ -355,7 +355,7 @@
       "year": 2024,
       "venue": "Computational Linguistics",
       "doi": "10.1162/coli_a_00524",
-      "cited_by_count": 2436,
+      "cited_by_count": 2471,
       "topics": [
         "Operationalization",
         "Computer science",
@@ -377,7 +377,7 @@
       "year": 2025,
       "venue": "neural information processing systems",
       "doi": "10.52202/085713-4899",
-      "cited_by_count": 2352,
+      "cited_by_count": 2377,
       "topics": [
         "Computer science",
         "Benchmark (surveying)",
@@ -399,7 +399,7 @@
       "year": 2024,
       "venue": "High-Confidence Computing",
       "doi": "10.1016/j.hcc.2024.100211",
-      "cited_by_count": 2277,
+      "cited_by_count": 2287,
       "topics": [
         "Internet privacy",
         "Computer security",
@@ -420,7 +420,7 @@
       "year": 2025,
       "venue": "IEEE Conference on Secure and Trustworthy Machine Learning (SaTML)",
       "doi": "10.1109/satml64287.2025.00010",
-      "cited_by_count": 2116,
+      "cited_by_count": 2138,
       "topics": [
         "Black box",
         "Computer science"
@@ -440,7 +440,7 @@
       "year": 2025,
       "venue": "neural information processing systems",
       "doi": "10.52202/085713-0593",
-      "cited_by_count": 2075,
+      "cited_by_count": 2134,
       "topics": [
         "Psychology",
         "Cognitive psychology"
@@ -460,7 +460,7 @@
       "year": 2024,
       "venue": "neural information processing systems",
       "doi": "10.52202/079017-2636",
-      "cited_by_count": 1956,
+      "cited_by_count": 2045,
       "topics": [
         "Computer science"
       ],
@@ -479,13 +479,29 @@
       "year": 2024,
       "venue": "Findings of the Association for Computational Linguistics: ACL (Findings of ACL)",
       "doi": "10.18653/v1/2024.findings-acl.624",
-      "cited_by_count": 1823,
+      "cited_by_count": 1893,
       "topics": [
         "Benchmarking",
         "Computer science"
       ],
       "url": "https://doi.org/10.18653/v1/2024.findings-acl.624",
       "abstract": "Recent work has embodied LLMs as agents, allowing them to access tools, perform actions, and interact with external content (e.g., emails or websites). However, external content introduces the risk of indirect prompt injection (IPI) attacks, where malicious instructions are embedded within the conte"
+    },
+    {
+      "id": "https://openalex.org/W4415797148",
+      "title": "LLM Evaluators Recognize and Favor Their Own Generations",
+      "authors": [
+        "Arjun Panickssery",
+        "Samuel R. Bowman",
+        "Shi Feng"
+      ],
+      "year": 2024,
+      "venue": "neural information processing systems",
+      "doi": "10.52202/079017-2197",
+      "cited_by_count": 1804,
+      "topics": [],
+      "url": "https://doi.org/10.52202/079017-2197",
+      "abstract": "Self-evaluation using large language models (LLMs) has proven valuable not only in benchmarking but also methods like reward modeling, constitutional AI, and self-refinement. But new biases are introduced due to the same LLM acting as both the evaluator and the evaluatee. One such bias is self-prefe"
     },
     {
       "id": "https://openalex.org/W4405181600",
@@ -499,7 +515,7 @@
       "year": 2024,
       "venue": "ACM SIGSAC Conference on Computer and Communications Security (CCS)",
       "doi": "10.1145/3658644.3670388",
-      "cited_by_count": 1760,
+      "cited_by_count": 1777,
       "topics": [
         "Harm",
         "Set (abstract data type)",
@@ -521,7 +537,7 @@
       "year": 2024,
       "venue": "International Conference on Learning Representations",
       "doi": "10.48550/arxiv.2310.04451",
-      "cited_by_count": 1752,
+      "cited_by_count": 1772,
       "topics": [
         "Perplexity",
         "Computer science",
@@ -530,63 +546,6 @@
       ],
       "url": "https://doi.org/10.48550/arxiv.2310.04451",
       "abstract": "The aligned Large Language Models (LLMs) are powerful language understanding and decision-making tools that are created through extensive alignment with human feedback. However, these large models remain susceptible to jailbreak attacks, where adversaries manipulate prompts to elicit malicious outpu"
-    },
-    {
-      "id": "https://openalex.org/W4415797148",
-      "title": "LLM Evaluators Recognize and Favor Their Own Generations",
-      "authors": [
-        "Arjun Panickssery",
-        "Samuel R. Bowman",
-        "Shi Feng"
-      ],
-      "year": 2024,
-      "venue": "neural information processing systems",
-      "doi": "10.52202/079017-2197",
-      "cited_by_count": 1720,
-      "topics": [],
-      "url": "https://doi.org/10.52202/079017-2197",
-      "abstract": "Self-evaluation using large language models (LLMs) has proven valuable not only in benchmarking but also methods like reward modeling, constitutional AI, and self-refinement. But new biases are introduced due to the same LLM acting as both the evaluator and the evaluatee. One such bias is self-prefe"
-    },
-    {
-      "id": "https://openalex.org/W7125135101",
-      "title": "A Survey on Large Language Models for Code Generation",
-      "authors": [
-        "Juyong Jiang",
-        "Fan Wang",
-        "Jiasi Shen",
-        "Sungju Kim"
-      ],
-      "year": 2026,
-      "venue": "ACM Transactions on Software Engineering and Methodology",
-      "doi": "10.1145/3747588",
-      "cited_by_count": 1703,
-      "topics": [
-        "Computer science",
-        "Code review",
-        "Software engineering",
-        "Data science"
-      ],
-      "url": "https://doi.org/10.1145/3747588",
-      "abstract": "Large Language Models (LLMs) have garnered remarkable advancements across diverse code-related tasks, known as Code LLMs, particularly in code generation that generates source code with LLM from natural language descriptions. This burgeoning field has captured significant interest from both academic"
-    },
-    {
-      "id": "https://openalex.org/W4392240262",
-      "title": "Harnessing the Power of LLMs in Practice: A Survey on ChatGPT and Beyond",
-      "authors": [
-        "Jingfeng Yang",
-        "Hongye Jin",
-        "Ruixiang Tang",
-        "Xiaotian Han"
-      ],
-      "year": 2024,
-      "venue": "ACM Transactions on Knowledge Discovery from Data",
-      "doi": "10.1145/3649506",
-      "cited_by_count": 1681,
-      "topics": [
-        "Power (physics)"
-      ],
-      "url": "https://doi.org/10.1145/3649506",
-      "abstract": "This article presents a comprehensive and practical guide for practitioners and end-users working with Large Language Models (LLMs) in their downstream Natural Language Processing (NLP) tasks. We provide discussions and insights into the usage of LLMs from the perspectives of models, data, and downs"
     },
     {
       "id": "https://openalex.org/W7196981818",
@@ -600,7 +559,7 @@
       "year": 2025,
       "venue": "neural information processing systems",
       "doi": "10.52202/085713-4082",
-      "cited_by_count": 1645,
+      "cited_by_count": 1734,
       "topics": [
         "Computer science",
         "Leverage (statistics)",
@@ -609,6 +568,45 @@
       ],
       "url": "https://doi.org/10.52202/085713-4082",
       "abstract": "Despite enthusiasm for Multi-Agent LLM Systems (MAS), their performance gains on popular benchmarks are often minimal. This gap highlights a critical need for a principled understanding of why MAS fail. Addressing this question requires systematic identification and analysis of failure patterns. We "
+    },
+    {
+      "id": "https://openalex.org/W7125135101",
+      "title": "A Survey on Large Language Models for Code Generation",
+      "authors": [
+        "Juyong Jiang",
+        "Fan Wang",
+        "Jiasi Shen",
+        "Sungju Kim"
+      ],
+      "year": 2026,
+      "venue": "ACM Transactions on Software Engineering and Methodology",
+      "doi": "10.1145/3747588",
+      "cited_by_count": 1722,
+      "topics": [
+        "Computer science",
+        "Code review",
+        "Software engineering",
+        "Data science"
+      ],
+      "url": "https://doi.org/10.1145/3747588",
+      "abstract": "Large Language Models (LLMs) have garnered remarkable advancements across diverse code-related tasks, known as Code LLMs, particularly in code generation that generates source code with LLM from natural language descriptions. This burgeoning field has captured significant interest from both academic"
+    },
+    {
+      "id": "https://openalex.org/W4385562826",
+      "title": "The NIST Cybersecurity Framework (CSF) 2.0",
+      "authors": [],
+      "year": 2024,
+      "venue": "",
+      "doi": "10.6028/nist.cswp.29",
+      "cited_by_count": 1709,
+      "topics": [
+        "NIST",
+        "Computer security",
+        "Maturity (psychological)",
+        "Government (linguistics)"
+      ],
+      "url": "https://doi.org/10.6028/nist.cswp.29",
+      "abstract": "The NIST Cybersecurity Framework (CSF) 2.0 provides guidance to industry, government agencies, and other organizations to manage cybersecurity risks. It offers a taxonomy of high-level cybersecurity outcomes that can be used by any organization — regardless of its size, sector, or maturity — to bett"
     }
   ]
 }
