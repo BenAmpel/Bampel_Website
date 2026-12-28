@@ -87,8 +87,8 @@ function syncHead(page) {
 // The app puts every new page at the top itself (CCAIRApp's layout effect, with focus on the h1). Left on 'auto', the
 // browser's own restore ran after that on the back and forward buttons whenever the page changed without a view
 // transition (reduced motion, older browsers), leaving the window mid-page with focus on the h1 above it; on a reload
-// it landed at an arbitrary point, since the page renders after load.
-if ('scrollRestoration' in window.history) window.history.scrollRestoration = 'manual';
+// it landed at an arbitrary point, since the page renders after load. CCAIRApp sets this once it has mounted, not when
+// this file runs: if react-dom or boot.js is lost, the static page stays and the browser must keep restoring it.
 // A same-site link to another CCAIR page is handled here (pushState) so the page changes without a reload, with the
 // route transition and focus move below. Modified clicks, new-tab links, downloads and links off the app pass through.
 function appLinkTarget(event) {
@@ -255,6 +255,10 @@ function CCAIRApp() {
     document.addEventListener('click', onClick);
     window.addEventListener('popstate', onPop);
     return () => { document.removeEventListener('click', onClick); window.removeEventListener('popstate', onPop); };
+  }, []);
+
+  useLayoutEffect(() => {
+    if ('scrollRestoration' in window.history) window.history.scrollRestoration = 'manual';
   }, []);
 
   // Layout effect: the scroll position and focus are set in the same commit as the new page, inside the view transition.

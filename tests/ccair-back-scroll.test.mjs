@@ -207,3 +207,21 @@ test('Navigation API: two visits to one page keep their own positions', async ()
   await app.go(-1);
   near(app.y, 400, 'first visit');
 });
+
+// Scroll restoration is handed to the app only once it has drawn a page. If react-dom or boot.js is lost, the bundle still
+// runs but nothing mounts, and the browser must keep restoring the position on the static page after reload and Back.
+test('the bundle leaves scroll restoration to the browser until the app mounts', async () => {
+  const dom = new JSDOM(read('publications/index.html'), { url: 'http://localhost/ccair/publications/', runScripts: 'outside-only', pretendToBeVisual: true });
+  const w = dom.window;
+  windows.push(w);
+  w.history.scrollRestoration = 'auto'; // jsdom has no scroll restoration of its own
+  w.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
+  w.fetch = async (url) => ({ ok: true, json: async () => JSON.parse(read(url.replace('/ccair/', ''))) });
+  w.scrollTo = () => {};
+  for (const code of SCRIPTS) w.eval(code);
+  await tick();
+  assert.equal(w.history.scrollRestoration, 'auto', 'not mounted');
+  w.eval("ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(CCAIRApp))");
+  await tick(300);
+  assert.equal(w.history.scrollRestoration, 'manual', 'mounted');
+});
