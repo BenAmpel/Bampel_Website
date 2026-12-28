@@ -107,6 +107,7 @@ console.log('CCAIR people and publications: %d publications checked', checkPeopl
 // would find the LCP image three round trips late. dist/hero-preload.js (written here from the "home-hero"
 // slot and loaded from between the markers in index.html, so the page has no inline script) that preloads the same AVIF candidates the Picture component asks for, and
 // only when the address is the home route, so the inner pages (which have their own heroes or none) do not fetch it.
+// The tag is async: as a plain script in the head it kept the whole page blank for as long as the request stalled.
 let heroPreloadJs = '';
 function writeHeroPreload() {
   const file = path.join(ccairDir, 'index.html');
@@ -134,7 +135,7 @@ function writeHeroPreload() {
 })();
 `;
   heroPreloadJs = js; // written into dist/ after the bundle step resets that folder
-  const script = !links.length ? '' : '\n  <script src="/ccair/dist/hero-preload.js"></script>\n  ';
+  const script = !links.length ? '' : '\n  <script src="/ccair/dist/hero-preload.js" async></script>\n  ';
   const next = html.slice(0, a + start.length) + script + html.slice(b);
   if (next !== html) fs.writeFileSync(file, next);
   return links.length;
@@ -341,7 +342,7 @@ function writeRoutePages() {
     // The home page's hero image preload is for the home route only.
     // People page: its hero is rendered by the app after the data loads, so the preload is written into the page's own
     // <head> (no script) for the same AVIF candidates the Picture component asks for.
-    html = html.replace(/\n  <script src="\/ccair\/dist\/hero-preload.js"><\/script>\n  /, heroLinkFor(f.name));
+    html = html.replace(/\n  <script src="\/ccair\/dist\/hero-preload.js" async><\/script>\n  /, heroLinkFor(f.name));
     // BreadcrumbList (2026-11-30): CCAIR home > this page, written into the static head so crawlers see it. The org block
     // copied from the home shell stays; the last crumb's address is the page's canonical.
     const crumb = JSON.stringify({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
@@ -382,7 +383,7 @@ function writeNotFoundShell(shell, esc, pagesSrc, titles) {
   html = swap(html, /(<meta name="twitter:title" content=")[^"]*/, `$1${esc(title)}`);
   html = swap(html, /(<meta name="twitter:description" content=")[^"]*/, `$1${esc(lede)}`);
   html = swap(html, /(<meta name="viewport"[^>]*>\n)/, '$1  <meta name="robots" content="noindex">\n');
-  html = swap(html, /\n  <script src="\/ccair\/dist\/hero-preload.js"><\/script>\n  /, '');
+  html = swap(html, /\n  <script src="\/ccair\/dist\/hero-preload.js" async><\/script>\n  /, '');
   html = swap(html, /<noscript><p class="narrow" style="[^"]*">/, '<noscript><p class="narrow nf-noscript">');
   const items = links.map((l) => `          <li><a href="${l.id === 'home' ? '/ccair/' : `/ccair/${l.id}/`}">${esc(l.label)}</a>: ${esc(l.desc)}</li>`).join('\n');
   html = swap(html, /(?:<main id="main-content">\n    )?<div class="narrow" style="padding:64px 0">[\s\S]*?<\/nav>\n    <\/div>(?:\n    <\/main>)?/,
