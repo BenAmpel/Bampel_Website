@@ -192,12 +192,24 @@ function CCAIRNav({ currentPage }) {
 
   // The nav material fades in and the bar condenses once the page moves. The reading-progress bar is a scroll-driven
   // CSS animation where supported; elsewhere it is set here, one write per frame, after the reads.
-  useScrollFrame((y) => {
-    setScrolled(y > 4);
+  const drawProgress = (y) => {
     if (SCROLL_TIMELINE || !barRef.current) return;
     const max = document.documentElement.scrollHeight - window.innerHeight;
     barRef.current.style.transform = 'scaleX(' + (max > 0 ? Math.min(1, y / max) : 0).toFixed(4) + ')';
+  };
+  useScrollFrame((y) => {
+    setScrolled(y > 4);
+    drawProgress(y);
   });
+
+  // A search, a filter, late data or Try again changes the page height with no scroll or resize event. The CSS
+  // animation follows that by itself; the fallback watches the height of the document.
+  useEffect(() => {
+    if (SCROLL_TIMELINE || typeof ResizeObserver === 'undefined') return;
+    const watcher = new ResizeObserver(() => drawProgress(window.scrollY));
+    watcher.observe(document.documentElement);
+    return () => watcher.disconnect();
+  }, []);
 
   useEffect(() => { setOpen(false); }, [currentPage]);
 

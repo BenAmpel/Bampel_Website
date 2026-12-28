@@ -19,6 +19,8 @@ import './ccair-fragment-links.test.mjs';
 import './ccair-data-retry.test.mjs';
 // The view shown when a page component throws.
 import './ccair-crash-view.test.mjs';
+// The fallback reading-progress bar (browsers without scroll timelines). Same reason.
+import './ccair-progress-bar.test.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const hasBuild = fs.existsSync(path.join(ROOT, 'public/ccair/404.html'));
