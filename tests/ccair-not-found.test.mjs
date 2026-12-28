@@ -15,6 +15,8 @@ import './ccair-route-address.test.mjs';
 import './ccair-back-scroll.test.mjs';
 // Links with a #fragment landing on their target, the same way.
 import './ccair-fragment-links.test.mjs';
+// Data files that stall or fail: the time limit, the second try and the "Try again" button.
+import './ccair-data-retry.test.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const hasBuild = fs.existsSync(path.join(ROOT, 'public/ccair/404.html'));
