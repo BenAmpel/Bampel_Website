@@ -407,6 +407,7 @@ a.chip:active { transform: scale(0.97); }
 /* Static people list in the no-JavaScript summary (scripts/build-ccair.js, peopleList); React replaces it on mount. */
 .people-list { list-style: none; margin-bottom: 16px; }
 .people-list li { margin-bottom: 12px; }
+.people-list li.person { display: block; } /* not the .person card row further down */
 .people-list strong, .people-list li > span { display: block; }
 /* Static research and resources lists in the no-JavaScript summary (scripts/build-ccair.js, researchList, resourcesList); React replaces them on mount. */
 .static-list { list-style: none; margin-bottom: 16px; }

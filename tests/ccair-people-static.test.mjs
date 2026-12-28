@@ -49,3 +49,23 @@ test('other route shells have no people list', () => {
   const pubs = path.join(path.dirname(file), '..', 'publications', 'index.html');
   assert.ok(!/class="people-list"/.test(fs.readFileSync(pubs, 'utf8')));
 });
+
+// li.person also matches the app's .person card (display: flex), which squeezed the static list into columns wider than a phone.
+test('the static list entries are not laid out as the .person card row', () => {
+  const d = doc();
+  const style = d.createElement('style');
+  style.textContent = fs.readFileSync(path.join(ROOT, 'static/ccair/assets/ccair.css'), 'utf8');
+  d.head.append(style);
+  const item = d.querySelector('#root ul.people-list > li.person');
+  assert.equal(d.defaultView.getComputedStyle(item).display, 'block');
+});
+
+// A plain script in the head holds back the first paint until it answers, so Home stayed blank while one stalled.
+test('no CCAIR shell has a render-blocking script', () => {
+  const base = path.join(path.dirname(file), '..');
+  for (const r of ['', 'research', 'publications', 'people', 'resources', 'materials', 'about', 'contact']) {
+    const d = new JSDOM(fs.readFileSync(path.join(base, r, 'index.html'), 'utf8')).window.document;
+    for (const s of d.querySelectorAll('script[src]')) assert.ok(s.async || s.defer, `/ccair/${r}: ${s.getAttribute('src')}`);
+    assert.equal(d.querySelectorAll('script[src*="hero-preload"]').length, r ? 0 : 1, `/ccair/${r}`);
+  }
+});
