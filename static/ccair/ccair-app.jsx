@@ -1,20 +1,38 @@
 /* CCAIR App — shell with path routing (/ccair/<page>/) and page focus management */
 const { useState, useEffect, useLayoutEffect, useRef } = React;
 
+// What a visitor sees when a page component throws: one h1, a reload button and a link into the center, between the nav
+// and footer, which keep working (the boundary is keyed by page, so any route change clears it). The markup is plain on
+// purpose: it uses no data and no page component, so it cannot fail the way the page did. The link leaves a crashed home
+// page for Contact, which needs no data.
+// Focus: a crash during a route change is handled by CCAIRApp's layout effect, which finds this h1 like any other. When
+// a page crashes later (its data arrives), the h1 takes focus only if focus was inside the page, which is then gone.
 class ErrorBoundary extends React.Component {
-  constructor(props) { super(props); this.state = { error: null }; }
+  constructor(props) { super(props); this.state = { error: null }; this.heading = React.createRef(); }
   static getDerivedStateFromError(error) { return { error }; }
+  getSnapshotBeforeUpdate(prevProps, prevState) {
+    const main = document.getElementById('main-content');
+    return !prevState.error && !!this.state.error && !!main && main.contains(document.activeElement);
+  }
+  componentDidUpdate(prevProps, prevState, hadFocus) {
+    const h1 = this.heading.current;
+    if (hadFocus && h1) { h1.setAttribute('tabindex', '-1'); h1.focus(); }
+  }
   render() {
-    if (this.state.error) return (
+    if (!this.state.error) return this.props.children;
+    const home = this.props.page === 'home';
+    return (
       <div className="state">
         <div>
-          <h2 style={{ marginBottom: 8 }}>Something went wrong</h2>
-          <p style={{ marginBottom: 16 }}>Please refresh the page.</p>
-          <button type="button" className="btn btn-primary" onClick={() => window.location.reload()}>Refresh</button>
+          <h1 ref={this.heading} style={{ lineHeight: 1.15, marginBottom: 14 }}>We could not show this page</h1>
+          <p className="lede">Something went wrong while loading it. Reload to try again, or keep browsing the center.</p>
+          <p className="hero-cta">
+            <button type="button" className="btn btn-primary" onClick={() => window.location.reload()}>Reload the page</button>
+            <a className="btn btn-secondary" href={home ? '/ccair/contact/' : '/ccair/'}>{home ? 'Contact the center' : 'CCAIR home page'}</a>
+          </p>
         </div>
       </div>
     );
-    return this.props.children;
   }
 }
 
@@ -279,7 +297,7 @@ function CCAIRApp() {
       <CCAIRNav currentPage={page} />
       <DataProvider>
         <main id="main-content" ref={mainRef}>
-          <ErrorBoundary key={page}><Page /></ErrorBoundary>
+          <ErrorBoundary key={page} page={page}><Page /></ErrorBoundary>
         </main>
       </DataProvider>
       <CCAIRFooter />
