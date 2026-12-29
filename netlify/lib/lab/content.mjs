@@ -387,6 +387,12 @@ export async function saveContent(store, type, next, who, baseVersion, now = Dat
   // Adding builder switches how a study assigns arms (at session 1, from the block list), so it is refused once a
   // real participant exists. Only a hand-edited save can reach this; it is the one save that lists participants.
   if (clean.builder && !cur.builder && await hasRealParticipant(store)) return { error: 'structure_locked', status: 409, hint: 'This study already has real participants, so it cannot be switched to the builder.' };
+  // Permuted blocks (design.randomization) decide every later arm, so once real participants exist the setting cannot be
+  // added, removed or changed by a save: a new seed or block size would silently reshuffle the arms still to come.
+  const rzOf = x => JSON.stringify((x.design && x.design.randomization) || null);
+  // Only for types that claim slots at sign-up (allocateAtEnroll, chatbot); builder studies have their structure lock.
+  if (type.allocateAtEnroll && !cur.builder && !clean.builder && rzOf(cur) !== rzOf(clean) && await hasRealParticipant(store))
+    return { error: 'randomization_locked', status: 409, hint: 'This study already has real participants, so its arm assignment (permuted blocks) cannot change. Copy the study to use a different setting.' };
   // The structure lock: once real participants have signed up, the parts of a builder study that assignment depends on
   // are frozen. Checked when either version has builder, so removing the key is caught too.
   let afterLock = false;
