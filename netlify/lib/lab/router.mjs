@@ -58,7 +58,7 @@ const NEED = {
   roster: 'manager', lookup: 'manager', 'credit.csv': 'manager', integrity: 'manager', create: 'manager', 'set-test': 'manager',
   delete: 'owner', 'delete-test': 'owner', 'structure-reset': 'owner', 'self-test': 'owner', 'backup-status': 'owner', 'backup-run': 'owner', 'backup-part': 'owner',
   team: 'owner', 'team-add': 'owner', 'team-remove': 'owner', activity: 'owner',
-  seal: 'viewer', 'seal-set': 'owner', members: 'owner', 'member-set': 'owner'   // the study's public key for sealed fields (seal.mjs); the private key never comes here
+  seal: 'viewer', 'seal-set': 'owner', members: 'owner', 'member-set': 'owner', 'mail-on': 'owner'   // the study's public key for sealed fields (seal.mjs); the private key never comes here
 };
 
 // The facts the launch checklist reads from a study's store (checklist.mjs). A few single reads and one short list, no participant scan.
@@ -219,6 +219,7 @@ export async function handle(req, { getStore, env, now, fetch: fetchImpl = globa
           return json({ ...info, unsealedOk: ok, ...(info.enabled || ok || required ? {} : { live: !!(await E.hasRealSignup(S)) }) });   // live: only asked when it matters
         }
         case 'members': return json(await acc.studyTeam(registry, study.id));   // researcher accounts with a role here
+        case 'mail-on': return json({ configured: !!(mail && mail.configured) });   // the Team tab says whether invitations are emailed
         case 'activity': return json(await admin.auditLog(S.store));
         case 'backup-status': return json({ ...(await backup.backupStatus(backupStore())), lastDownloadAt: ((await S.store.get('meta/last-download')) || {}).at || null });
         case 'backup-part': {

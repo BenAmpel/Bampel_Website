@@ -202,7 +202,7 @@
       '<button type="button" class="secondary" id="discard" disabled>Discard changes</button><button type="button" id="save" disabled>Save changes</button></div>' +
       '<div class="section"><h2>Versions</h2><p class="muted">Every save makes a new version. Restoring an old version saves it again as the newest version, so nothing is lost. Each answer records the version it was collected under.</p><div class="table-wrap"><table id="vtbl"></table></div></div>' +
     '</section>' +
-    '<section data-tab="team" hidden><h2>Researchers on this study</h2><p class="muted">People with a researcher account (email and password). Add someone by email: a new person gets an invitation link for you to send, and sees this study only. ' +
+    '<section data-tab="team" hidden><h2>Researchers on this study</h2><p class="muted">People with a researcher account (email and password). Add someone by email: a new person <span id="memmail">gets an invitation link</span>, and sees this study only. ' +
       'Viewers see progress and download data; editors also edit the content; managers also handle students and the extra-credit list; owners can do everything, including deleting data and managing this list.</p>' +
       '<div class="table-wrap"><table id="memtbl"></table></div>' +
       '<form class="row" id="memform"><label>Email <input class="w220" type="text" id="memail" autocomplete="off"></label><label>Name <input class="w160" type="text" id="mname" autocomplete="off" placeholder="for new accounts"></label>' +
@@ -1215,6 +1215,11 @@
   });
 
   // ---------- team ----------
+  function loadMailNote() {
+    getJSON('mail-on').then(function (r) {
+      $('memmail').textContent = r && r.configured ? 'is emailed an invitation link as soon as you add them (the link is also shown here)' : 'gets an invitation link for you to send';
+    }).catch(function () {});
+  }
   function loadMembers() {
     getJSON('members').then(function (rows) {
       $('memtbl').innerHTML = '<tr><th>Researcher</th><th>Access</th><th>Status</th><th></th></tr>' + rows.map(function (m) {
@@ -1242,7 +1247,7 @@
     postJSON('member-set', { email: em, role: null }).then(loadMembers).catch(function (x) { err(x.message); });
   });
   function loadTeam() {
-    loadMembers();
+    loadMailNote(); loadMembers();
     getJSON('team').then(function (rows) {
       $('teamtbl').innerHTML = '<tr><th>Name</th><th>Access</th><th>Added</th><th>Last active</th><th></th></tr>' + rows.map(function (m) {
         return '<tr><td>' + esc(m.name) + '</td><td>' + esc(m.role) + '</td><td>' + esc(fmt(m.createdAt)) + ' by ' + esc(m.createdBy) + '</td><td>' + esc(fmt(m.lastUsedAt)) + '</td><td><button type="button" class="danger secondary small" data-rm="' + m.id + '" data-name="' + esc(m.name) + '">Remove</button></td></tr>';
