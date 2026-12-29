@@ -623,7 +623,19 @@ export async function enroll(S, ids, opts, now, rand) {
     // A fixed condition is only for test participants (previewing one arm); real ones are always balanced.
     // Deferred assignment (assignAtSession > 1) leaves the arm, and the quota check, to the session that assigns it.
     const fixed = opts.test && conds.includes(opts.condition) ? opts.condition : null;
-    const condition = fixed || (defer ? null : await pickCondition(S, !!opts.test, rand, !!opts.selfSignup));
+    // A type that sets allocateAtEnroll takes the arm from its own list here (permuted blocks claimed by write-once slots,
+    // so a class signing up in the same second cannot pile into one arm); null from it falls back to minimization.
+    let own = null;
+    if (!fixed && !defer && S.type.allocateAtEnroll) {
+      // One allocation per code: two sign-ins for the same person at once (a double click, two tabs) must not both claim
+      // a slot, or one slot's arm would go unused. The second waits for the first one's record instead.
+      if (!(await setNew(S.store, `alloc-who/${id}`, { at: now }))) {
+        let p = null;
+        for (let t = 0; t < 40 && !(p = await S.store.get(pKey(id))); t++) await new Promise(r => setTimeout(r, 250));
+        if (p) { made.push(p); continue; }
+      } else own = await S.type.allocate(S, { code: id, test: !!opts.test, selfSignup: !!opts.selfSignup }, c);
+    }
+    const condition = fixed || own || (defer ? null : await pickCondition(S, !!opts.test, rand, !!opts.selfSignup));
     const full = !fixed && !defer && condition == null;
     const p = { code: id, condition, createdAt: now, gapDays: opts.gapDays ?? DEFAULT_GAP, label: opts.label || null, test: !!opts.test, selfSignup: !!opts.selfSignup,
       ...(full ? { screenedOut: { at: now, reason: 'quota_full' } } : {}) };   // the study (or every open condition) is full

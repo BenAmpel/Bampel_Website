@@ -18,6 +18,7 @@ import { publicQuestions, evalDisplay, orderItems } from '../logic.mjs';
 import { getMany, setNew, rewriteIfPresent } from '../store.mjs';
 import { redact } from '../voicebot.mjs';
 import { looksLikeAudio, MAX_AUDIO_B64 } from './multimodal.mjs';
+import { allocationList, allocate as blockAllocate } from './multimodal-study.mjs';
 import * as bot from '../chatbot.mjs';
 
 const F = (group, key, label, def) => ({ group, key, label, def });
@@ -90,7 +91,14 @@ async function chatContext(S, pid, body) {
   if (await S.store.get(`data/${tag}`)) return { error: 'chat_over', status: 409 };   // the item is already submitted
   return { p, plan, chat: plan.chat, trial, session, idx, tag };
 }
-const turnsOf = async (S, tag) => (await getMany(S.store, (await S.store.list(`chats/${tag}/`)).sort())).map(([, v]) => v).filter(Boolean);
+// Turns are read by their numbered keys (000, 001, ...), never from a listing: a Blobs listing can leave out keys a few
+// seconds old, which refused a quick second message as out of order and could hand the model a history missing a turn.
+// Reads by key are strongly consistent. The conversation is the run of turns from 000 up to the first one missing.
+const turnsOf = async (S, tag, max) => {
+  const got = await getMany(S.store, Array.from({ length: max }, (_, i) => `chats/${tag}/${pad(i)}`)), out = [];
+  for (const [, v] of got) { if (!v) break; out.push(v); }
+  return out;
+};
 const fault = (S, tag, now, rec) => S.store.set(`chaterr/${tag}/${now}-${randomBytes(2).toString('hex')}`, { at: now, ...rec });
 // user = the message as stored (masked). safety = the fixed crisis message was sent: the page then lets the participant
 // end at once, whatever the minimum number of messages.
@@ -104,7 +112,7 @@ async function chatState(S, pid, body) {
   const ctx = await chatContext(S, pid, body);
   if (ctx.error) return ctx;
   const sv = bot.services(envOf(S));
-  return { turns: (await turnsOf(S, ctx.tag)).map(t => publicTurn(t, ctx.chat.maxTurns)), max: ctx.chat.maxTurns,
+  return { turns: (await turnsOf(S, ctx.tag, ctx.chat.maxTurns)).map(t => publicTurn(t, ctx.chat.maxTurns)), max: ctx.chat.maxTurns,
     on: { chat: sv.llm, hear: sv.eleven || sv.labEars, speak: sv.eleven || sv.labVoice } };
 }
 
@@ -121,7 +129,7 @@ async function chatTurn(S, pid, body, now) {
   if (seq >= chat.maxTurns) return { error: 'chat_over', status: 409 };
   const typed = String(body.text || '').replace(/\s+/g, ' ').trim().slice(0, MAX_USER);
   if (!typed) return { error: 'empty', status: 400 };
-  const prior = await turnsOf(S, tag);
+  const prior = await turnsOf(S, tag, seq);
   if (prior.length !== seq) return { error: 'out_of_order', status: 409, next: prior.length };
   // A message that came from a recording points at its transcript, so the data says whether it was spoken and edited.
   const heard = /^\d{10,16}-[0-9a-f]{4}$/.test(body.heard || '') ? await S.store.get(`chatstt/${tag}/${body.heard}`) : null;
@@ -200,7 +208,7 @@ async function sealConversation(S, tag, seal) {
 
 // What the server knows about one conversation, attached to the item's record when it is submitted.
 async function chatSummary(S, tag, chat) {
-  const [turns, errKeys, ttsKeys] = await Promise.all([turnsOf(S, tag), S.store.list(`chaterr/${tag}/`), S.store.list(`chattts/${tag}/`)]);
+  const [turns, errKeys, ttsKeys] = await Promise.all([turnsOf(S, tag, chat.maxTurns), S.store.list(`chaterr/${tag}/`), S.store.list(`chattts/${tag}/`)]);
   const errs = (await getMany(S.store, errKeys)).map(([, v]) => v).filter(Boolean), count = k => errs.filter(e => e.kind === k).length;
   return { turns: turns.length, voiceTurns: turns.filter(t => t.input === 'voice').length, editedTurns: turns.filter(t => t.edited === true).length,
     wordsUser: turns.reduce((n, t) => n + (t.userWords || 0), 0), wordsBot: turns.reduce((n, t) => n + (t.botWords || 0), 0),
@@ -239,6 +247,15 @@ const speechOf = t => {
 };
 const iso = ms => (Number.isFinite(ms) ? new Date(ms).toISOString() : '');
 const adminRoutes = {
+  // The permuted-block list fixed by the seed (for the preregistration), with the slots already used.
+  'allocation.csv': { need: 'viewer', handler: async (S, { who } = {}) => {
+    // As for builder studies: the list says which arm the next sign-up gets, so only lab owners read it (blinding).
+    if (!(who && who.labOwner)) return { error: 'lab_owner_only', status: 403, hint: 'The allocation list is open to lab owners only, so the team stays blind to the next arm.' };
+    const c = await getContent(S.store, S.type), list = allocationList(c);
+    if (!list) return { error: 'no_block_randomization', status: 400, hint: 'This study assigns arms by minimization. Set design.randomization to use permuted blocks.' };
+    const used = new Set((await S.store.list('alloc-arm/')).map(k => Number(k.slice(10)))), size = c.design.randomization.blockSize;
+    return { csv: toCsv(list.map((arm, k) => ({ slot: k + 1, block: Math.floor(k / size) + 1, arm, used: used.has(k) ? 1 : 0 })), ['slot', 'block', 'arm', 'used']), filename: `${S.study.id}_allocation.csv` };
+  } },
   // The transcript, one row per turn, for every participant.
   'chat.csv': { need: 'manager', handler: async (S, { audit }) => {
     const keys = (await S.store.list('chats/')).sort(), rows = [];
@@ -369,6 +386,14 @@ export default {
       if (!b || !str(b.definition, 600)) e.push(`Behaviour ${i + 1}: a definition is required (600 characters at most).`);
     });
     validateQuestions(c.questions || [], 'Question', e, { nSessions: 99, conditions: conds, rules: [], allowSessions: false, embedded: (c.embedded || []).map(x => x && x.name) });
+    // design.randomization = { method: 'blocks', blockSize, seed }: arms come from a list fixed in advance (see allocate below).
+    const rz = d && d.randomization;
+    if (rz != null) {
+      if (rz.method !== 'blocks' || !int(rz.blockSize, conds.length, 100) || rz.blockSize % conds.length || !str(String(rz.seed ?? ''), 80))
+        e.push(`Permuted blocks need a block size that is a multiple of the ${conds.length} arms (at most 100), and a seed.`);
+      const q = c.enrollment && c.enrollment.quota;
+      if (q && (q.total != null || Object.values(q.perCondition || {}).some(v => v != null))) e.push('Permuted blocks cannot be combined with sign-up caps yet; remove the quota.');
+    }
   },
 
   buildPlan(p, session, c) {
@@ -387,6 +412,10 @@ export default {
   publicPlanExtras: plan => ({ questions: publicQuestions(plan.questions, plan.condition) }),
 
   routes: { 'chat/state': chatState, 'chat/turn': chatTurn, 'chat/hear': chatHear, 'chat/voice': chatVoice },
+  // With design.randomization set, each sign-up claims the next slot of the permuted-block list with a write-once key
+  // (multimodal-study.mjs), at enrollment. Without it, allocate returns null and the engine uses minimization as before.
+  allocateAtEnroll: true,
+  allocate: blockAllocate,
   adminRoutes,
 
   saveTrialHook: async (S, p, plan, index, data) => {
