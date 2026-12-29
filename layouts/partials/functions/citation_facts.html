@@ -37,4 +37,5 @@
 {{- with $page.Params.issue }}{{ $issue = printf "%v" . }}{{ end -}}
 {{- with $page.Params.pages }}{{ $pages = printf "%v" . }}{{ end -}}
 {{- $pages = replaceRE `\s*[-–]\s*` "–" $pages -}}
-{{- return dict "venue" $citeVenue "volume" $volume "issue" $issue "pages" $pages -}}
+{{- /* "stated" is the front matter's own venue name, cleaned: it can carry the short form the catalog lacks. */ -}}
+{{- return dict "venue" $citeVenue "stated" $venuePlain "volume" $volume "issue" $issue "pages" $pages -}}

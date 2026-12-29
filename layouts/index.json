@@ -1,7 +1,9 @@
 {{- $index := slice -}}
 
 {{- $sections := slice "conference_publication" "journal_publication" "workshop_publication" -}}
-{{- range where .Site.RegularPages "Section" "in" $sections -}}
+{{- $publications := where .Site.RegularPages "Section" "in" $sections -}}
+{{- $venues := partial "functions/search_venues.html" $publications -}}
+{{- range $publications -}}
   {{- $abstract := .Params.abstract | default .Summary | default .Plain | default "" -}}
   {{- $authors := .Params.authors | default (slice) -}}
   {{- $tags := .Params.tags | default (slice) -}}
@@ -14,6 +16,7 @@
       "permalink" .Permalink
       "relpermalink" .RelPermalink
       "authors" $authors
+      "venues" (index $venues .RelPermalink)
       "tags" $tags
       "date" .Date.Unix
       "publishdate" (.PublishDate.Format "2006-01-02T15:04:05Z07:00")
