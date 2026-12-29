@@ -99,7 +99,7 @@ function updateURL(url) {
 }
 
 // Pre-process new search query.
-function initSearch(force, fuse, pages) {
+function initSearch(force, fuse, rows) {
   let query = $id('search-query').value;
   const hits = $id('search-hits'), common = $id('search-common-queries');
 
@@ -115,7 +115,7 @@ function initSearch(force, fuse, pages) {
   // Do search.
   hits.replaceChildren();
   if (common) common.style.display = 'none';
-  searchAcademic(query, fuse, pages);
+  searchAcademic(query, fuse, rows);
   let newURL =
     window.location.protocol +
     '//' +
@@ -128,9 +128,9 @@ function initSearch(force, fuse, pages) {
 }
 
 // Perform search.
-function searchAcademic(query, fuse, pages) {
-  // Main page rows: kept only when they mention the query, first when it is their name (./search-pin.mjs).
-  let results = pinNamedPages(query, fuse.search(query), pages);
+function searchAcademic(query, fuse, rows) {
+  // A venue's papers and a named page go first; other main page rows only when they mention the query (./search-pin.mjs).
+  let results = pinNamedPages(query, fuse.search(query), rows);
   // console.log({"results": results});
 
   if (results.length > 0) {
@@ -228,12 +228,12 @@ function render(template, data) {
 // index arrives runs as soon as it does.
 {
   let fuse = null;
-  let pages = []; // index rows that carry "names"
+  let rows = []; // the whole index, for ./search-pin.mjs
   let loading = false;
   let pending = null; // force flag of a query typed before the index arrived
 
   function run(force) {
-    if (fuse) initSearch(force, fuse, pages);
+    if (fuse) initSearch(force, fuse, rows);
     else pending = pending || force;
   }
 
@@ -258,9 +258,9 @@ function render(template, data) {
     Promise.all([loadFuse(), fetch(search_config.indexURI).then((r) => r.json())])
       .then(function ([, search_index]) {
         fuse = new Fuse(search_index, fuseOptions);
-        pages = search_index.filter((item) => item.names);
+        rows = search_index;
         if (pending !== null) {
-          initSearch(pending, fuse, pages);
+          initSearch(pending, fuse, rows);
           pending = null;
         }
       })
