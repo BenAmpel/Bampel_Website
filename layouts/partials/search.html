@@ -46,6 +46,20 @@
 
     </section>
     <section class="section-search-results">
+      {{/* States written by js/wowchemy-search.js. #search-status is the only live region, and is here before its text changes. */}}
+      <div id="search-status" class="sr-only" role="status"></div>
+      <div id="search-failed" class="search-message" hidden>
+        <p id="search-failed-message" data-retrying="{{ i18n "search_retrying" }}">{{ i18n "search_failed" }}</p>
+        <button type="button" id="search-retry" class="btn btn-outline-primary btn-sm">{{ i18n "search_retry" }}</button>
+      </div>
+      <div id="search-none" class="search-message" hidden>
+        <p>{{ i18n "search_none" }}</p>
+        <ul>
+          {{ range where site.Menus.main "Name" "in" (slice "Research" "Publications" "Teaching" "CV") }}
+            <li><a href="{{ .URL | relLangURL }}">{{ .Name }}</a></li>
+          {{ end }}
+        </ul>
+      </div>
 
       <div id="search-hits">
         <!-- Search results will appear here -->
