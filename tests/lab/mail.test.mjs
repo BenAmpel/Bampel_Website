@@ -184,4 +184,11 @@ const activity = async h => ok(await h.call(L + 'activity', { key: OWNER }));
   assert.match(h.sent.at(-1).body.subject, /invitation/i);
 }
 
+// The study's Team tab asks whether invitations are emailed, so its help text can say so.
+for (const [env, on] of [[{}, false], [RESEND, true]]) {
+  const h = harness(env);
+  ok(await h.call(L + 'create', { key: OWNER, body: { id: 'mail-on-study', name: 'Mail on', template: 'survey' } }));
+  assert.deepEqual(ok(await h.call('/api/lab/mail-on-study/admin/mail-on', { key: OWNER })), { configured: on });
+}
+
 console.log('mail: ok');
