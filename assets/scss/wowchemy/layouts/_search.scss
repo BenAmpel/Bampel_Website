@@ -136,7 +136,8 @@
   margin-top: 1rem;
 }
 
-.search-message p {
+// Beats the light theme's "body:not(.dark) p { text-align: justify }", which leaves wide gaps on a phone.
+.search-modal .search-message p {
   text-align: left;
 }
 
