@@ -35,10 +35,14 @@ header.site nav a:hover { color: var(--accent); }
 .lede { max-width: 38em; margin: 0; font-size: clamp(1.125rem, 1rem + 0.4vw, 1.3125rem); font-weight: 300; line-height: 1.5; color: var(--muted); }
 .cta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; margin: 36px 0 0; }
 .cta .btn { padding: 12px 22px; font-size: 1rem; }
-.more { font-weight: 400; color: var(--accent); text-decoration: none; }
-.more::after { content: " \203A"; }
+.more { font-weight: 400; color: var(--accent); text-decoration: none; text-wrap: balance; }
+/* The no-break space keeps the chevron on the same line as the last word; "balance" (above) then avoids "sign- / in". */
+.more::after { content: "\00a0\203A"; }
 .more:hover { text-decoration: underline; text-underline-offset: 3px; }
 .cta-note { margin: 14px 0 0; font-size: 0.875rem; color: var(--muted); }
+/* A label that wraps (large text on a phone) must not be cut by the pill's round ends. 1.6em is still a full pill on one
+   line. "a.btn" matches the weight of the focus rule in study.css, which would otherwise bring the pill back on focus. */
+.cta a.btn, .row a.btn { border-radius: 1.6em; }
 
 /* Showcase: the two real demo screens on a tinted stage */
 .stage {
@@ -114,6 +118,20 @@ footer a:hover { color: var(--accent); }
   .specs > div { grid-template-columns: 1fr; }
   .facts { grid-template-columns: 1fr; gap: 28px; }
   .panel { border-radius: 20px; }
+}
+
+/* Enlarged text in a wider window. These measure in em, so they follow the text size; at the default size neither applies.
+   The header row lets the navigation drop under the name, and the recorded-signals list stacks term over description. */
+header.site { container-type: inline-size; }
+@media (min-width: 761px) {
+  @container (max-width: 30em) {
+    header.site .wrap { flex-wrap: wrap; row-gap: 6px; padding-top: 12px; padding-bottom: 10px; }
+    header.site nav { flex-wrap: wrap; row-gap: 4px; }
+  }
+}
+.specs { container-type: inline-size; }
+@container (max-width: 16em) {
+  .specs > div { grid-template-columns: 1fr; }
 }
 
 /* Enlarged text on a narrow phone: a word wider than the column breaks instead of widening the page. */
