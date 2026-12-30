@@ -70,4 +70,6 @@ pre.mono { max-width: 100%; overflow-x: auto; }
 .codebook tbody th { font-weight: 400; color: var(--text); text-transform: none; letter-spacing: normal; }
 .codebook table code { overflow-wrap: normal; }
 .codebook h2, .codebook h3 { scroll-margin-top: 12px; overflow-wrap: break-word; }
+/* A long file name in running text (07_measures_instrument.md) wraps at large text sizes instead of widening the page. */
+.codebook p, .codebook li { overflow-wrap: break-word; }
 .codebook .toc li a { vertical-align: top; }
