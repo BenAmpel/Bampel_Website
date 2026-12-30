@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const read = p => readFileSync(fileURLToPath(new URL(p, import.meta.url)), 'utf8');
 const css = read('../static/lab/assets/print.css');
 
-for (const page of ['guide', 'analysis', 'support', 'codebook', 'codebook/games']) {
+for (const page of ['guide', 'analysis', 'support', 'codebook', 'codebook/games', 'timing']) {
   const html = read(`../static/lab/${page}/index.html`);
   assert.match(html, /<link rel="stylesheet" href="\/lab\/assets\/print\.css" media="print">/, `${page}: print.css linked for print only`);
   assert.equal((html.match(/<h1[ >]/g) || []).length, 1, `${page}: one h1`);
@@ -20,6 +20,12 @@ assert.match(css, /h1, h2, h3, summary \{ break-after: avoid/, 'headings kept wi
 assert.match(css, /pre, \.page pre \{[^}]*white-space: pre-wrap/, 'code blocks wrap');
 assert.match(css, /a\[href\^="http"\]::after \{ content: " \(" attr\(href\) "\)"/, 'external URLs shown');
 assert.match(css, /table, tr, pre/, 'tables, rows and code blocks stay whole');
+
+// The timing self-check: the download button is not printed, so its heading and note are left out with it.
+assert.match(css, /^\.screen-only \{ display: none !important; \}/m, 'screen-only hidden in print');
+const timing = read('../static/lab/timing/index.html');
+assert.match(timing, /<h2 class="screen-only">Save the results<\/h2>/, 'timing: download heading left out of print');
+assert.match(timing, /<p class="note screen-only">/, 'timing: download note left out of print');
 
 // Phone pass (2026-12-06): stand-alone links in the lab bar and the guide's contents list keep a 24 px target (WCAG 2.5.8).
 const pages = read('../static/lab/assets/pages.css');
