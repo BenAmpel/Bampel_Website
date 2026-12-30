@@ -1,4 +1,4 @@
-/* CCAIR Behavioral Lab researcher guide: print / save as PDF (2026-11-20). Linked with media="print" from guide/index.html and analysis/index.html (analysis added 2026-12-06).
+/* CCAIR Behavioral Lab researcher guide: print / save as PDF (2026-11-20). Linked with media="print" from guide/index.html and analysis/index.html (analysis added 2026-12-06); support, both codebook pages and the timing self-check link it too.
    Black on white, no site chrome or controls, URLs after external links, and blocks kept whole across pages. Screen styles are untouched. */
 @page { size: auto; margin: 0.6in; }
 
@@ -45,3 +45,6 @@ p, li { orphans: 3; widows: 3; }
 .codebook table code { overflow-wrap: break-word !important; }
 .codebook th, .codebook td { overflow-wrap: break-word; }
 .codebook .table-scroll:focus-visible { outline: none; }
+
+/* Timing self-check: its download button is not printed, so the heading and note about that file go too. */
+.screen-only { display: none !important; }
