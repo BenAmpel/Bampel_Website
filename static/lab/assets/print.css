@@ -48,3 +48,5 @@ p, li { orphans: 3; widows: 3; }
 
 /* Timing self-check: its download button is not printed, so the heading and note about that file go too. */
 .screen-only { display: none !important; }
+/* In dark mode study.css keeps color-scheme: dark on :root, which frames the sheet in black when background graphics are printed. */
+:root:has(.screen-only) { color-scheme: light !important; }

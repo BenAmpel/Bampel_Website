@@ -23,6 +23,7 @@ assert.match(css, /table, tr, pre/, 'tables, rows and code blocks stay whole');
 
 // The timing self-check: the download button is not printed, so its heading and note are left out with it.
 assert.match(css, /^\.screen-only \{ display: none !important; \}/m, 'screen-only hidden in print');
+assert.match(css, /^:root:has\(\.screen-only\) \{ color-scheme: light !important; \}/m, 'timing: no dark page margins');
 const timing = read('../static/lab/timing/index.html');
 assert.match(timing, /<h2 class="screen-only">Save the results<\/h2>/, 'timing: download heading left out of print');
 assert.match(timing, /<p class="note screen-only">/, 'timing: download note left out of print');
