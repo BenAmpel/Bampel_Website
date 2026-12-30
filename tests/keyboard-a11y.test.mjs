@@ -14,6 +14,7 @@ import { JSDOM } from 'jsdom';
 import './search-index.test.mjs'; // site search finds the main pages (CI names this file, not that one)
 import './search-failure.test.mjs'; // the search dialog's failed, empty and broken-address states
 import './hash-landing.test.mjs'; // where a #fragment link lands
+import './print-css.test.mjs'; // printing and save-as-PDF
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SITE = path.resolve(process.env.KEYBOARD_A11Y_SITE || path.join(ROOT, 'public'));
