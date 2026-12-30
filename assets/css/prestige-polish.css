@@ -35,7 +35,8 @@
 @supports (overflow: clip) {
   details, .spoiler, [class*=spoiler], [class*=collapsible] { overflow: clip; }
 }
-@media (prefers-reduced-motion: no-preference) {
+/* Screen only: on paper there is no scrolling, so cards below the first page stayed at opacity 0 (2026-12-29). */
+@media screen and (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
     .home-section .wg-box, .home-section .col-12 > section,
     .pub-item,

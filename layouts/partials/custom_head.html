@@ -38,5 +38,8 @@
 {{/* Wrapping fixes for 320 px reflow and WCAG 1.4.12 text spacing. */}}
 {{ partial "hooks/reflow.html" . }}
 
+{{/* Printing: black on white, no screen-only controls. */}}
+{{ partial "hooks/print.html" . }}
+
 {{/* Pages that set `noindex: true` in front matter (e.g. /watchlight/privacy/) ask search engines not to index them. */}}
 {{ if or .Params.noindex (eq .Kind "404") }}<meta name="robots" content="noindex">{{ end }}
