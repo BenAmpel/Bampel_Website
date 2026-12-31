@@ -163,3 +163,22 @@ test('Back from a role page and reload put focus on the results heading; a fresh
   await tick(200);
   assert.equal(fresh.document.activeElement, fresh.document.body, 'a link opened fresh does not take focus');
 });
+
+// "Why it fits" for a card with no activity or pick behind it. All "Not for me", every pair "Neither" and neutral
+// context leave 13 roles tied at zero, so the second and third cards are there by list order: they must not say the
+// answers pointed to them. The first card was lifted by the shift-work answer and keeps that reason.
+test('a role listed only because of a tie does not claim the answers pointed to it', async () => {
+  const data = JSON.parse(/<script type="application\/json" id="pf-data">([\s\S]*?)<\/script>/.exec(HUB)[1]);
+  const acts = data.roles.reduce((n, r) => n + r.items.length, 0);
+  const at = (id, o) => data.context[id].options.findIndex(o);
+  const neutral = data.context.map((c, i) => (c.id === 'soon' ? 1 : c.id === 'shifts' ? 0 : at(i, (o) => !Object.keys(o.w || {}).length)));
+  const w = open(`${BASE}#r=v2-${'0'.repeat(acts)}${'2'.repeat(data.pairs.length)}${neutral.join('')}`);
+  await tick(200);
+  const why = Array.from(w.document.querySelectorAll('#quiz .match .why')).map((e) => e.textContent);
+  assert.equal(why.length, 3);
+  assert.match(why[0], /pointed here more than to other roles/);
+  for (const t of why.slice(1)) {
+    assert.doesNotMatch(t, /pointed here/);
+    assert.match(t, /did not single out this role/);
+  }
+});
