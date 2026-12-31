@@ -93,6 +93,61 @@ for (const [label, hash] of Object.entries(BAD)) {
   });
 }
 
+test('punctuation or space left on the end of a results link by mail or chat is ignored; other junk is not', async () => {
+  const w1 = open(BASE);
+  await takeQuiz(w1);
+  const url = w1.location.href, first = roles(w1);
+  for (const tail of ['.', ')', '>', ',', ').', '"', '%20', '%0A', '%E2%80%9D']) {
+    const w = open(url + tail);
+    await tick(200);
+    assert.deepEqual(roles(w), first, `trailing ${tail}: same results`);
+    assert.equal(q(w, '.pf-msg'), null);
+  }
+  for (const bad of [url + '0', url.slice(0, -1) + '.', url + 'abc']) {
+    const w = open(bad);
+    await tick(200);
+    assert.ok(q(w, '#quiz .pf-msg'), 'a code of the wrong length or with other junk still shows the note');
+  }
+});
+
+// Back and Forward; jsdom moves through history a tick after the call.
+const go = async (w, delta) => { w.history.go(delta); await tick(50); };
+
+test('Back from a results link typed over the start screen returns to the start screen', async () => {
+  const w1 = open(BASE);
+  await takeQuiz(w1);
+  const hash = w1.location.hash;
+  for (const start of [BASE, BASE + '#r=junk']) {
+    const w = open(start);
+    await tick(200);
+    w.location.hash = hash;
+    await tick(50);
+    assert.ok(q(w, '#quiz .results'), 'the link opens in place');
+    await go(w, -1);
+    assert.ok(q(w, '#pf-start'), 'Back shows the start screen again');
+    assert.equal(q(w, '#quiz .results'), null);
+    await go(w, 1);
+    assert.ok(q(w, '#quiz .results'), 'Forward shows the results again');
+  }
+});
+
+test('Forward to the results after an answer was changed leaves an address that matches the screen', async () => {
+  const w = open(BASE);
+  await takeQuiz(w);
+  const old = w.location.hash;
+  await go(w, -1);
+  for (let i = 0; i < 8; i++) q(w, '#pf-back').click();
+  const opts = Array.from(w.document.querySelectorAll('#quiz .qcard [data-v]'));
+  opts[(opts.findIndex((b) => b.classList.contains('picked')) + 1) % opts.length].click();
+  await tick(20);
+  await go(w, 1);
+  assert.ok(q(w, '#quiz .results'));
+  assert.notEqual(w.location.hash, old, 'the address carries the changed answer');
+  const again = open(w.location.href);
+  await tick(200);
+  assert.deepEqual(roles(again), roles(w), 'a reload or a copied address shows what is on screen');
+});
+
 test('Back from a role page and reload put focus on the results heading; a fresh link does not move it', async () => {
   const w1 = open(BASE);
   await takeQuiz(w1);

@@ -92,10 +92,11 @@
     ansA = a; ansB = b; ansC = c; return true;
   }
   // The #r= code in the address, or null when there is none. '' (also for a code that cannot be URL-decoded, such as a
-  // link cut off inside a %-escape) means a link that is there but cannot be read.
+  // link cut off inside a %-escape) means a link that is there but cannot be read. Punctuation or space left on the end
+  // by mail and chat ("...012." or "...012>") is dropped; the digits are never changed, and decode() checks their count.
   function linkCode() {
     var h = /#r=([^&]*)/.exec(location.hash); if (!h) return null;
-    try { return decodeURIComponent(h[1]); } catch (e) { return ''; }
+    try { return decodeURIComponent(h[1]).replace(/[\s.,;:!?)\]}>"'\u2019\u201d]+$/, ''); } catch (e) { return ''; }
   }
   // A results link that is garbled, cut short or from an older version of the quiz: show the start screen with a short
   // note, and take the bad code out of the address (replaceState, so a reload or Back does not show the note again).
@@ -401,10 +402,13 @@
   // short exit animation, the matching moment) see gen change and stop. show() and results() move focus as usual.
   window.addEventListener('popstate', function (e) {
     var st = e.state, code = linkCode();
-    if (!(st && st.pf) && code === null) return; // an in-page anchor such as the skip link: leave the screen as it is
+    // An entry with no state and no code is an in-page anchor such as the skip link: leave the screen as it is. A bare
+    // address under the results is the start screen's own entry (a results link was put in the address bar there).
+    if (!(st && st.pf) && code === null && (location.hash || !mount.querySelector('.results'))) return;
     gen++; busy = false;
     if (ours(st) && st.pf === 'q') { show(st.i, st.i < pos || mount.querySelector('.results') ? -1 : 1, true); return; }
-    if (code !== null && ours(st)) { results(score(), true); return; }
+    // Answers changed after Back show here too, so the address is rewritten to match what is on screen.
+    if (code !== null && ours(st)) { mark('replaceState', st, '#r=' + encode()); results(score(), true); return; }
     if (code !== null) {
       if (!decode(code)) return badLink();
       // Results read back from a link replace the answers in memory, so this run's quiz entries can no longer be
