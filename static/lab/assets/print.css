@@ -7,6 +7,11 @@ body { font-size: 11pt; line-height: 1.45; margin: 0; padding: 0; }
 
 .skip, .labbar, .labfoot, .cta, .card > .cta + .muted, .lockup-slot, button { display: none !important; }
 
+/* Analysis starters: the download buttons come back as plain links with their addresses, so a paper copy says where the scripts are. */
+.page .cta:has(> a[download]) { display: block !important; margin: 8pt 0; }
+.page .cta > a.btn[download] { display: block; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; color: #000 !important; font-weight: 400; text-align: left; }
+.page .cta > a.btn[download]::after { content: ": https://bampel.com" attr(href); }
+
 .wrap, .wrap.wide, main.page { max-width: none !important; width: auto !important; margin: 0 !important; padding: 0 !important; }
 .card { background: none !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important; padding: 0 !important; margin: 0 !important; }
 
@@ -48,5 +53,7 @@ p, li { orphans: 3; widows: 3; }
 
 /* Timing self-check: its download button is not printed, so the heading and note about that file go too. */
 .screen-only { display: none !important; }
-/* In dark mode study.css keeps color-scheme: dark on :root, which frames the sheet in black when background graphics are printed. */
-:root:has(.screen-only) { color-scheme: light !important; }
+
+/* Every page that links this file prints with a light color scheme, so the page margins are never dark. Chrome and WebKit already
+   do this for a reader's own dark setting; it matters where dark is kept in print, such as DevTools color-scheme emulation. */
+:root { color-scheme: light !important; }
