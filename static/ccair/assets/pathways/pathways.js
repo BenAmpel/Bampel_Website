@@ -126,6 +126,9 @@
     var soon = C.filter(function (c) { return c.ctx.id === 'soon'; })[0];
     var boost = soon && soon.ctx.options[ansC[soon.key]] && soon.ctx.options[ansC[soon.key]].entryBoost;
     if (boost) ROLES.forEach(function (r) { if (r.hiring === 'entry' && s[r.slug] > 0) s[r.slug] *= boost; });
+    // Equal answers can differ in the last binary digit, so scores are rounded: a true tie is then exactly equal. Tied
+    // roles are listed in the order of the role file, and the results say they are tied.
+    ROLES.forEach(function (r) { s[r.slug] = Math.round(s[r.slug] * 1e9) / 1e9; });
     var order = ROLES.map(function (r) { return r.slug; }).sort(function (x, y) { return s[y] - s[x] || ROLES.indexOf(BY[x]) - ROLES.indexOf(BY[y]); });
     return { s: s, order: order };
   }
@@ -313,6 +316,19 @@
     }
     return '<b>Why it fits:</b> you said ' + (yes.length ? 'you would enjoy' : 'you might enjoy') + '<ul>' + list.slice(0, 3).map(function (t) { return '<li>' + esc(t.charAt(0).toLowerCase() + t.slice(1)) + '</li>'; }).join('') + '</ul>';
   }
+  // Tied roles share a place: two roles tied for first are both 1 and the next one is 3.
+  function place(slug, r) { return 1 + r.order.filter(function (x) { return r.s[x] > r.s[slug]; }).length; }
+  function tiedWith(slug, r) { return r.order.filter(function (x) { return x !== slug && r.s[x] === r.s[slug]; }); }
+  function names(list, link) {
+    var n = list.map(function (x) { return link ? '<a href="' + x + '/">' + esc(BY[x].name) + '</a>' : esc(BY[x].name); });
+    return n.length < 3 ? n.join(' and ') : n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1];
+  }
+  var PLACE = ['', 'first', 'second', 'third'];
+  function tieLine(slug, r) {
+    var t = tiedWith(slug, r);
+    if (!t.length) return '';
+    return '<p class="tie">Tied for ' + PLACE[place(slug, r)] + ' with ' + (t.length > 3 ? t.length + ' other roles' : names(t)) + '</p>';
+  }
   function radar(r) {
     var vals = FAMILIES.map(function (f) { return f[1].reduce(function (a, s) { return a + r.s[s]; }, 0) / f[1].length; });
     var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals), span = hi - lo || 1;
@@ -337,9 +353,9 @@
     top.forEach(function (slug, i) {
       var ro = BY[slug], pay = ro.bls && D.bls[ro.bls];
       var route = ro.hiring === 'entry' ? 'You can often start here straight from school.' : 'Usual first job: ' + ro.feeder;
-      html += '<article class="match' + (i === 0 ? ' first' : '') + '"><div class="rank">0' + (i + 1) + '</div><div>' +
+      html += '<article class="match' + (place(slug, r) === 1 ? ' first' : '') + '"><div class="rank">0' + place(slug, r) + '</div><div>' +
         '<h3>' + esc(ro.name) + ' <span class="badge ' + ro.hiring + '">' + HIRING[ro.hiring] + '</span></h3>' +
-        '<p class="tag">' + esc(ro.tagline) + '</p><div class="why">' + whyFor(slug, r) + '</div><dl class="facts">' +
+        tieLine(slug, r) + '<p class="tag">' + esc(ro.tagline) + '</p><div class="why">' + whyFor(slug, r) + '</div><dl class="facts">' +
         '<div><dt>Getting in</dt><dd>' + esc(route) + '</dd></div>' +
         (ro.certsStart.length ? '<div><dt>Start with</dt><dd>' + esc(ro.certsStart.join(', ')) + '</dd></div>' : '<div><dt>Certifications</dt><dd>' + esc(ro.certsNote || '') + '</dd></div>') +
         '<div><dt>Practice free</dt><dd>' + ro.resources.slice(0, 2).map(function (x) { return '<a href="' + esc(x.url) + '" rel="noopener" target="_blank">' + esc(x.name) + '<span class="sr-only"> (opens in a new tab)</span></a>'; }).join(', ') + '</dd></div>' +
@@ -350,15 +366,20 @@
     var notes = [];
     var s1 = r.s[top[0]], s2 = r.s[top[1]];
     if (Math.abs(s1 - s2) <= 1) {
-      var c = BY[top[0]].close && BY[top[0]].close.role === top[1] ? BY[top[0]].close.note : null;
-      notes.push('<b>Your top two are close.</b> ' + (c ? esc(c) : 'Read both guides; the "day in the life" section usually decides it.'));
+      var three = s1 === r.s[top[2]];
+      var c = !three && BY[top[0]].close && BY[top[0]].close.role === top[1] ? BY[top[0]].close.note : null;
+      notes.push('<b>Your top ' + (three ? 'three are tied' : s1 === s2 ? 'two are tied' : 'two are close') + '.</b> ' +
+        (c ? esc(c) : 'Read ' + (three ? 'all three' : 'both') + ' guides; the "day in the life" section usually decides it.'));
     }
+    // Only three cards are shown, so name the roles that scored the same as the last one.
+    var cut = r.order.slice(3).filter(function (x) { return r.s[x] === r.s[top[2]]; });
+    if (cut.length) notes.push('<b>' + (cut.length > 1 ? 'More roles are' : 'Another role is') + ' tied with ' + esc(BY[top[2]].name) + '.</b> ' + (cut.length > 4 ? cut.length + ' more roles have the same score. Open the full ranking below to see them.' : names(cut, true) + (cut.length > 1 ? ' have' : ' has') + ' the same score, so read ' + (cut.length > 1 ? 'those guides' : 'that guide') + ' too.'));
     if (soon && BY[top[0]].hiring !== 'entry') notes.push('<b>You want a job soon.</b> ' + esc(BY[top[0]].name) + ' is usually a second job. The fastest route in: ' + esc(BY[top[0]].feeder));
     if (code === 2 && top.some(function (s) { return BY[s].code === 'lots'; })) notes.push('<b>About coding.</b> One of your matches usually involves regular programming. Plenty of cyber roles need little or none, such as GRC, IT audit, privacy and security awareness.');
     if (setting === 0) notes.push('<b>Government work.</b> Many government and law enforcement cyber jobs need a security clearance, which usually requires US citizenship and a background check. Agencies sponsor the clearance after hiring.');
     notes.forEach(function (n) { html += '<div class="note">' + n + '</div>'; });
     html += '<div class="shape"><div>' + radar(r) + '</div><div><h3>Your cyber shape</h3><p class="sub">How your answers spread across six areas of the field. Most people lean toward two or three.</p>' +
-      '<details class="all"><summary>See all ' + ROLES.length + ' roles ranked</summary><ul class="bars">';
+      '<details class="all"><summary>See all ' + ROLES.length + ' roles ranked</summary>' + (r.order.some(function (x) { return tiedWith(x, r).length; }) ? '<p class="sub">Roles with the same score are tied, and their order here means nothing.</p>' : '') + '<ul class="bars">';
     var vals = r.order.map(function (s) { return r.s[s]; }), lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals), span = hi - lo || 1;
     r.order.forEach(function (s, i) {
       var w = Math.max(4, Math.round(100 * (r.s[s] - lo) / span));
@@ -383,7 +404,9 @@
       // Move focus to the results heading (the questions' DOM was replaced, so focus would fall to <body>) and say what
       // is there. Only the status line is a live region; the results themselves are not.
       if (rh) rh.focus({ preventScroll: true });
-      setStatus('Your results are ready. Top match: ' + BY[top[0]].name + '. Then ' + BY[top[1]].name + ' and ' + BY[top[2]].name + '.');
+      setStatus('Your results are ready. ' + (s1 !== s2 ? 'Top match: ' + BY[top[0]].name + '. Then ' + BY[top[1]].name + ' and ' + BY[top[2]].name + '.' :
+        s1 === r.s[top[2]] ? 'Tied for first: ' + BY[top[0]].name + ', ' + BY[top[1]].name + ' and ' + BY[top[2]].name + '.' :
+          'Tied for first: ' + BY[top[0]].name + ' and ' + BY[top[1]].name + '. Then ' + BY[top[2]].name + '.'));
     }
     document.getElementById('pf-copy').addEventListener('click', function () {
       var url = location.origin + location.pathname + '#r=' + encode();
