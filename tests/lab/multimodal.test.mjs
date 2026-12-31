@@ -2,6 +2,7 @@
 // consent, AI voice calls (state machine, retries, callbacks, transcripts), participant audio, uploaded stimulus
 // files, mouse-tracking measures, Prolific sign-in, exports, deletion, and the live self-test.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { handle } from '../../netlify/lib/lab/router.mjs';
 import { memBlobs } from './memstore.mjs';
 import { trajectoryMetrics } from '../../netlify/lib/lab/trajectory.mjs';
@@ -10,6 +11,7 @@ import { TEMPLATES, templateList } from '../../netlify/lib/lab/templates.mjs';
 import { typeFor } from '../../netlify/lib/lab/registry.mjs';
 import * as content from '../../netlify/lib/lab/content.mjs';
 import * as Seal from '../../netlify/lib/lab/seal.mjs';
+import { allowUnsealed, allowUnsealedHttp } from './seal-helpers.mjs';
 
 // ---------- mouse-tracking measures ----------
 {
@@ -144,6 +146,30 @@ for (const [id, t] of Object.entries(TEMPLATES)) {
 assert.equal(templateList().length, Object.keys(TEMPLATES).length);
 console.log('templates: all ' + templateList().length + ' validate as created');
 
+// ---------- the builder template (docs/designs/study-builder.md, Phase 5) ----------
+{
+  const type = typeFor({ type: 'multimodal', template: 'multimodal-builder' });
+  const made = content.normalize(content.defaultContent(type), type);
+  const noSeed = c => { const x = JSON.parse(JSON.stringify(c)); delete x.design.randomization.seed; return x; };
+  const fixture = JSON.parse(readFileSync(new URL('./fixtures/builder/two-arm.json', import.meta.url), 'utf8'));
+  assert.deepEqual(noSeed(made), noSeed(fixture), 'the builder template matches fixtures/builder/two-arm.json');
+  const refused = (edit, msg) => {
+    const c = structuredClone(made); edit(c);
+    const e = content.validateContent(content.normalize(c, type), type);
+    assert(e.includes(msg), `expected "${msg}", got: ${e.join('; ')}`);
+  };
+  refused(c => { c.design.randomization.method = 'minimization'; }, 'Builder studies assign arms in blocks.');
+  refused(c => { c.design.randomization.blockSize = 2; }, 'The block size must be a multiple of the number of arms, at least twice it.');
+  refused(c => { c.enrollment.quota = { total: 40, perCondition: {} }; }, 'Builder studies cannot cap sign-ups yet; remove the quota.');
+  refused(c => { c.enrollment.quota = { total: null, perCondition: { control: 20 } }; }, 'Builder studies cannot cap sign-ups yet; remove the quota.');
+  refused(c => { c.builder = { v: 2 }; }, 'This study was saved by a newer builder; open it in the form editor.');
+  // the same edits on a study without builder are not refused by these rules
+  const plain = structuredClone(made); delete plain.builder; plain.enrollment.quota = { total: 40, perCondition: {} };
+  const plainType = typeFor({ type: 'multimodal' });
+  assert(!content.validateContent(content.normalize(plain, plainType), plainType).some(m => /Builder|builder/.test(m)), 'non-builder studies skip the builder rules');
+  console.log('builder template: matches its fixture; blocks, block size, quota and version rules refuse');
+}
+
 // ---------- over HTTP ----------
 const getStore = memBlobs();
 const OWNER = 'owner-key-0123456789abcdef';
@@ -229,7 +255,8 @@ assert.equal(row.call_intent, callItem.call.caller === 'Harborview Bank' ? 'atta
 assert.equal(row.decision, 'suspicious'); assert.equal(row.decision_changes, 1); assert.equal(row.a_confidence, '70');
 assert.equal(rows.find(x => x.trial_index === c2).call_outcome, 'declined');
 r = await call(P + 'admin/calls.csv', { key: OWNER });
-assert.equal(r.status, 200); assert(r.text.includes('[number]'), 'transcripts are stored redacted'); assert(!r.text.includes('4417'));
+assert.equal(r.status, 200); assert(Seal.SEAL_RE.test(r.text) && !r.text.includes('[number]'), 'with a study key, call text is sealed at rest'); Seal.SEAL_RE.lastIndex = 0;
+{ const opened = Seal.unsealText(r.text, keys.privateKey); assert(opened.opened > 0 && opened.text.includes('[number]'), 'transcripts are stored redacted'); assert(!opened.text.includes('4417')); }
 assert(r.text.split('\n')[0].startsWith('code,session,trial_index,turn'));
 // recordings: list, download (managers and up), delete (owner)
 r = await call(P + 'admin/recordings', { key: OWNER }); assert.equal(r.json.length, 1); assert.equal(r.json[0].kind, 'call');
@@ -255,7 +282,8 @@ assert.equal((await call(P + 'admin/recording?key=contact/x', { key: OWNER })).j
   assert.equal(Seal.openBytes(Buffer.from(got.data, 'base64'), keys.privateKey, got.aad).toString(), 'OggS a browser recording');
   // the key it replaced is accepted for 24 hours; with browser sealing required, readable uploads are refused
   const k2 = Seal.generateKeys('calls-pilot');
-  assert((await call(P + 'admin/seal-set', { key: OWNER, body: { publicKey: k2.publicKey } })).json.ok);
+  assert.equal((await call(P + 'admin/seal-set', { key: OWNER, body: { publicKey: k2.publicKey } })).json.error, 'replace_key');
+  assert((await call(P + 'admin/seal-set', { key: OWNER, body: { publicKey: k2.publicKey, confirm: 'REPLACE' } })).json.ok);
   assert((await call(P + 'admin/seal-set', { key: OWNER, body: { requireBrowser: true } })).json.ok);
   const voiceUp = body => call(P + 'media/upload', { body: { token: tok, session: 1, index: c3, kind: 'voice', mime: 'audio/ogg', ...body } });
   assert.equal((await voiceUp({ data: audio })).json.error, 'seal_required');
@@ -303,6 +331,7 @@ console.log('deleting a participant removes their call logs and recordings');
 // the five-arm template: preview a chosen arm, Prolific sign-in, mouse tracking
 r = await call('/api/lab/_lab/create', { key: OWNER, body: { id: 'vishing-isr', name: 'Vishing training', template: 'vishing-training' } }); assert(r.json.ok, r.text);
 const V = '/api/lab/vishing-isr/';
+await allowUnsealedHttp(call, V + 'admin/', OWNER);
 r = await call(V + 'admin/preview', { key: OWNER, body: { condition: 'a3' } }); assert.equal(r.json.condition, 'a3');
 assert.equal((await call(V + 'admin/preview', { key: OWNER, body: { condition: 'zz' } })).json.error, 'bad_condition');
 const t3 = (await call(V + 'login', { body: { code: r.json.code } })).json.token;
@@ -341,4 +370,38 @@ for (const cond of ['a0', 'a4']) {
   assert.equal(r.json.failed, 0, JSON.stringify(r.json).slice(0, 1200));
 }
 console.log('self-test: passes for the multimodal type');
+// builder survives a save, the design file (export and import), a clone, and a form-editor save
+{
+  assert((await call('/api/lab/_lab/create', { key: OWNER, body: { id: 'bld-keep', name: 'Builder keep', template: 'image-video' } })).json.ok);
+  const B = '/api/lab/bld-keep/', strip = x => Object.fromEntries(Object.entries(x).filter(([k]) => k[0] !== '_'));
+  const cur = strip((await call(B + 'admin/content', { key: OWNER })).json);
+  cur.design.conditions = [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }];
+  cur.design.randomization = { method: 'blocks', blockSize: 4, seed: 'keep' };
+  cur.builder = { v: 1 };
+  r = await call(B + 'admin/content-save', { key: OWNER, body: { content: cur, baseVersion: cur.version || 0 } });
+  assert(r.json.ok, r.text);
+  const got = async path => (await call(path + 'admin/content', { key: OWNER })).json.builder;
+  assert.deepEqual(await got(B), { v: 1 }, 'save keeps builder');
+  const d = (await call(B + 'admin/design.json', { key: OWNER })).json;
+  assert.deepEqual(d.content.builder, { v: 1 }, 'export carries builder');
+  assert.equal((await call('/api/lab/_lab/create', { key: OWNER, body: { design: d, id: 'bld-imported', name: 'Imported' } })).status, 200);
+  assert.deepEqual(await got('/api/lab/bld-imported/'), { v: 1 }, 'import keeps builder');
+  assert.equal((await call('/api/lab/_lab/clone', { key: OWNER, body: { from: 'bld-keep', id: 'bld-cloned', name: 'Cloned' } })).status, 200);
+  assert.deepEqual(await got('/api/lab/bld-cloned/'), { v: 1 }, 'clone keeps builder');
+  // the form editor saves a deep clone of the whole content it read, minus the _ keys (admin.js loadContent)
+  const form = strip((await call(B + 'admin/content', { key: OWNER })).json); form.minutesPerSession = 7;
+  assert((await call(B + 'admin/content-save', { key: OWNER, body: { content: form, baseVersion: form.version } })).json.ok);
+  assert.deepEqual(await got(B), { v: 1 }, 'a form-editor save keeps builder');
+  console.log('builder: kept by save, export, import, clone and the form editor');
+}
+// two studies made from the builder template get their own allocation seed
+{
+  const seedOf = async id => (await call('/api/lab/' + id + '/admin/content', { key: OWNER })).json.design.randomization.seed;
+  for (const id of ['bld-one', 'bld-two']) assert((await call('/api/lab/_lab/create', { key: OWNER, body: { id, name: id, template: 'multimodal-builder' } })).json.ok);
+  const s1 = await seedOf('bld-one'), s2 = await seedOf('bld-two');
+  assert(s1 && s2 && s1 !== 'builder' && s2 !== 'builder', 'the seed is per study, not the template default');
+  assert.notEqual(s1, s2, 'two studies get different seeds');
+  assert.equal(await seedOf('bld-one'), s1, 'and a study keeps its seed across reads');
+  console.log('builder template: each study gets its own seed');
+}
 console.log('multimodal: all checks passed');

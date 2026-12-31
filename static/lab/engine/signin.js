@@ -4,11 +4,20 @@
 (function () {
   'use strict';
   var A = window.LabAuth, esc = A.esc, root = document.getElementById('signin');
-  var next = (function () { var n = new URLSearchParams(location.search).get('next') || ''; return /^\/lab\/[A-Za-z0-9\/_.#?=&-]*$/.test(n) && n.indexOf('//') < 0 ? n : '/lab/admin/'; })();
+  var next = (function () { var n = new URLSearchParams(location.search).get('next') || ''; return /^\/lab\/[A-Za-z0-9\/_.#?=&-]*$/.test(n) && n.indexOf('//') < 0 && n.indexOf('..') < 0 ? n : '/lab/admin/'; })();
   // The view shown on page load leaves focus at the top of the page, so the first Tab reaches the skip link; later views
   // (an error, the code step, a link form) move focus to their heading or field as before.
   var initial = true;
-  function view(html) { root.innerHTML = html; var h = root.querySelector('h1'); if (h) { h.setAttribute('tabindex', '-1'); if (!initial) h.focus(); } }
+  // A live region is announced when its text changes, not when it arrives already filled. So a message that comes with a
+  // view (a refused sign-in, an unusable link) is held back and written into the empty alert line a moment after it is in the page.
+  function view(html) {
+    root.innerHTML = html;
+    var h = root.querySelector('h1'); if (h) { h.setAttribute('tabindex', '-1'); if (!initial) h.focus(); }
+    [].forEach.call(root.querySelectorAll('[role="alert"]'), function (el) {
+      var text = el.textContent; if (!text) return;
+      el.textContent = ''; setTimeout(function () { el.textContent = text; }, 100);
+    });
+  }
   function go() { location.href = next; }
   // Shows a validation message beside the field that needs fixing: text in the alert line, the field marked invalid and
   // described by it, and focus moved to it (WCAG 3.3.1). The mark clears when the person types.
@@ -27,9 +36,10 @@
       '<form id="f" class="form-narrow" novalidate><label for="email">Email<input type="email" id="email" autocomplete="username" spellcheck="false" value="' + esc(email || '') + '"></label>' +
       '<label for="pw">Password<input type="password" id="pw" autocomplete="current-password" value="' + esc(pw || '') + '"></label>' +
       (needCode ? '<label for="code">Authenticator code or recovery code<input type="text" id="code" autocomplete="one-time-code" spellcheck="false" autocapitalize="off"></label>' : '') +
-      '<p class="error statusline" id="err" role="alert">' + esc(msg || '') + '</p><div class="row"><button type="submit" id="go">Sign in</button></div></form>' +
+      '<p class="error statusline" id="err" role="alert">' + esc(msg || '') + '</p><div class="row"><button type="submit" id="go">Sign in</button></div></form><p><button type="button" class="secondary" id="forgot">Forgot your password?</button></p>' +
       '<p class="muted">No account yet? <a href="' + window.LabContact.access() + '">Request access</a> (opens your email app). <a href="' + window.LabContact.signin() + '">Trouble signing in?</a> See also the <a href="/lab/guide/">researcher guide</a>.</p>');
     var f = document.getElementById('f');
+    document.getElementById('forgot').addEventListener('click', function () { forgotView(document.getElementById('email').value.trim()); });
     if (!initial) (needCode ? document.getElementById('code') : document.getElementById(email ? 'pw' : 'email')).focus();
     f.addEventListener('submit', function (e) {
       e.preventDefault();
@@ -40,6 +50,28 @@
         if (r.ok) { store(r.data); return go(); }
         if (r.data.error === 'code_required') return signinView(needCode ? r.data.hint : '', em, true, pw);
         signinView(A.message(r.data), em, needCode && r.data.error !== 'locked', needCode && r.data.error === 'bad_code' ? pw : '');
+      });
+    });
+  }
+
+  // Asks the server to email a reset link (router.mjs, auth/forgot). The answer never says whether the address has an account.
+  // A lab that cannot send email yet answers mail_off, and the page points to the lab owner instead.
+  function forgotView(email) {
+    view('<h1>Reset your password</h1><p>Enter the email you sign in with. If it has an account, we will email you a link to choose a new password.</p>' +
+      '<form id="f" class="form-narrow" novalidate><label for="email">Email<input type="email" id="email" autocomplete="username" spellcheck="false" value="' + esc(email || '') + '"></label>' +
+      '<p class="error statusline" id="err" role="alert"></p><div class="row"><button type="submit" id="go">Email me a link</button></div></form><p><button type="button" class="secondary" id="back">Back to sign-in</button></p>');
+    document.getElementById('email').focus();
+    document.getElementById('back').addEventListener('click', function () { signinView('', document.getElementById('email').value.trim()); });
+    document.getElementById('f').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var em = document.getElementById('email').value.trim();
+      if (!em) return fieldError('email', 'Enter your email.');
+      document.getElementById('go').disabled = true;
+      A.api('auth/forgot', { email: em }, true).then(function (r) {
+        if (r.ok) return view('<h1>Check your email</h1><p role="status">' + esc(r.data.hint || 'If an account uses that address, a link is on its way.') + '</p><p>No message after a few minutes? Check your spam folder, or <a href="' + window.LabContact.signin() + '">ask the lab owner</a> (opens your email app).</p><p><a href="/lab/signin/">Back to sign-in</a></p>');
+        if (r.data.error === 'mail_off') return view('<h1>Reset your password</h1><p>This lab cannot send email yet, so the lab owner makes reset links by hand.</p><p><a class="btn" href="' + window.LabContact.signin() + '">Ask the lab owner</a> (opens your email app)</p><p><a href="/lab/signin/">Back to sign-in</a></p>');
+        document.getElementById('go').disabled = false;
+        document.getElementById('err').textContent = A.message(r.data);
       });
     });
   }

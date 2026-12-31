@@ -3,6 +3,7 @@
 import { handle } from '../../netlify/lib/lab/router.mjs';
 import assert from 'node:assert/strict';
 import { memStore } from './memstore.mjs';
+import { allowUnsealedHttp } from './seal-helpers.mjs';
 const stores = new Map();
 const getStore = ({ name }) => { if (!stores.has(name)) { const m = memStore({ name }); stores.set(name, m); } const m = stores.get(name);
   // a minimal stand-in for the Blobs API used by blobsStore()
@@ -33,6 +34,7 @@ console.log('lab routes: list, types, create (owner only, unique, valid IDs), pu
 
 // the new study works end to end over HTTP
 const P = '/api/lab/phish-pilot/';
+await allowUnsealedHttp(call, P + 'admin/', OWNER);
 r = await call(P + 'content'); assert.equal(r.json.type, 'vignettes'); assert.equal(r.json.name, 'Phishing pilot'); assert(!r.text.includes('variants'));
 assert.equal((await call(P + 'login', { body: { email: 'a@gsu.edu' } })).json.error, 'confirm_new');
 const tok = (await call(P + 'login', { body: { email: 'a@gsu.edu', confirm: true } })).json.token;
@@ -46,6 +48,7 @@ console.log('new study over HTTP: content, sign-in, consent, session, answers, s
 
 // the original verification URLs still work, and studies never share data
 const V = '/api/vc/';
+await allowUnsealedHttp(call, V + 'admin/', OWNER);
 r = await call(V + 'content'); assert.equal(r.json.type, 'alert-triage');
 const vt = (await call(V + 'login', { body: { email: 'a@gsu.edu', confirm: true } })).json.token;
 assert(vt && vt !== tok);

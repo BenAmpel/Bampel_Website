@@ -31,6 +31,6 @@ tags:
 featured: false
 
 url_pdf: 'uploads/papers/Jinadu_etal_Ampel_2026_EMNLP_Authority-Bias-Conversational-Search.pdf'
-plain_summary: "When you ask an AI chatbot to recommend academic papers, does it judge the paper itself or does it just favor famous authors and top journals? This paper tests that directly by giving eight different LLMs the exact same paper content but changing only the author names, venue, and citation counts. Every model showed a strong, systematic bias toward high-prestige signals, and asking the models to ignore prestige only partially worked: they got better at hiding the bias in their explanations while still acting on it."
+plain_summary: "When you ask an AI chatbot to recommend academic papers, does it judge the paper itself or does it just favor famous authors and top journals? This paper tests that directly by giving eight different LLMs the exact same paper content but changing only the author names, venue, and citation counts. The models showed a substantial bias toward high-prestige signals, though its size varied a lot across models. Asking the models to ignore prestige only partially worked: they got better at hiding the bias in their explanations while still acting on it."
 ---
 {{< publication_extras >}}

@@ -91,6 +91,7 @@ bio_modes:
     label: "Impact"
     summary: "Recognized for research contributions and training the next generation of cyber leaders."
     highlights:
+      - "ICIS Best Associate Editor, Policy and Regulations Track (2026)."
       - "ACM SIGMIS Doctoral Dissertation Award (ICIS 2024)."
       - "IEEE ISI Best Paper Awards (2020, 2023)."
       - "Robinson College of Business IS Cybersecurity Graduate Program Top Professor (2025)."
@@ -150,11 +151,6 @@ education:
       start_year: 2013
       end_year: 2015
       logo: pitt
-    - course: High School
-      institution: Tucson High School
-      start_year: 2009
-      end_year: 2013
-      logo: THMS
 
 # Social/Academic Networking
 social:
@@ -206,10 +202,6 @@ Outside research, he photographs travel and landscapes, from the Swiss Alps and 
 
 {{< spoiler text="Career timeline" >}}
 {{< career-timeline >}}
-{{< /spoiler >}}
-
-{{< spoiler text="Research toolkit" >}}
-{{< skills-grid >}}
 {{< /spoiler >}}
 
 {{< spoiler text="Signature threads" >}}

@@ -27,6 +27,11 @@
 {{ $desc := "" }}
 {{ if .Params.summary }}
   {{ $desc = .Params.summary }}
+{{/* Paper pages: the plain-language summary ("In plain terms", front matter plain_summary) names the finding, while an
+   abstract usually opens with a generic background sentence ("Phishing attacks remain one of the most prevalent..."),
+   which is what searchers saw in the snippet. The abstract stays the fallback and stays in the ScholarlyArticle JSON-LD. */}}
+{{ else if .Params.plain_summary }}
+  {{ $desc = .Params.plain_summary | markdownify }}{{/* it may hold a Markdown link */}}
 {{ else if .Params.abstract }}
   {{ $desc = .Params.abstract }}
 {{ else if .IsPage }}
@@ -59,13 +64,16 @@
 {{ if gt (strings.RuneCount $meta_desc) 160 }}
   {{ $short := "" }}
   {{ $full := false }}
-  {{ range findRE `\S.*?[.!?]["')\]]*(?:\s|$)` $meta_desc }}
+  {{/* A period followed by a lowercase word ("U.S. college", "e.g. phishing") does not end a sentence: join the two with a
+       non-breaking space, which the pattern's \s does not match, and turn it back into a space below. */}}
+  {{ $joined := replaceRE `([.!?]["')\]]*) (\p{Ll})` "${1}\u00a0${2}" $meta_desc }}
+  {{ range findRE `\S.*?[.!?]["')\]]*(?:\s|$)` $joined }}
     {{ if not $full }}
       {{ $next := strings.TrimSpace (printf "%s %s" $short .) }}
       {{ if le (strings.RuneCount $next) 155 }}{{ $short = $next }}{{ else }}{{ $full = true }}{{ end }}
     {{ end }}
   {{ end }}
-  {{ $meta_desc = $short | default (truncate 154 $meta_desc | plainify | htmlUnescape) }}
+  {{ $meta_desc = replace $short "\u00a0" " " | default (truncate 154 $meta_desc | plainify | htmlUnescape) }}
 {{ end }}
 <meta name="description" content="{{ $meta_desc }}" />
 
@@ -137,6 +145,7 @@
 
 {{/* Open Graph metadata. */}}
 <meta property="og:site_name" content="{{ site.Title }}" />
+<meta property="og:type" content="{{ if .IsPage }}article{{ else }}website{{ end }}" />
 <meta property="og:url" content="{{ .Permalink }}" />
 <meta property="og:title" content="{{ $title }}" />
 <meta property="og:description" content="{{ $meta_desc }}" />

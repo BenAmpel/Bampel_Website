@@ -8,7 +8,8 @@
 import mediumZoom from './_vendor/medium-zoom.esm';
 import {hugoEnvironment, searchEnabled, i18n} from '@params';
 import {scrollParentToChild} from './wowchemy-utils';
-import {scrollToAnchor} from './wowchemy-navigation';
+import {scrollToAnchor, landOnLoad} from './wowchemy-navigation';
+import {decodeHash} from './hash-landing.mjs';
 import {printLatestRelease} from './wowchemy-github';
 import {
   changeThemeModeClick,
@@ -31,12 +32,25 @@ function removeQueryParamsFromUrl() {
  * Toggle search dialog.
  * --------------------------------------------------------------------------- */
 
+// The control that opened the search dialog, so closing it puts keyboard focus back there instead of on the page body.
+let searchOpener = null;
+
+// The header search button reports whether the dialog is open.
+function setSearchExpanded(open) {
+  document.querySelectorAll('button.nav-link.js-search').forEach((el) => el.setAttribute('aria-expanded', open ? 'true' : 'false'));
+}
+
 function toggleSearchDialog() {
   const body = document.querySelector('body');
   if (body.classList.contains('searching')) {
     // Clear search query and hide search modal.
     document.getElementById('search-query').blur();
     body.classList.remove('searching', 'compensate-for-scrollbar');
+    setSearchExpanded(false);
+    // Back to the control that opened it; if the dialog was opened by the "/" key from the page body, the header button.
+    const returnTo = searchOpener && document.contains(searchOpener) ? searchOpener : document.querySelector('.nav-link.js-search');
+    if (returnTo) returnTo.focus();
+    searchOpener = null;
 
     // Remove search query params from URL as user has finished searching.
     removeQueryParamsFromUrl();
@@ -56,7 +70,10 @@ function toggleSearchDialog() {
     }
 
     // Show search modal.
+    const active = document.activeElement;
+    searchOpener = active && active !== body && active !== document.documentElement ? active : null;
     body.classList.add('searching');
+    setSearchExpanded(true);
 
     // Fade the results in over 200 ms (no jQuery; theme plan stage 2).
     document.querySelectorAll('.search-results').forEach(function (el) {
@@ -153,7 +170,7 @@ window.addEventListener('load', function () {
   // Fix ScrollSpy highlighting previous Book page ToC link for some anchors.
   // Check if isotopeInstancesCount>0 as that case performs its own scrollToAnchor.
   if (window.location.hash && isotopeInstancesCount === 0) {
-    scrollToAnchor(decodeURIComponent(window.location.hash), 0);
+    landOnLoad();
   }
 
   // Scroll Book page's active ToC sidebar link into view.
@@ -247,7 +264,7 @@ window.addEventListener('load', function () {
       // Without this logic, the scroll location can appear correct, but actually a few pixels out and hence Scrollspy
       // can highlight the wrong nav link.
       if (window.location.hash) {
-        scrollToAnchor(decodeURIComponent(window.location.hash), 0);
+        scrollToAnchor(decodeHash(window.location.hash), 0);
       }
     }
   }
@@ -277,6 +294,22 @@ window.addEventListener('load', function () {
       }
     }
   });
+
+  // A search result on the page already being read does not load a new page, so the dialog would stay open over it
+  // (and a result for the current address fires no hashchange). Close it and go to the target.
+  const hits = document.getElementById('search-hits');
+  if (hits) {
+    hits.addEventListener('click', (e) => {
+      const link = e.target.closest('a[href]');
+      if (!link || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      if (link.pathname !== location.pathname || link.search !== location.search || !link.hash) return;
+      // After the browser has followed the link, so closing the dialog keeps the new hash.
+      setTimeout(() => {
+        if (document.body.classList.contains('searching')) toggleSearchDialog();
+        scrollToAnchor(decodeHash(link.hash), 0);
+      }, 0);
+    });
+  }
 
   // Search event handler
   // Check that built-in search or Algolia enabled.

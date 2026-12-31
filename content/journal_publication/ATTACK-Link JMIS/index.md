@@ -11,7 +11,7 @@ date: "2024-03-01T00:00:00Z"
 doi: "10.1080/07421222.2023.2301178"
 
 # Schedule page publish date (NOT publication's date).
-publishDate: "2017-01-01T00:00:00Z"
+publishDate: '2024-03-01T00:00:00Z'
 url: "/journal_publication/attack-link-jmis/"
 
 # Publication type.

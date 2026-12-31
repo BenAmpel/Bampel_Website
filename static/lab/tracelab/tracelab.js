@@ -28,7 +28,7 @@
 (function (global) {
   'use strict';
 
-  var VERSION = '0.3.1';
+  var VERSION = '0.4.0';
   var IDLE_GAP_MS = 500;        // pointer still this long counts toward idleMs
   var NO_INPUT_MS = 2000;       // no input of any kind this long counts toward noInputMs
   var TYPING_PAUSE_MS = 2000;   // a gap between keys this long is a pause, not a between-key time
@@ -137,6 +137,8 @@
     this._scrollPos = {};
     this._keysDown = {};  // key code -> press time, held only in memory to pair a press with its release
     this._focus = null;
+    this._n = 0;
+    this.load = this.opts.load || randomId();   // which page load the events come from
   }
 
   // Throttled streams (scrolling, wheel) are summed on every event but written to the raw log at most once per
@@ -149,7 +151,8 @@
   };
 
   TraceLab.prototype._log = function (type, data) {
-    var ev = Object.assign({ t: round(now() - this.t0, 1), type: type, item: this.current ? this.current.id : null }, data || {});
+    // n numbers the events of this page load without gaps, so a log that lost or repeated some on its way can be told.
+    var ev = Object.assign({ n: this._n++, t: round(now() - this.t0, 1), type: type, item: this.current ? this.current.id : null }, data || {});
     if (this.opts.captureRaw) this.events.push(ev);
     if (this.current) this._accumulate(ev);
     return ev;
@@ -201,11 +204,14 @@
       if (!e.target.closest) return;
       var el = e.target.closest('[data-trace]');
       if (!el || (e.relatedTarget && el.contains(e.relatedTarget))) return;
-      var id = el.getAttribute('data-trace');
-      var start = this._hover[id];
-      if (start == null) return;
-      delete this._hover[id];
-      this._log('hover_out', { target: id, dwell: round(now() - start, 1) });
+      // Leaving a part inside another part can leave both at once: close each one the pointer is no longer in.
+      for (; el; el = el.parentElement && el.parentElement.closest('[data-trace]')) {
+        if (e.relatedTarget && el.contains(e.relatedTarget)) break;
+        var id = el.getAttribute('data-trace'), start = this._hover[id];
+        if (start == null) continue;
+        delete this._hover[id];
+        this._log('hover_out', { target: id, dwell: round(now() - start, 1) });
+      }
     });
     // Scroll events do not bubble, but a capturing listener on the document sees the page's and every panel's.
     this._on(d, 'scroll', function (e) {
@@ -216,6 +222,7 @@
       var prev = this._scrollPos[key];
       if (prev == null && !page) prev = 0;
       this._scrollPos[key] = y;
+      if (prev === y) return;   // no movement: the page's own jump to the top of a new item, already counted in the starting position
       if (this.current && prev != null) {
         var c = this.current, dy = Math.abs(y - prev);
         c.scrollDist += dy;
@@ -261,14 +268,15 @@
       this._log('input', { target: targetId(e.target), inputType: e.inputType || null, len: v });
     });
     this._on(d, 'paste', function (e) {
-      var len = e.clipboardData ? (e.clipboardData.getData('text') || '').length : null;
+      var no = e.target && e.target.closest && e.target.closest('[data-no-capture]');
+      var len = !no && e.clipboardData ? (e.clipboardData.getData('text') || '').length : null;
       this._log('paste', { target: targetId(e.target), len: len });
     });
     this._on(d, 'copy', function (e) { this._log('copy', { target: targetId(e.target) }); });
     this._on(d, 'cut', function (e) { this._log('cut', { target: targetId(e.target) }); });
     this._on(d, 'visibilitychange', function () { this._log(d.hidden ? 'hidden' : 'visible'); });
     // blur and focus on form fields reach a capturing window listener too; only the window's own count.
-    this._on(global, 'blur', function (e) { if (e.target === global) this._log('window_blur'); });
+    this._on(global, 'blur', function (e) { if (e.target === global) { this._keysDown = {}; this._log('window_blur'); } });   // a key released in another window never sends keyup here
     this._on(global, 'focus', function (e) { if (e.target === global) this._log('window_focus'); });
     this._on(global, 'resize', function () { this._log('resize', { w: global.innerWidth, h: global.innerHeight }); });
     // Media events do not bubble; the capturing listener sees them. A play before the clip's length is known
@@ -290,7 +298,7 @@
     if (!this.started) throw new Error('TraceLab: call start() after consent, before beginItem()');
     if (this.current) this.endItem(null);
     this._closed = null;   // a new item: the previous one can no longer be reopened
-    this._hover = {};
+    this._hover = {}; this._keysDown = {}; this._sampled = {}; this._wheelPending = 0;   // nothing carries over from the item before
     this._scrollPos = { page: Math.round(global.scrollY || 0) };
     var t = now() - this.t0, d = global.document, active = d && d.activeElement;
     this.current = {
@@ -303,7 +311,7 @@
     };
     // A field that already has focus (autofocus) starts its clock with the item.
     this._focus = active && isField(active) ? { id: targetId(active), t: now() } : null;
-    this._log('item_begin', { id: id });
+    this._log('item_begin', { id: id, wall: Date.now(), load: this.load });   // wall: the computer's clock, to place the timer (t) in real time
     return this;
   };
 
@@ -375,9 +383,10 @@
     c.lastInput = t;
   };
 
-  TraceLab.prototype.recordAnswer = function (field, value) {
+  // typed: the answer is typed text. Its raw event keeps the length only, never what was typed.
+  TraceLab.prototype.recordAnswer = function (field, value, typed) {
     if (!this.current) return;
-    var ev = this._log('answer', { field: field, value: value });
+    var ev = this._log('answer', typed ? { field: field, len: String(value == null ? '' : value).length } : { field: field, value: value });
     this.current.answers.push({ t: round(ev.t - this.current.t, 1), field: field, value: value });
   };
 
@@ -385,6 +394,10 @@
     var c = this.current;
     if (!c) return null;
     var end = now() - this.t0;
+    // What is still going on as the item ends, kept so that reopenItem() can undo the closing below.
+    c.open = { hiddenAt: c.hiddenAt, hiddenMs: c.hiddenMs, lastInput: c.lastInput, noInputMs: c.noInputMs, longestNoInput: c.longestNoInput,
+      focus: this._focus, field: this._focus && Object.assign({}, c.fields[this._focus.id]), hover: Object.assign({}, this._hover),
+      hovers: Object.keys(this._hover).reduce(function (o, id) { o[id] = Object.assign({}, c.hovers[id]); return o; }, {}) };
     if (c.hiddenAt != null) { c.hiddenMs += end - c.hiddenAt; c.hiddenAt = null; }
     this._closeFocus();
     if (this._focus === null && global.document && isField(global.document.activeElement)) this._focus = { id: targetId(global.document.activeElement), t: now() };   // still in the field: the next item's clock starts now
@@ -456,7 +469,7 @@
         media: c.media
       }
     };
-    this._log('item_end', { id: c.id });
+    this._log('item_end', { id: c.id, wall: Date.now() });
     this.items.push(item);
     this._closed = c;
     this.current = null;
@@ -472,14 +485,35 @@
     this._closed = null;
     this.current = c;
     this.items.pop();
+    this._resume(c);
     if (rawEvents && rawEvents.length) {
       var since = this.events.splice(0);
-      for (var i = rawEvents.length - 1; i >= 0; i--) if (rawEvents[i].type === 'item_end') { rawEvents = rawEvents.slice(0, i); break; }
+      for (var i = rawEvents.length - 1; i >= 0; i--) if (rawEvents[i].type === 'item_end') { rawEvents[i].type = 'save_failed'; break; }   // the item did not end here; the event stays, so its number is not missing
       Array.prototype.push.apply(this.events, rawEvents.concat(since));
     }
     c.reopens = (c.reopens || 0) + 1;
     this._log('item_reopen', { id: c.id });
     return true;
+  };
+
+  // Takes back what endItem() closed early. A hover or a field that is still going on becomes one visit again, from its real
+  // start; one that ended while the save was failing stays counted up to the end of the item. Time hidden and time without
+  // input also go on, using the events logged since.
+  TraceLab.prototype._resume = function (c) {
+    var o = c.open, self = this;
+    c.open = null;
+    if (!o) return;
+    Object.keys(o.hover).forEach(function (id) {
+      if (self._hover[id] !== o.hover[id]) return;
+      if (o.hovers[id].count) c.hovers[id] = o.hovers[id]; else delete c.hovers[id];
+    });
+    if (o.focus && this._focus && this._focus.id === o.focus.id && !this.events.some(function (e) { return e.type === 'focus_out' || e.type === 'focus_in'; })) {
+      this._focus = o.focus;
+      if (o.field.visits) c.fields[o.focus.id] = o.field; else delete c.fields[o.focus.id];
+    }
+    c.hiddenAt = o.hiddenAt; c.hiddenMs = o.hiddenMs;
+    c.lastInput = o.lastInput; c.noInputMs = o.noInputMs; c.longestNoInput = o.longestNoInput;
+    this.events.forEach(function (e) { if (e.type === 'hidden' || e.type === 'visible') self._accumulate(e); else if (INPUT_TYPES.indexOf(e.type) >= 0) self._noInput(e.t); });
   };
 
   TraceLab.prototype.stop = function () {

@@ -1,0 +1,59 @@
+{{- /* The names a search may type for each publication page's venue: a dict from RelPermalink to a list, the "venues"
+       field of /index.json (assets/js/search-pin.mjs puts those papers first). Nothing is written by hand. Each name is
+       the venue in static/data/publications.json or one the paper's own front matter states: the full name (also without
+       "Proceedings of the 59th" and a closing "(HICSS)"), publication_short, and the parenthesised short form when it is
+       the only parenthesis and closes the name (so not "(1)", "(TREO) Talks" or the workshop track "(HMISA)").
+       Papers share their names when the catalog gives them one venue, or two venues whose papers state the identical
+       full name (WDS and INFORMS WDS). A name that is another venue's catalog label stays with that venue ("EMNLP" is
+       not a name of EMNLP Findings). */ -}}
+{{- $catalog := os.ReadFile "static/data/publications.json" | transform.Unmarshal -}}
+{{- if reflect.IsMap $catalog }}{{ $catalog = $catalog.individualPublications | default slice }}{{ end -}}
+{{- $label := dict -}}
+{{- range $catalog }}{{ $label = merge $label (dict .url .venue) }}{{ end -}}
+
+{{- $s := newScratch -}}
+{{- $s.Set "papers" slice -}}
+{{- range . -}}
+  {{- $facts := partial "functions/citation_facts.html" . -}}
+  {{- $venue := index $label .RelPermalink | default "" -}}
+  {{- $full := htmlUnescape $facts.stated -}}
+  {{- $short := trim (replaceRE `^In\s+` "" (replaceRE `\*` "" (htmlUnescape (plainify (.Params.publication_short | default ""))))) " " -}}
+  {{- $names := slice $venue $short -}}
+  {{- range slice (htmlUnescape $facts.venue) $full -}}
+    {{- $bare := replaceRE `(?i)^(proceedings of (the )?)?(((19|20)\d\d|\d+(st|nd|rd|th)) )?(annual )?` "" . -}}
+    {{- $names = $names | append . (replaceRE `\s*\([^()]*\)$` "" $bare) -}}
+  {{- end -}}
+  {{- if eq (len (findRE `\(` $full)) 1 -}}
+    {{- range findRESubmatch `\(([A-Za-z][A-Za-z&-]*)\)$` $full -}}{{- $names = $names | append (index . 1) -}}{{- end -}}
+  {{- end -}}
+  {{- $s.Add "papers" (slice (dict "url" .RelPermalink "venue" (lower $venue) "full" (lower $full) "names" $names)) -}}
+{{- end -}}
+
+{{- /* Which group each catalog label belongs to: itself, or the first label seen with the same full name. */ -}}
+{{- range $s.Get "papers" -}}
+  {{- if and .venue .full -}}
+    {{- $first := index ($s.Get "full" | default dict) .full | default .venue -}}
+    {{- $s.SetInMap "full" .full $first -}}
+    {{- if or (ne $first .venue) (not (index ($s.Get "group" | default dict) .venue)) -}}
+      {{- $s.SetInMap "group" .venue $first -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- $group := $s.Get "group" | default dict -}}
+
+{{- range $paper := $s.Get "papers" -}}
+  {{- $key := index $group $paper.venue | default $paper.venue | default $paper.url -}}
+  {{- range $paper.names -}}
+    {{- $owner := index $group (lower .) -}}
+    {{- if and . (or (not $owner) (eq $owner $key)) -}}
+      {{- $s.Add (printf "names:%s" $key) (slice .) -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+
+{{- $venues := dict -}}
+{{- range $paper := $s.Get "papers" -}}
+  {{- $key := index $group $paper.venue | default $paper.venue | default $paper.url -}}
+  {{- $venues = merge $venues (dict $paper.url (uniq ($s.Get (printf "names:%s" $key) | default slice))) -}}
+{{- end -}}
+{{- return $venues -}}

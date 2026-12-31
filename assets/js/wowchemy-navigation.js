@@ -4,6 +4,8 @@
  * $().animate, with the same "swing" easing for the animated case.
  * --------------------------------------------------------------------------- */
 
+import {decodeHash, panelsToOpen, watchInput, followTarget} from './hash-landing.mjs';
+
 // Dynamically get responsive navigation bar height for offsetting Scrollspy.
 function getNavBarHeight() {
   let navbar = document.getElementById('navbar-main');
@@ -38,6 +40,20 @@ function scrollWindowTo(y, duration, done) {
   requestAnimationFrame(step);
 }
 
+// Where the window must be for `el` to sit just under the navbar, limited to how far the page can scroll; null once the
+// element is gone.
+function landingOffset(el) {
+  if (!el.isConnected) return null;
+  const top = Math.ceil(el.getBoundingClientRect().top + window.scrollY - getNavBarHeight()); // Round up to highlight right ID!
+  return Math.max(0, Math.min(top, document.documentElement.scrollHeight - window.innerHeight));
+}
+
+let stopFollowing = () => {};
+
+// Until the page has loaded, note whether the visitor has already scrolled, tapped or typed.
+let visitorMoved = false;
+const stopWatchingLoad = watchInput(window, () => (visitorMoved = true));
+
 /**
  * Responsive hash scrolling.
  * Check for a URL hash as an anchor.
@@ -49,19 +65,38 @@ function scrollToAnchor(target, duration = 0) {
   // If `target` is undefined or HashChangeEvent object, set it to window's hash.
   // Decode the hash as browsers can encode non-ASCII characters (e.g. Chinese symbols).
   target =
-    typeof target === 'undefined' || typeof target === 'object' ? decodeURIComponent(window.location.hash) : target;
+    typeof target === 'undefined' || typeof target === 'object' ? decodeHash(window.location.hash) : target;
 
   // If target element exists, scroll to it taking into account fixed navigation bar offset.
+  stopFollowing();
   const el = hashTarget(target);
   if (el) {
+    panelsToOpen(el).forEach((panel) => (panel.open = true));
     let elementOffset = Math.ceil(el.getBoundingClientRect().top + window.scrollY - getNavBarHeight()); // Round up to highlight right ID!
     document.querySelector('body').classList.add('scrolling');
     scrollWindowTo(elementOffset, duration, function () {
       document.querySelector('body').classList.remove('scrolling');
     });
+    if (!duration) stopFollowing = followTarget(() => landingOffset(el));
   } else {
     console.debug('Cannot scroll to target `#' + target + '`. ID not found!');
   }
+}
+
+// The scroll to the address's hash once the page has loaded. A visitor who has already moved is left where they are, and
+// going back or reloading keeps the old single scroll, so the browser's restored position is not overridden later.
+function landOnLoad() {
+  stopWatchingLoad();
+  const hash = decodeHash(window.location.hash);
+  const el = hashTarget(hash);
+  if (!el) return;
+  if (visitorMoved) {
+    panelsToOpen(el).forEach((panel) => (panel.open = true));
+    return;
+  }
+  scrollToAnchor(hash);
+  const entry = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+  if (entry && entry.type !== 'navigate') stopFollowing();
 }
 
 /* ---------------------------------------------------------------------------
@@ -120,4 +155,4 @@ document.querySelectorAll('.dropdown').forEach(function (dropdown) {
 // Check for hash change event and fix responsive offset for hash links (e.g. Markdown footnotes).
 window.addEventListener('hashchange', scrollToAnchor);
 
-export {scrollToAnchor};
+export {scrollToAnchor, landOnLoad};

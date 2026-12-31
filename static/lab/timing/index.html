@@ -11,9 +11,13 @@
 <meta name="theme-color" content="#0b1630" media="(prefers-color-scheme: dark)">
 <meta name="description" content="Measure this computer's display refresh, frame jitter, timer lag, audio latency, and speaker-to-microphone delay in the browser.">
 <meta name="robots" content="noindex">
+<link rel="preload" href="/ccair/assets/fonts/lato-300.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/ccair/assets/fonts/lato-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/ccair/assets/fonts/lato-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/lab/assets/study.css">
 <link rel="stylesheet" href="/lab/engine/admin.css">
 <link rel="stylesheet" href="/lab/assets/pages.css">
+<link rel="stylesheet" href="/lab/assets/print.css" media="print">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -34,9 +38,9 @@
 <div class="row"><button type="button" id="mic">Measure the sound delay</button></div>
 <p class="muted" id="micmsg" role="status"></p>
 
-<h2>Save the results</h2>
+<h2 class="screen-only">Save the results</h2>
 <div class="row"><button type="button" class="secondary" id="save" disabled>Download results (JSON)</button></div>
-<p class="note">Nothing is sent from this page. The file includes the browser and screen size, so you can report the setup with your study.</p>
+<p class="note screen-only">Nothing is sent from this page. The file includes the browser and screen size, so you can report the setup with your study.</p>
 
 <h2>What these numbers can and cannot show</h2>
 <p>A browser can only estimate its own timing. Studies run on the lab record, for every trial, when the item appeared (the first display frame after it was drawn) and the display's frame interval, and the study's codebook explains both. Reaction times measured this way are usually stable within a few milliseconds but carry a constant delay that depends on the hardware. For a methods paper, check the setup against a photodiode on the screen and a microphone at the speaker, as Bridges et al. (2020, PeerJ) and Anwyl-Irvine et al. (2021, Behavior Research Methods) did, and report both the browser's estimates and the hardware measurements.</p>

@@ -4,6 +4,7 @@ import { runSelfTest } from '../../netlify/lib/lab/selftest.mjs';
 import { TYPES } from '../../netlify/lib/lab/types/index.mjs';
 import assert from 'node:assert/strict';
 import { memStore } from './memstore.mjs';
+import { allowUnsealed } from './seal-helpers.mjs';
 const type = TYPES.vignettes, now = Date.UTC(2026, 9, 5, 15);
 const study = { id: 'phish-pilot', name: 'Phishing pilot', type: 'vignettes', codePrefix: 'PH' };
 const S = store => ({ store, type, study });
@@ -15,6 +16,7 @@ assert.deepEqual(C.validateContent(C.defaultContent(type), type), []);
 
 // a two-condition study with per-condition wording, practice, and survey questions
 const store = memStore(), s = S(store);
+await allowUnsealed(store);
 const c = C.normalize(C.defaultContent(type), type);
 c.design.conditions = [{ id: 'warn', label: 'Warning banner' }, { id: 'plain', label: 'No banner' }];
 c.design.practice = true;

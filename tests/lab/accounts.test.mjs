@@ -6,6 +6,7 @@ import * as acc from '../../netlify/lib/lab/accounts.mjs';
 import assert from 'node:assert/strict';
 import { memStore } from './memstore.mjs';
 import { createHash } from 'node:crypto';
+import { allowUnsealed, allowUnsealedHttp } from './seal-helpers.mjs';
 
 const OWNER = 'owner-key-0123456789abcdef';
 const T0 = 1_800_000_000_000;
@@ -428,6 +429,7 @@ console.log('disabled accounts, reset links (24 h, one use), revoke, remove, and
 {
   const P = '/api/lab/phish-pilot/';
   ok(await call(P + 'admin/me', { token: ann }));   // Ann is an editor there
+  await allowUnsealedHttp(call, P + 'admin/', OWNER);
   const ptok = ok(await call(P + 'login', { body: { email: 'p1@gsu.edu', confirm: true } })).token;
   assert.equal((await call(P + 'admin/me', { token: ptok })).status, 401, 'a participant token is not a researcher session');
   assert.equal((await call(L + 'account/me', { token: ptok })).status, 401);

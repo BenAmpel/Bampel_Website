@@ -1,6 +1,6 @@
 ---
 title: CV
-summary: Curriculum vitae — invited talks, honors and awards, professional service, media, and contact.
+summary: Curriculum vitae of Benjamin M. Ampel. Download the PDF, or browse invited talks, honors and awards, professional service, media and contact details.
 type: landing
 
 sections:
@@ -49,6 +49,7 @@ sections:
     id: contact
     content:
       title: Contact
+      text: Please do not use my email address for automated outreach or data collection. Students and colleagues who use AI to help write are welcome.
       email: bampel@gsu.edu
       address:
         street: 55 Park Place NE

@@ -9,7 +9,7 @@ const TIMEOUT_MS = () => Number(process.env.LAB_ASR_TIMEOUT_MS) || 8000;
 // Funnel), every request carries the shared secret LAB_SERVICE_TOKEN; on the private network it is not needed.
 export const serviceAuth = () => (process.env.LAB_SERVICE_TOKEN ? { authorization: `Bearer ${process.env.LAB_SERVICE_TOKEN}` } : {});
 
-export const asrConfigured = () => /^https?:\/\/[^\s]+$/.test(process.env.LAB_ASR_URL || '');
+export const asrConfigured = () => /^(https:\/\/[^\s]+|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/[^\s]*)?)$/.test(process.env.LAB_ASR_URL || '');
 
 // Is the recognizer answering? (whisper-server serves its page at /.) Used before a session that needs it starts.
 export async function asrHealthy(ms = 3000) {

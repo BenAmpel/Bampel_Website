@@ -9,7 +9,7 @@ import { serviceAuth } from './asr.mjs';   // the gateway's shared secret, when 
 
 const TIMEOUT_MS = () => Number(process.env.LAB_TTS_TIMEOUT_MS) || 5000;
 
-export const ttsConfigured = () => /^https?:\/\/[^\s]+$/.test(process.env.LAB_TTS_URL || '');
+export const ttsConfigured = () => /^(https:\/\/[^\s]+|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/[^\s]*)?)$/.test(process.env.LAB_TTS_URL || '');
 
 // Is the voice service answering? (voice_server.py: GET /health gives { ok: true }.)
 export async function ttsHealthy(ms = 3000) {

@@ -425,48 +425,7 @@ section h1 {
   color: #666;
 }
 
-/* ===== CITE BUTTON ===== */
-.cite-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 16px;
-  background: linear-gradient(135deg, #1565c0, #1976d2);
-  color: white;
-  border: none;
-  border-radius: 6px;
-  font-size: 0.85rem;
-  cursor: pointer;
-  transition: background 0.3s ease, transform 0.3s ease, box-shadow 0.3s ease;
-  margin: 10px 5px 10px 0;
-}
-
-.cite-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 12px 0;
-}
-
-.cite-actions .cite-button {
-  margin: 0;
-}
-
-.cite-button:hover {
-  background: linear-gradient(135deg, #1976d2, #1e88e5);
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(21, 101, 192, 0.3);
-}
-
-.cite-button.copied {
-  background: linear-gradient(135deg, #43a047, #66bb6a);
-}
-
-.cite-button svg {
-  width: 16px;
-  height: 16px;
-}
-
+/* ===== CITATION COPY ===== */
 .cite-tooltip-actions {
   display: flex;
   flex-wrap: wrap;
@@ -489,6 +448,30 @@ section h1 {
 .cite-tooltip-btn.copied {
   color: #111;
   background: #4ade80;
+}
+
+/* Shown when the browser refuses to copy (assets/js/head-enhancements.js). */
+.copy-fallback {
+  margin-top: 8px;
+}
+
+.copy-fallback > div {
+  margin: 0 0 6px;
+  font-size: 0.82rem;
+}
+
+.copy-fallback textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px;
+  font-size: 0.75rem;
+  line-height: 1.45;
+}
+
+.copy-fallback textarea:focus-visible {
+  outline: 2px solid #00e5ff;
+  outline-offset: 2px;
 }
 
 /* ===== COLLAPSIBLE PUBLICATION SECTIONS ===== */

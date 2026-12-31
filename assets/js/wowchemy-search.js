@@ -6,6 +6,7 @@
  **************************************************/
 
 import {search_config, i18n, content_type} from '@params';
+import {pinNamedPages} from './search-pin.mjs';
 
 /* ---------------------------------------------------------------------------
  * Configuration.
@@ -33,6 +34,9 @@ let fuseOptions = {
 
 // Configure summary.
 let summaryLength = 60;
+
+const LOAD_TIMEOUT = 15000; // ms before a stalled index or Fuse request counts as failed
+const ANNOUNCE_DELAY = 750; // ms on top of the typing debounce, so screen readers hear only a settled query
 
 /* ---------------------------------------------------------------------------
  * Functions.
@@ -85,9 +89,30 @@ function highlight(el, query) {
   }
 }
 
-// Get query from URI.
+// Get query from URI. A "%" that does not start a valid escape (?q=100%) stays as typed instead of throwing.
 function getSearchQuery(name) {
-  return decodeURIComponent((location.search.split(name + '=')[1] || '').split('&')[0]).replace(/\+/g, ' ');
+  return (location.search.split(name + '=')[1] || '')
+    .split('&')[0]
+    .replace(/(%[0-9a-f]{2})+/gi, (escapes) => {
+      try {
+        return decodeURIComponent(escapes);
+      } catch {
+        return escapes;
+      }
+    })
+    .replace(/\+/g, ' ');
+}
+
+// Say `text` through the dialog's live region once nothing newer has replaced it; '' clears the region at once.
+let announceTimer;
+function announce(text) {
+  clearTimeout(announceTimer);
+  const status = $id('search-status');
+  if (!text) status.textContent = '';
+  else
+    announceTimer = setTimeout(function () {
+      if (status.textContent !== text) status.textContent = text;
+    }, ANNOUNCE_DELAY);
 }
 
 // Set query in URI without reloading the page.
@@ -98,7 +123,7 @@ function updateURL(url) {
 }
 
 // Pre-process new search query.
-function initSearch(force, fuse) {
+function initSearch(force, fuse, rows) {
   let query = $id('search-query').value;
   const hits = $id('search-hits'), common = $id('search-common-queries');
 
@@ -106,6 +131,9 @@ function initSearch(force, fuse) {
   if (query.length < 1) {
     hits.replaceChildren();
     if (common) common.style.display = '';
+    $id('search-none').hidden = true;
+    announce('');
+    return;
   }
 
   // Check for timer event (enter key not pressed) and query less than minimum length required.
@@ -114,7 +142,7 @@ function initSearch(force, fuse) {
   // Do search.
   hits.replaceChildren();
   if (common) common.style.display = 'none';
-  searchAcademic(query, fuse);
+  searchAcademic(query, fuse, rows);
   let newURL =
     window.location.protocol +
     '//' +
@@ -127,15 +155,19 @@ function initSearch(force, fuse) {
 }
 
 // Perform search.
-function searchAcademic(query, fuse) {
-  let results = fuse.search(query);
+function searchAcademic(query, fuse, rows) {
+  // A venue's papers and a named page go first; other main page rows only when they mention the query (./search-pin.mjs).
+  let results = pinNamedPages(query, fuse.search(query), rows);
   // console.log({"results": results});
 
+  const none = $id('search-none');
+  none.hidden = results.length > 0;
   if (results.length > 0) {
     $id('search-hits').insertAdjacentHTML('beforeend', '<h3 class="mt-0">' + results.length + ' ' + i18n.results + '</h3>');
     parseResults(query, results);
+    announce(query + ': ' + results.length + ' ' + i18n.results);
   } else {
-    $id('search-hits').insertAdjacentHTML('beforeend', '<div class="search-no-results">' + i18n.no_results + '</div>');
+    announce(query + ': ' + none.querySelector('p').textContent);
   }
 }
 
@@ -223,20 +255,27 @@ function render(template, data) {
 // Shadowed from Wowchemy v5 (2026-10-24): the search index (/index.json, about 170 KB) used to load on every page view.
 // It now loads the first time it is needed (and, since 2026-10-26, the Fuse library with it): when the search dialog opens (wowchemy.js adds "searching" to <body>), when
 // the search box gets focus, or at once when the page was opened from a search link (?q=...). A query typed before the
-// index arrives runs as soon as it does.
+// index arrives runs as soon as it does. A failed or stalled load says so and offers "Try again".
 {
   let fuse = null;
+  let rows = []; // the whole index, for ./search-pin.mjs
   let loading = false;
-  let pending = null; // force flag of a query typed before the index arrived
+  let failed = false; // after a failure only "Try again", Enter or reopening the dialog loads again
+
+  const body = document.querySelector('body');
+  const box = $id('search-query');
+  const notice = $id('search-failed');
+  const message = $id('search-failed-message');
+  const retry = $id('search-retry');
+  const failedText = message ? message.textContent : '';
 
   function run(force) {
-    if (fuse) initSearch(force, fuse);
-    else pending = pending || force;
+    if (fuse) initSearch(force, fuse, rows); // until then the query waits in the box
   }
 
   // Fuse itself also loads on first use (2026-10-26), in parallel with the index, with the integrity hash the old
   // <script> tag carried.
-  function loadFuse() {
+  function loadFuse(signal) {
     if (typeof Fuse === 'function') return Promise.resolve();
     return new Promise(function (resolve, reject) {
       const s = document.createElement('script');
@@ -245,58 +284,98 @@ function render(template, data) {
       s.crossOrigin = 'anonymous';
       s.onload = resolve;
       s.onerror = function () { s.remove(); reject(new Error('Fuse did not load')); };
+      signal.addEventListener('abort', function () { s.remove(); });
       document.head.appendChild(s);
     });
   }
 
-  function loadIndex() {
-    if (loading) return;
+  // Show the failure message, or "Trying again" in its place, and say it.
+  function showNotice(text) {
+    message.textContent = text;
+    notice.hidden = false;
+    announce(''); // so a second failure in a row is heard again
+    announce(text);
+  }
+
+  function loadIndex(again) {
+    if (fuse || loading || (failed && !again)) return;
     loading = true;
-    Promise.all([loadFuse(), fetch(search_config.indexURI).then((r) => r.json())])
+    if (failed) showNotice(message.dataset.retrying);
+    const abort = new AbortController();
+    let timer;
+    // Whatever this attempt's requests do after the timeout is ignored: the race has already settled.
+    const timeout = new Promise(function (resolve, reject) {
+      timer = setTimeout(function () {
+        abort.abort();
+        reject(new Error('Search did not load in time'));
+      }, LOAD_TIMEOUT);
+    });
+    const index = fetch(search_config.indexURI, {signal: abort.signal}).then(function (r) {
+      if (!r.ok) throw new Error('Search index: HTTP ' + r.status);
+      return r.json();
+    });
+    Promise.race([Promise.all([loadFuse(abort.signal), index]), timeout])
       .then(function ([, search_index]) {
         fuse = new Fuse(search_index, fuseOptions);
-        if (pending !== null) {
-          initSearch(pending, fuse);
-          pending = null;
-        }
+        rows = search_index;
       })
-      .catch(function () {
-        loading = false; // try again on the next keystroke
-      });
+      .then(
+        function () {
+          clearTimeout(timer);
+          if (failed) {
+            failed = false;
+            // The button is about to disappear: give its focus (Safari leaves a clicked button unfocused) to the box.
+            const active = document.activeElement;
+            if (body.classList.contains('searching') && (active === retry || active === body)) box.focus();
+            notice.hidden = true;
+            announce('');
+          }
+          if (box.value) initSearch(true, fuse, rows);
+        },
+        function (error) {
+          clearTimeout(timer);
+          console.warn(error);
+          loading = false;
+          failed = true;
+          showNotice(failedText);
+        },
+      );
   }
 
   // On page load, check for search query in URL.
   let query = getSearchQuery('q');
   if (query) {
-    document.querySelector('body').classList.add('searching');
+    body.classList.add('searching');
     document.querySelectorAll('.search-results').forEach(function (el) {
       el.style.visibility = 'visible';
       el.style.opacity = 1;
       if (el.animate) el.animate([{opacity: 0}, {opacity: 1}], {duration: 200});
     });
-    const box = $id('search-query');
     if (box) {
       box.value = query;
       box.focus();
     }
-    loadIndex();
-    run(true);
+    loadIndex(); // runs the query in the box when it arrives
   }
 
-  const body = document.querySelector('body');
+  let open = body.classList.contains('searching');
   new MutationObserver(function () {
-    if (body.classList.contains('searching')) loadIndex();
+    const now = body.classList.contains('searching');
+    if (now) loadIndex(!open); // reopening the dialog tries a failed load again
+    open = now;
   }).observe(body, {attributes: true, attributeFilter: ['class']});
-  const box = $id('search-query');
   if (box) {
-    box.addEventListener('focus', loadIndex);
+    box.addEventListener('focus', () => loadIndex());
+    retry.addEventListener('click', () => loadIndex(true));
 
     // On search box key up, process query.
     let searchTimer;
     box.addEventListener('keyup', function (e) {
-      loadIndex();
+      const enter = e.key === 'Enter' || e.keyCode == 13;
+      loadIndex(enter);
       clearTimeout(searchTimer); // Ensure only one timer runs!
-      if (e.key === 'Enter' || e.keyCode == 13) {
+      if (fuse) clearTimeout(announceTimer); // still typing: the last count is stale
+      if (enter) {
         run(true);
       } else {
         searchTimer = setTimeout(function () {
