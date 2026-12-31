@@ -21,9 +21,16 @@ assert.match(css, /pre, \.page pre \{[^}]*white-space: pre-wrap/, 'code blocks w
 assert.match(css, /a\[href\^="http"\]::after \{ content: " \(" attr\(href\) "\)"/, 'external URLs shown');
 assert.match(css, /table, tr, pre/, 'tables, rows and code blocks stay whole');
 
+// Every page that links print.css prints with a light color scheme, not only the timing self-check.
+assert.match(css, /^:root \{ color-scheme: light !important; \}/m, 'no dark page margins');
+
+// Analysis starters: the script links print as text with their addresses; .cta stays hidden everywhere else.
+assert.match(css, /^\.page \.cta:has\(> a\[download\]\) \{ display: block !important;/m, 'analysis: script links printed');
+assert.match(css, /a\.btn\[download\]::after \{ content: ": https:\/\/bampel\.com" attr\(href\); \}/, 'analysis: script addresses printed');
+assert.match(read('../static/lab/analysis/index.html'), /<div class="cta"><a class="btn" href="\/lab\/analysis\/starter\.R" download>/, 'analysis: starter links');
+
 // The timing self-check: the download button is not printed, so its heading and note are left out with it.
 assert.match(css, /^\.screen-only \{ display: none !important; \}/m, 'screen-only hidden in print');
-assert.match(css, /^:root:has\(\.screen-only\) \{ color-scheme: light !important; \}/m, 'timing: no dark page margins');
 const timing = read('../static/lab/timing/index.html');
 assert.match(timing, /<h2 class="screen-only">Save the results<\/h2>/, 'timing: download heading left out of print');
 assert.match(timing, /<p class="note screen-only">/, 'timing: download note left out of print');
