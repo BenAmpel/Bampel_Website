@@ -44,7 +44,7 @@ const sitemap = read('static/lab/sitemap.xml');
 const locs = [...sitemap.matchAll(/<loc>\s*([^<]+?)\s*<\/loc>/g)].map(m => m[1]);
 assert(locs.length > 0, 'static/lab/sitemap.xml lists pages');
 for (const u of locs) assert(!isPrivate(u), `static/lab/sitemap.xml must not list the private path ${u}`);
-assert.deepEqual([...locs].sort(), ['/lab/', '/lab/analysis/', '/lab/guide/', '/lab/support/'].map(p => 'https://bampel.com' + p), 'lab sitemap lists only the four public pages');
+assert.deepEqual([...locs].sort(), ['/lab/', '/lab/analysis/', '/lab/codebook/', '/lab/codebook/games/', '/lab/guide/', '/lab/support/'].map(p => 'https://bampel.com' + p), 'lab sitemap lists only the public pages');
 
 // other static sitemap sources: any sitemap file under static/ or layouts/, and the writers and robots.txt
 const others = ['layouts/robots.txt', 'scripts/ccair-static.mjs', 'static/ccair/sitemap.xml', 'layouts/sitemap.xml', 'layouts/_default/sitemap.xml', 'static/sitemap.xml'];

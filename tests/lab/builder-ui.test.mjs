@@ -132,7 +132,8 @@ try {
   box.focus(); box.value = 'Plain warning';
   const add = doc.querySelector('#builder [data-b="arm-add"]');
   pev(add, 'pointerdown'); change(window, box); pev(add, 'pointerup'); add.click();
-  await wait(30);
+  // Poll for the redraw instead of a fixed pause: test files run in parallel, so a loaded machine can take longer than 30 ms.
+  await until(() => arms(doc)[0] === 'Plain warning' && arms(doc).length === 4, 'the redraw after Add', 3000).catch(() => {});
   assert.equal(arms(doc)[0], 'Plain warning', 'the edit was kept');
   assert.equal(arms(doc).length, 4, 'and the click on Add that ended it was not lost');
   // Tab: change fires as focus leaves; focus must land on (the redrawn copy of) the next box.
@@ -140,7 +141,7 @@ try {
   const nextKey = doc.querySelectorAll('#builder [data-b="arm-label"]')[2].getAttribute('data-k');
   box.focus(); change(window, box, 'Loss framing');
   doc.querySelectorAll('#builder [data-b="arm-label"]')[2].focus();
-  await wait(30);
+  await until(() => arms(doc)[1] === 'Loss framing' && doc.activeElement && doc.activeElement.getAttribute('data-k') === nextKey, 'the redraw after Tab', 3000).catch(() => {});
   assert.equal(arms(doc)[1], 'Loss framing');
   assert.equal(doc.activeElement && doc.activeElement.getAttribute('data-k'), nextKey, 'focus is on the next name box after the redraw');
   await settle(window);

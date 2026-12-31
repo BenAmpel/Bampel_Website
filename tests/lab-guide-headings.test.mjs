@@ -54,3 +54,15 @@ test('heading levels do not skip', () => {
     prev = level;
   }
 });
+
+test('the chatbot studies section is there and its codebook link resolves', () => {
+  const h = doc.getElementById('chatbot-studies');
+  assert.equal(h?.tagName, 'H3');
+  const links = [];
+  for (let el = h.nextElementSibling; el && !/^H[23]$/.test(el.tagName); el = el.nextElementSibling) {
+    links.push(...[...el.querySelectorAll('a[href^="/lab/codebook/#"]')].map((a) => a.getAttribute('href')));
+  }
+  assert.equal(links.length, 1, 'one codebook link in the section');
+  const book = new JSDOM(fs.readFileSync(path.join(SITE, 'lab/codebook/index.html'), 'utf8')).window.document;
+  assert.ok(book.getElementById(links[0].split('#')[1]), `no ${links[0]}`);
+});

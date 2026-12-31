@@ -11,6 +11,7 @@
 .f { margin-bottom: 10px; }
 input[type=text], input[type=password], input[type=number], select, textarea { font: inherit; padding: 9px 12px; border: 1.5px solid var(--line-strong); border-radius: 10px; background: var(--card); color: var(--text); transition: border-color 120ms var(--ease), box-shadow 120ms var(--ease); }
 input[type=text]:focus, input[type=password]:focus, input[type=number]:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent); outline: none; }
+input[type=text]:focus-visible, input[type=password]:focus-visible, input[type=number]:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .f input[type=text], .f textarea, .f select { width: 100%; }
 textarea { min-height: 70px; }
 .mono { font-family: ui-monospace, Menlo, monospace; font-size: 13px; }
@@ -347,3 +348,17 @@ tr.is-test code { color: var(--muted); }
 #admin .fs-plain { border: 0; padding: 0; margin: 0; min-width: 0; }
 #admin .st-details { margin: 8px 0; }
 #admin .st-list { margin: 6px 0; font-size: 13px; }
+
+/* Ready to launch (Edit study): a pass or fail mark, the item, a one-line detail, and a Fix button. The word Done or To do carries the state, not the color. */
+.launch { border: 1px solid var(--line); border-radius: 14px; background: var(--card); padding: 12px 16px; margin: 12px 0; }
+.launch h2 { margin: 0 0 4px; font-size: 18px; }
+.launch-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.launch-item { display: flex; gap: 12px; align-items: flex-start; padding: 8px 0; border-top: 1px solid var(--line); }
+.launch-mark { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--muted); display: inline-flex; align-items: center; justify-content: center; font-size: 13px; line-height: 1; color: var(--muted); }
+.launch-item[data-ok="1"] .launch-mark { background: var(--accent-2); border-color: var(--accent-2); color: #fff; }
+.launch-body { flex: 1; min-width: 0; }
+.launch-body p { margin: 0; }
+.launch-title { font-size: 14px; }
+.launch-state { font-weight: 700; margin: 0 4px; }
+.launch-detail { font-size: 13px; margin-top: 2px; }
+.launch-item button { flex: none; align-self: center; }

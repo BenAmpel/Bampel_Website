@@ -8,6 +8,7 @@ import { panelDefaults, validatePanel, PRESETS } from './recruit.mjs';
 import { validateOrder } from './order.mjs';
 import { quotaDefaults, validateQuota } from './quota.mjs';
 import { environmentDefaults, validateEnvironment } from './envcheck.mjs';
+import { publicMeasures, tidyMeasures, validateMeasures } from './measures.mjs';
 import { validateLatin } from './latin.mjs';
 import { EXTRA_TYPES, validateExtra } from './questiontypes.mjs';
 import { getMany, deleteKeys } from './store.mjs';
@@ -117,6 +118,7 @@ export function engineDefaults() {
     version: 0,
     embedded: [],
     minutesPerSession: 15,
+    // approved is the IRB acknowledgment (the Sign-up & consent box); consent.irbProtocol (optional, up to 60 characters, no default so saved designs keep their shape) is the protocol number shown in the launch checklist.
     consent: { approved: false, paragraphs: ['[Paste the IRB-approved consent text here. Leave a blank line between paragraphs.]'], agreeLabel: 'I am 18 or older and I agree to participate.' },
     enrollment: { open: true, domains: ['gsu.edu', 'student.gsu.edu'], gapDays: 0, label: 'self-signup',
       // Online panel sign-in (Prolific and similar): the participant ID comes from the study link; the completion link is shown at the end.
@@ -137,7 +139,7 @@ export function defaultContent(type) {
   return c;
 }
 
-const ENGINE_KEYS = ['minutesPerSession', 'consent', 'enrollment', 'survey', 'text', 'embedded', 'environment'];
+const ENGINE_KEYS = ['minutesPerSession', 'consent', 'enrollment', 'survey', 'text', 'embedded', 'environment', 'measures'];
 // Every part of a study's content that is saved (engine parts, then the type's own), as the design file keeps them.
 export const contentKeysFor = type => ENGINE_KEYS.concat(type.contentKeys);
 
@@ -163,6 +165,7 @@ export function normalize(c, type) {
   c.survey = { pre: c.survey?.pre || d.survey.pre, post: c.survey?.post || d.survey.post };
   c.embedded = Array.isArray(c.embedded) ? c.embedded : [];
   c.environment = { ...d.environment, ...(c.environment && typeof c.environment === 'object' ? c.environment : {}) };
+  const measures = tidyMeasures(c.measures); if (measures) c.measures = measures; else delete c.measures;   // no key at all while every measure is off
   c.text = { ...d.text, ...(c.text || {}) };
   for (const kind of ['pre', 'post']) for (const it of c.survey[kind]) if (!Array.isArray(it.sessions)) it.sessions = kind === 'pre' ? [1] : [];
   for (const k of type.contentKeys) if (c[k] === undefined) c[k] = structuredClone(d[k]);
@@ -183,13 +186,14 @@ export function clearContentCache(store) { if (store) caches.delete(store.name);
 // What participants' browsers receive: no answer keys or type-private parts.
 export function publicContent(c, type, study) {
   return { study: study.id, type: type.id, name: study.name, version: c.version, minutesPerSession: c.minutesPerSession, consent: c.consent,
-    text: c.text, sessions: type.sessionCount(c), signup: c.enrollment.open ? c.enrollment.domains : [], passcode: !!c.enrollment.passcode,
+    text: c.text, sessions: type.sessionCount(c), signup: c.enrollment.open ? c.enrollment.domains : [], passcode: !!c.enrollment.passcode, verifyEmail: c.enrollment.verifyEmail === true,
     // Never the completion codes: the browser asks for its code (route "handoff") once the participant has one.
     panel: c.enrollment.panel && c.enrollment.panel.enabled ? { param: c.enrollment.panel.param, completionUrl: c.enrollment.panel.redirectUrl ? '' : c.enrollment.panel.completionUrl || '',
       studyParam: c.enrollment.panel.studyParam || '', sessionParam: c.enrollment.panel.sessionParam || '',
       label: (PRESETS[c.enrollment.panel.preset] || {}).label || '' } : null,
     embedded: (c.embedded || []).map(x => (x.source === 'url' ? { name: x.name, source: 'url', param: x.param || x.name } : { name: x.name, source: 'value', value: x.value })),
     environment: c.environment,
+    ...(publicMeasures(c, type.id).length ? { measures: publicMeasures(c, type.id) } : {}),   // the consent lines of the measures that are on
     ...(type.publicContent ? type.publicContent(c) : {}) };
 }
 
@@ -329,6 +333,7 @@ export function validateContent(c, type) {
   if (!intIn(c.minutesPerSession, 1, 180)) e.push('Minutes per session must be a whole number from 1 to 180.');
   if (!c.consent || !Array.isArray(c.consent.paragraphs) || !c.consent.paragraphs.length || !c.consent.paragraphs.every(p => str(p))) e.push('Consent needs at least one paragraph.');
   if (c.consent && !str(c.consent.agreeLabel, 300)) e.push('Consent needs an agreement checkbox label.');
+  if (c.consent && c.consent.irbProtocol != null && !(typeof c.consent.irbProtocol === 'string' && c.consent.irbProtocol.length <= 60)) e.push('The IRB protocol number must be 60 characters or fewer.');
   const rec = c.consent && c.consent.recording;
   if (rec != null) {
     if (typeof rec !== 'object' || typeof rec.enabled !== 'boolean') e.push('Recording consent: choose whether participants are asked to be recorded.');
@@ -342,6 +347,7 @@ export function validateContent(c, type) {
     if (!intIn(en.gapDays, 0, 60)) e.push('Gap days for self sign-ups must be a whole number from 0 to 60.');
     if (en.passcode != null && en.passcode !== '' && !(typeof en.passcode === 'string' && /^[A-Za-z0-9-]{3,64}$/.test(en.passcode.trim()))) e.push('The study access code must be 3 to 64 letters, numbers or hyphens.');
     if (en.label != null && typeof en.label === 'string' && en.label.length > 40) e.push('The self sign-up label must be 40 characters or fewer.');
+    if (en.verifyEmail != null && typeof en.verifyEmail !== 'boolean') e.push('Choose whether participants confirm their email with a code.');
     const pn = en.panel;
     if (pn && pn.enabled) {
       if (!/^[A-Za-z][A-Za-z0-9_]{0,39}$/.test(pn.param || '')) e.push('Online panel: the link parameter must be a name like PROLIFIC_PID (letters, numbers, underscores).');
@@ -356,6 +362,7 @@ export function validateContent(c, type) {
   const nS = typeErrors.length ? 99 : type.sessionCount(c);
   validateEmbedded(c.embedded, e);
   validateEnvironment(c.environment, e);
+  validateMeasures(c, type.id, e);
   validateLatin(c, e);
   const opts = { nSessions: nS, conditions: type.conditionsOf(c), rules: (type.surveyRules || []).map(r => r[0]), embedded: (Array.isArray(c.embedded) ? c.embedded : []).map(x => x && x.name) };
   validateQuestions(c.survey?.pre, 'Start-of-session question', e, opts);
@@ -380,6 +387,12 @@ export async function saveContent(store, type, next, who, baseVersion, now = Dat
   // Adding builder switches how a study assigns arms (at session 1, from the block list), so it is refused once a
   // real participant exists. Only a hand-edited save can reach this; it is the one save that lists participants.
   if (clean.builder && !cur.builder && await hasRealParticipant(store)) return { error: 'structure_locked', status: 409, hint: 'This study already has real participants, so it cannot be switched to the builder.' };
+  // Permuted blocks (design.randomization) decide every later arm, so once real participants exist the setting cannot be
+  // added, removed or changed by a save: a new seed or block size would silently reshuffle the arms still to come.
+  const rzOf = x => JSON.stringify((x.design && x.design.randomization) || null);
+  // Only for types that claim slots at sign-up (allocateAtEnroll, chatbot); builder studies have their structure lock.
+  if (type.allocateAtEnroll && !cur.builder && !clean.builder && rzOf(cur) !== rzOf(clean) && await hasRealParticipant(store))
+    return { error: 'randomization_locked', status: 409, hint: 'This study already has real participants, so its arm assignment (permuted blocks) cannot change. Copy the study to use a different setting.' };
   // The structure lock: once real participants have signed up, the parts of a builder study that assignment depends on
   // are frozen. Checked when either version has builder, so removing the key is caught too.
   let afterLock = false;

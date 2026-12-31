@@ -78,6 +78,7 @@
   function show(html) {
     stage.innerHTML = html;
     window.scrollTo(0, 0);
+    updateStop();
     updateContact();
     var h = stage.querySelector('h1, h2');
     if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
@@ -91,12 +92,47 @@
     var id = S.token && /^[A-Za-z0-9-]+\./.test(S.token) ? S.token.split('.')[0] : '';
     el.innerHTML = 'Questions about this study? <a href="' + esc(LC.participant(S.content && S.content.name, id)) + '">Contact the lab</a>';
   }
+  // Studies that set design.stopAnywhere: "I want to stop taking part" stays under the card for the whole session, on
+  // calls and questions too. It asks in a dialog on top of the page, so "Keep going" leaves the step untouched.
+  function stopEverywhere() { return !!(S.content && S.content.stopAnywhere && S.token && S.plan && !S.ended); }
+  var stopNote = null;
+  function updateStop() {
+    if (!stopEverywhere()) { if (stopNote) stopNote.remove(); stopNote = null; return; }
+    if (stopNote || !stage.parentNode) return;
+    var el = stopNote = document.createElement('div'); el.id = 'stop-anywhere'; el.className = 'muted stop-note';
+    el.innerHTML = '<button type="button" class="linklike" id="stop-any">' + Th('stop_link') + '</button>' +
+      '<dialog class="mm-dialog" id="stop-dialog" aria-labelledby="stop-dialog-h"><h2 id="stop-dialog-h">' + Th('stop_title') + '</h2>' + Tp('stop_body') + '<div id="stop-msg"></div>' +
+      '<div class="actions split"><button type="button" class="secondary" id="stop-keep">' + Th('stop_keep') + '</button><button type="button" id="stop-yes">' + Th('stop_confirm') + '</button></div></dialog>';
+    stage.parentNode.appendChild(el);
+    var d = document.getElementById('stop-dialog');
+    // The browser gives focus back to the link when the dialog closes. After a mouse click it is let go again, or the
+    // next press of the space bar ("I have decided" on a clip) would open the dialog instead.
+    var byPointer = false;
+    function letGo() { if (byPointer) document.getElementById('stop-any').blur(); }
+    d.addEventListener('close', letGo);   // Escape
+    document.getElementById('stop-any').addEventListener('click', function (e) { byPointer = !!(e && e.detail); document.getElementById('stop-msg').innerHTML = ''; if (d.showModal) d.showModal(); else d.setAttribute('open', ''); });
+    document.getElementById('stop-keep').addEventListener('click', function () { if (d.close) d.close(); else d.removeAttribute('open'); letGo(); });
+    document.getElementById('stop-yes').addEventListener('click', function () { withdraw(this, document.getElementById('stop-msg')); });
+  }
+  // Records the choice to stop. The page is then loaded again: that ends whatever was running (a ringing phone, a
+  // caller's voice, the microphone, timers) in one step, and the sign-in kept in this tab opens the "stopped" page.
+  function withdraw(button, msg) {
+    button.disabled = true;
+    api('withdraw', { token: S.token }).then(function (r) {
+      if (r.error) { button.disabled = false; if (msg) msg.innerHTML = errorBox(ERR[r.error] || ERR.server_error); return; }
+      if (store(tokenKey) === S.token) return location.reload();
+      showReturned();   // the browser keeps nothing for this tab, so a reload would ask for a sign-in
+    });
+  }
   function errorBox(msg, id) { return '<p class="error" role="alert"' + (id ? ' id="' + id + '"' : '') + '>' + esc(msg) + '</p>'; }
   var ERR = {
     invalid_code: 'That access code was not recognized. Check it and try again.',
     passcode: 'That study password is not right. Check it and try again.',
     too_many_tries: 'Too many wrong tries. Please wait 15 minutes and try again.',
     not_enrolled: 'That email can\'t be used for this study. Contact the research team if you think this is a mistake.',
+    bad_email_code: 'That code is not right. Check the latest email from the lab and try again.',
+    email_code_expired: 'That code has expired or was tried too many times. Ask for a new code.',
+    mail_off: 'This study cannot send sign-in codes right now. Please contact the research team.',
     not_open: 'This study is not open for sign-ups yet. Please check back later, or contact the research team.',
     expired: 'Your sign-in expired. Sign in again to pick up where you left off.',
     network: 'Could not reach the study server. Check your connection and try again.',
@@ -447,6 +483,22 @@
     document.getElementById('alt').addEventListener('click', function () { showLogin(null, 'code'); });
     document.getElementById('f').addEventListener('submit', function (e) { e.preventDefault(); var em = document.getElementById('email').value.trim(); if (em) signIn({ email: em }); });
   }
+  // Studies that confirm emails (enrollment.verifyEmail): the server emailed a 6-digit code; the participant types it here.
+  function showEmailCode(email, msg) {
+    progress.textContent = '';
+    show('<h1>Check your email</h1><p>If <strong>' + esc(email) + '</strong> can take part in this study, we just sent it a 6-digit code. It can take a minute to arrive. Check your spam folder too.</p>' +
+      '<form id="f" novalidate><label class="field" for="ecode">Code from the email</label><input type="text" id="ecode" inputmode="numeric" autocomplete="one-time-code" maxlength="12" spellcheck="false"' + (msg ? ' aria-describedby="codeerr" aria-invalid="true"' : '') + '>' +
+      (msg ? errorBox(msg, 'codeerr') : '') + '<div class="actions split"><button type="button" class="secondary" id="again">Send a new code</button><button type="submit">Continue</button></div></form>' +
+      '<p><button type="button" class="secondary" id="other">Use a different email</button></p>');
+    document.getElementById('ecode').focus();
+    document.getElementById('again').addEventListener('click', function () { this.disabled = true; signIn({ email: email }); });
+    document.getElementById('other').addEventListener('click', function () { showLogin(null, 'email', email); });
+    document.getElementById('f').addEventListener('submit', function (e) {
+      e.preventDefault(); var c = document.getElementById('ecode').value.replace(/\s+/g, '');
+      if (!/^\d{6}$/.test(c)) return showEmailCode(email, 'Type the 6 numbers from the email.');
+      signIn({ email: email, emailCode: c });
+    });
+  }
   // First sign-in only: the email links every session, so check it before creating the record.
   function showConfirm(email) {
     progress.textContent = '';
@@ -468,6 +520,8 @@
   function signIn(creds, early) {
     (early ? early.then(function (j) { return settle('login', j); }) : api('login', creds)).then(function (r) {
       if (r.error === 'confirm_new') return showConfirm(r.email || creds.email);
+      if (r.error === 'code_sent') return showEmailCode(r.email || creds.email);
+      if ((r.error === 'bad_email_code' || r.error === 'email_code_expired') && creds.email != null) return showEmailCode(creds.email, ERR[r.error]);
       if (r.error && creds.panelId != null) return show('<h1>' + Th('login_title') + '</h1>' + errorBox('This study link is not complete. Please go back to the study page where you found it and open it again.'));
       if (r.error) return showLogin(loginError(r), creds.email != null ? 'email' : 'code', creds.email);
       S.token = r.token; store(tokenKey, r.token); store(panelKey, creds.panelId != null ? String(creds.panelId) : null);   // kept in this tab: the server may hold the ID sealed (seal.mjs)
@@ -492,6 +546,8 @@
     var c = S.content.consent, rec = c.recording && c.recording.enabled ? c.recording : null;
     show((c.approved ? '' : '<div class="banner" role="note">' + Th('consent_draft_banner') + '</div>') +
       '<h1>' + Th('consent_title') + '</h1>' + c.paragraphs.map(function (x) { return '<p>' + para(x) + '</p>'; }).join('') +
+      // Optional behavior measures the researcher turned on (Edit study → Behavior measures): one line each.
+      (S.content.measures || []).map(function (m) { return '<p class="measure">' + para(m.line) + '</p>'; }).join('') +
       '<label class="option agree" for="agree"><input type="checkbox" id="agree"><span>' + esc(c.agreeLabel) + '</span></label>' +
       // Studies that record voice ask separately, so saying no to recording still lets people take part (they type instead).
       (rec ? '<label class="option agree" for="agree-rec"><input type="checkbox" id="agree-rec"><span>' + esc(rec.label) + (rec.required ? '' : ' <span class="muted">(optional: without it you type instead of speaking)</span>') + '</span></label>' : '') +
@@ -501,7 +557,7 @@
     agree.addEventListener('change', ready); if (agreeRec) agreeRec.addEventListener('change', ready);
     ok.addEventListener('click', function () {
       ok.disabled = true;
-      api('consent', { token: S.token, agree: true, recording: rec ? agreeRec.checked : undefined }).then(function (r) { if (r.error) return showLogin(ERR[r.error] || ERR.server_error); refresh(); });
+      api('consent', { token: S.token, agree: true, recording: rec ? agreeRec.checked : undefined, measures: (S.content.measures || []).map(function (m) { return m.key; }) }).then(function (r) { if (r.error) return showLogin(ERR[r.error] || ERR.server_error); refresh(); });
     });
     document.getElementById('decline').addEventListener('click', function () {
       api('consent', { token: S.token, agree: false }).then(function () { store(tokenKey, null); show('<h1>' + Th('finished_title') + '</h1>' + Tp('decline_body')); });
@@ -551,7 +607,7 @@
   // Panel participants are told to use the button back to the panel (above it, with the code kept on the page),
   // not that they can close the page; the text follows what the panel needs once the hand-off arrives.
   function showFinished(st) {
-    progress.textContent = '';
+    progress.textContent = ''; S.ended = true;
     if (st && st.returned) return showReturned();
     var out = signOutButton(), panel = viaPanel();
     var db = S.content.debrief;   // a study's debrief text, and (for types that have one) the participant's own record
@@ -594,19 +650,20 @@
   }
   // "Stop taking part": panel participants can leave at any time and get the panel's "returned" code.
   function stopLink() {
+    if (stopEverywhere()) return;   // already under the card
     var a = document.createElement('p'); a.className = 'muted stop-note';
     a.innerHTML = '<button type="button" class="linklike" id="stop">' + Th('stop_link') + '</button>';
     stage.appendChild(a);
     document.getElementById('stop').addEventListener('click', function () {
-      show('<h1>' + Th('stop_title') + '</h1>' + Tp('stop_body') + '<div class="actions split"><button class="secondary" id="keep">' + Th('stop_keep') + '</button><button id="yes">' + Th('stop_confirm') + '</button></div>');
+      show('<h1>' + Th('stop_title') + '</h1>' + Tp('stop_body') + '<div id="stopmsg"></div><div class="actions split"><button class="secondary" id="keep">' + Th('stop_keep') + '</button><button id="yes">' + Th('stop_confirm') + '</button></div>');
       document.getElementById('keep').addEventListener('click', refresh);
-      document.getElementById('yes').addEventListener('click', function () { this.disabled = true; api('withdraw', { token: S.token }).then(function () { showReturned(); }); });
+      document.getElementById('yes').addEventListener('click', function () { withdraw(this, document.getElementById('stopmsg')); });
     });
   }
   // Screened out (a screening rule or failed check, or the study was full when they arrived): no further sessions,
   // and the panel's screened-out code. The page says "study full" when that is the reason.
   function showScreenedOut() {
-    progress.textContent = ''; S.lab = null;
+    progress.textContent = ''; stopTrace(); S.ended = true;
     api('handoff', { token: S.token, panelId: store(panelKey) || undefined }).then(function (r) {
       var full = r && r.reason === 'quota_full';
       show('<h1>' + Th(full ? 'full_title' : 'screenout_title') + '</h1>' + Tp(full ? 'full_body' : 'screenout_body') + '<div id="handoff" aria-live="polite"></div>');
@@ -614,11 +671,11 @@
     });
   }
   function showReturned() {
-    progress.textContent = ''; S.lab = null;
+    progress.textContent = ''; stopTrace(); S.ended = true;
     show('<h1>' + Th('returned_title') + '</h1>' + Tp('returned_body') + '<div id="handoff" aria-live="polite"></div>');
     handoff();
   }
-  function signOut() { store(tokenKey, null); store(panelKey, null); S.token = null; showLogin(); }
+  function signOut() { store(tokenKey, null); store(panelKey, null); S.token = null; S.plan = null; showLogin(); }
   // Add-to-calendar file for the next session (Dillman et al. 2014: lower the cost of coming back).
   function calendar(session, at) {
     var d = function (ms) { return new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, ''); };
@@ -658,9 +715,9 @@
       if (r.error) return showLogin(ERR[r.error] || ERR.server_error);
       S.plan = r;
       dqStart(r.session);
-      if (!S.lab && window.TraceLab) { S.lab = TraceLab.create({ study: studyId, version: '3.0.0', sink: { type: 'local' }, mouseSampleMs: 50 }); S.lab.start(); }
+      if (!S.lab && window.TraceLab) { S.lab = TraceLab.create({ study: studyId, version: '3.0.0', sink: { type: 'local' }, mouseSampleMs: 50, load: dqLoad }); S.lab.start(); }
       measureFrames();
-      runChecks(r.session, function () { if (env().preload) return preloadPlan(S.plan, 0); next(); });
+      runChecks(r.session, function () { loadMeasures(function () { if (env().preload) return preloadPlan(S.plan, 0); next(); }); });
     });
   }
 
@@ -671,6 +728,15 @@
     if (window.LabEnv) return then(window.LabEnv);
     var s = document.createElement('script'); s.src = '/lab/engine/envcheck.js';
     s.onload = function () { then(window.LabEnv); }; s.onerror = function () { then(null); };
+    document.head.appendChild(s);
+  }
+  // The paragraph and page times (engine/measures.js) are loaded only for a participant who agreed to one of them.
+  function measured(key) { return !!(window.LabMeasures && S.plan && S.plan.measures && S.plan.measures.indexOf(key) >= 0); }
+  function loadMeasures(then) {
+    var m = (S.plan && S.plan.measures) || [];
+    if (window.LabMeasures || (m.indexOf('reading') < 0 && m.indexOf('attention') < 0)) return then();
+    var s = document.createElement('script'); s.src = '/lab/engine/measures.js';
+    s.onload = s.onerror = function () { then(); };   // without it the session runs as usual and those columns stay blank
     document.head.appendChild(s);
   }
   function runChecks(n, done) {
@@ -896,10 +962,13 @@
     }
     startTrial(trial, index);
   }
+  function stopTrace() { if (S.lab) S.lab.stop(); S.lab = null; }   // also takes its listeners off the page
   function startTrial(trial, index) {
     var p = S.plan, isPractice = index === 'practice';
     if (!isPractice) api('view', { token: S.token, session: p.session, index: index });   // a reload re-shows it; the server counts views
-    var t0 = performance.now(), answerLog = [], onset = null, fsAtOnset = null;
+    var t0 = performance.now(), answerLog = [], onset = null, fsAtOnset = null, firstSubmit = null, reading = null;
+    if (S.reading) { S.reading.stop(); S.reading = null; }
+    window.scrollTo(0, 0);   // before the item begins, so the jump from the page before is not measured as the participant's scrolling
     if (S.lab) { S.lab.events.length = 0; S.lab.beginItem(isPractice ? 'practice' : 't' + index, stage); }
     var ctx = {
       trial: trial, index: index, isPractice: isPractice, plan: p, content: S.content,
@@ -917,19 +986,27 @@
           onset = ts; fsAtOnset = !!(document.fullscreenElement || document.webkitFullscreenElement);
         });
       },
-      record: function (name, value) { answerLog.push({ atMs: ctx.ms(), name: name, value: value }); if (S.lab) S.lab.recordAnswer(name, value); },
+      // typed: the answer is typed text (a type says so, or the question on screen is a text or number box). TraceLab then
+      // logs its length only; the server removes the text as well (netlify/lib/lab/rawlog.mjs).
+      record: function (name, value, typed) {
+        answerLog.push({ atMs: ctx.ms(), name: name, value: value });
+        if (S.lab) S.lab.recordAnswer(name, value, typed || Array.prototype.some.call(stage.querySelectorAll('textarea, input.num, input.line'), function (el) { return el.name === name; }));
+      },
       submit: function (fields, onError) {
+        // A retry after a failed save sends a later rtMs (it includes the wait), so the first press is kept as well.
+        if (firstSubmit == null) firstSubmit = performance.now() - t0;
         var feats = S.lab ? S.lab.endItem({}) : null, raw = S.lab ? S.lab.events.splice(0) : [];
         var data = Object.assign({}, fields, { answerLog: answerLog, traces: feats ? feats.features : null, rawEvents: raw, viewport: { w: window.innerWidth, h: window.innerHeight },
-          timing: { onsetMs: onset, onsetDelayMs: onset != null ? onset - t0 : null, frameMs: S.frameMs, preloaded: env().preload ? !!S.preloaded : null },
+          timing: { onsetMs: onset, onsetDelayMs: onset != null ? onset - t0 : null, firstSubmitMs: firstSubmit, frameMs: S.frameMs, preloaded: env().preload ? !!S.preloaded : null },
           fullscreen: env().fullscreen ? { atOnset: fsAtOnset, exitsMs: (S.fsExits || []).filter(function (x) { return x >= t0; }).map(function (x) { return x - t0; }) } : undefined });
+        if (reading) data.reading = reading.stop();
         var sendsDevice = !!(S.lab && !S.deviceSent[p.session] && !isPractice);
         if (sendsDevice) data.device = S.lab.device;
         dqFlush(p.session);
         api('trial', { token: S.token, session: p.session, index: index, data: data }).then(function (r) {
           // A failed save resumes the same item, with its clock, traces and raw events intact, so the retry sends
           // everything recorded since the item began (not only what happened after the error).
-          if (r.error) { if (S.lab && !S.lab.reopenItem(raw)) S.lab.beginItem(isPractice ? 'practice' : 't' + index, stage); return onError && onError(ERR[r.error] || ERR.server_error); }
+          if (r.error) { if (reading) reading.resume(); if (S.lab && !S.lab.reopenItem(raw)) S.lab.beginItem(isPractice ? 'practice' : 't' + index, stage); return onError && onError(ERR[r.error] || ERR.server_error); }
           if (sendsDevice) S.deviceSent[p.session] = true;
           if (r.screenedOut) return showScreenedOut();
           if (isPractice) { p.practiceDone = true; return showPracticeDone(); }
@@ -940,6 +1017,7 @@
     };
     S.type.runTrial(ctx, ui);
     ctx.markOnset();
+    if (measured('reading')) reading = S.reading = window.LabMeasures.reading(stage);
   }
   function showPracticeDone() {
     show('<h1>' + Th('practice_done_title') + '</h1>' + Tp('practice_done_body') + '<div class="actions"><button id="go">' + Th('practice_done_button') + '</button></div>');
@@ -954,10 +1032,11 @@
     // Questions with the same "page" number are shown together, pages in ascending order. Answers from earlier
     // pages are kept in this tab (sessionStorage) so a reload part-way through does not lose them. A page whose
     // questions are all hidden by display logic is skipped.
+    var spent = [], clock = null;   // visible time on each page shown (optional measure)
     var pages = [], byPage = {}, all = {}, idx = 0, saveKey = 'lab_sv_' + studyId + '_s' + S.plan.session + '_' + kind, ed = S.plan.embedded || {};
     items.forEach(function (it) { var k = it.page || 1; if (!byPage[k]) { byPage[k] = []; pages.push(k); } byPage[k].push(it); });
     pages.sort(function (a, b) { return a - b; });
-    try { var kept = JSON.parse(store(saveKey) || 'null'); if (kept && kept.all && kept.idx < pages.length) { all = kept.all; idx = kept.idx; } } catch (e) {}
+    try { var kept = JSON.parse(store(saveKey) || 'null'); if (kept && kept.all && kept.idx < pages.length) { all = kept.all; idx = kept.idx; spent = kept.spent || []; } } catch (e) {}
     S.survey = { key: saveKey };
     function pageVisible(k) {
       var r = lib() ? lib().resolve(byPage[k], {}, { ed: ed }, all) : { hidden: {} };
@@ -966,8 +1045,10 @@
     function skipHidden() { while (idx < pages.length && !pageVisible(pages[idx])) idx++; }
     function showPage() {
       skipHidden();
-      if (idx >= pages.length) return submitSurvey(all, kind, null);
-      var list = byPage[pages[idx]], mine = {};
+      if (idx >= pages.length) return submitSurvey(all, kind, null, spent);
+      if (clock) clock.stop();
+      clock = measured('attention') ? window.LabMeasures.timer() : null;
+      var list = byPage[pages[idx]], mine = {}, shownAt = spent.length;
       progress.textContent = (S.content.continuous ? '' : T('start_title', { session: S.plan.session, total: S.content.sessions })) + (pages.length > 1 ? (S.content.continuous ? '' : ' · ') + T('survey_page', { i: idx + 1, n: pages.length }) : '');
       show('<h1>' + esc(title) + '</h1>' + questionsHtml(list, { items: items, ed: ed, lookup: function (id) { return mine[id] !== undefined ? mine[id] : all[id]; } }) +
         honeypotHtml() + '<div id="surveymsg"></div><div class="actions"><button id="go">' + Th('continue_button') + '</button></div>');
@@ -976,16 +1057,18 @@
         honeypotCheck();
         if (!qs.check()) return;
         Object.keys(qs.answers).forEach(function (k) { all[k] = qs.answers[k]; });
+        // A second press after a failed save adds the time since then to the same page.
+        if (clock) spent[shownAt] = clock.ms();
         idx++; skipHidden();
-        if (idx < pages.length) { store(saveKey, JSON.stringify({ all: all, idx: idx })); return showPage(); }
-        go.disabled = true; submitSurvey(all, kind, go);
+        if (idx < pages.length) { store(saveKey, JSON.stringify({ all: all, idx: idx, spent: clock ? spent : undefined })); return showPage(); }
+        go.disabled = true; submitSurvey(all, kind, go, spent);
       });
     }
     showPage();
   }
-  function submitSurvey(ans, kind, go) {
+  function submitSurvey(ans, kind, go, spent) {
     dqFlush(S.plan.session);
-    api('survey', { token: S.token, session: S.plan.session, kind: kind, data: ans }).then(function (r) {
+    api('survey', { token: S.token, session: S.plan.session, kind: kind, data: ans, pages: spent && spent.length ? spent : undefined }).then(function (r) {
       if (r.error) { if (go) go.disabled = false; var m = document.getElementById('surveymsg'); if (m) m.innerHTML = errorBox(ERR[r.error] || ERR.server_error); return; }
       if (S.survey && S.survey.key) store(S.survey.key, null);
       if (r.screenedOut) return showScreenedOut();
@@ -994,7 +1077,7 @@
     });
   }
   function showDone(st) {
-    progress.textContent = ''; S.lab = null;
+    progress.textContent = ''; stopTrace();
     if (st && st.screenedOut) return showScreenedOut();
     if (st && st.finished) return showFinished(st);
     // One sitting split into sessions (for example screening, then the study): go straight on to the next one.
@@ -1018,6 +1101,7 @@
   if (document.addEventListener) {
     document.addEventListener('keydown', function (e) {
       if (!isTextBox(e.target) || e.key == null || (e.key.length !== 1 && e.key !== 'Backspace')) return;
+      if (e.repeat) return;   // a key held down is one press, not fast typing
       var now = performance.now(); DQ.keys++; if (lastKey && now - lastKey < 30) DQ.fastKeys++; lastKey = now; keyBudget += 1;
     }, true);
     document.addEventListener('paste', function (e) {
@@ -1043,7 +1127,10 @@
     DQ_COUNTS.forEach(function (k) { d[k] = DQ[k] - (dqBase.session === session ? dqBase[k] || 0 : 0); });
     var s = session + JSON.stringify(d);
     if (s === dqSent) return;
-    dqSent = s; post('dq', { token: S.token, session: session, data: d });   // best effort: no retry, never blocks the page
+    dqSent = s;
+    // Never blocks the page. A report that did not arrive is sent again with the next one.
+    var again = function () { if (dqSent === s) dqSent = ''; }, sent = post('dq', { token: S.token, session: session, data: d });
+    if (sent && sent.then) sent.then(function (r) { if (r && r.error) again(); }, again);
   }
 
   // ---------- what study types get ----------

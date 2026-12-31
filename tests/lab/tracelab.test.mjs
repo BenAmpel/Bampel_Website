@@ -10,6 +10,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { prepareRaw, rawStatus } from '../../netlify/lib/lab/rawlog.mjs';
 import { keepRaw, trialRow } from '../../netlify/lib/lab/engine.mjs';
 import triage from '../../netlify/lib/lab/types/alert-triage.mjs';
 import { traceDq, dqColumns } from '../../netlify/lib/lab/quality.mjs';
@@ -33,7 +34,7 @@ win.document = doc;
 vm.createContext(sandbox);
 vm.runInContext(readFileSync(here('../../static/lab/tracelab/tracelab.js'), 'utf8'), sandbox);
 const TraceLab = sandbox.window.TraceLab;
-assert.equal(TraceLab.VERSION, '0.3.1');
+assert.equal(TraceLab.VERSION, '0.4.0');
 
 const lab = TraceLab.create({ study: 't', mouseSampleMs: 50 }).start();
 const field = el('INPUT', 'name'), panel = el('DIV', 'panel', 'evidence'), clip = { tagName: 'AUDIO', id: 'clip', currentTime: 0, duration: 10, muted: false, volume: 1,
@@ -69,7 +70,7 @@ clip.played = ranges([[0, 2], [8, 10]]); clip.currentTime = 10; at(10000, doc, '
 clock = 14000;
 const f = lab.endItem({}).features;
 
-assert.equal(f.traceVersion, '0.3.1');
+assert.equal(f.traceVersion, '0.4.0');
 assert.equal(f.windowBlurs, 1, 'only the window itself losing focus counts');
 assert.equal(f.firstInteractionMs, 3000);
 // inputs at 3000, 3280 and 6000 (key presses), 9001-9100 (scrolling), 9200-9700 (pointer); the item ends at 14000
@@ -111,6 +112,21 @@ lab.beginItem('t2');
 assert.equal(lab.reopenItem([]), false, 'once the next item has started, the last one stays closed');
 console.log('a failed save reopens the item with its traces and raw events');
 
+// numbered events: a whole item, with a failed save in the middle, arrives as one run of numbers with nothing missing
+lab.endItem({}); lab.events.length = 0; clock = 25000; lab.beginItem('t2b');
+at(25100, doc, 'click', { target: panel, clientX: 1, clientY: 1 });
+lab.recordAnswer('why', 'Zq secret', true); lab.recordAnswer('pick', 'a');
+clock = 26000; lab.endItem({}); lab.reopenItem(lab.events.splice(0));
+at(26500, doc, 'click', { target: panel, clientX: 1, clientY: 1 }); clock = 27000; lab.endItem({});
+const whole = lab.events.splice(0), about = prepareRaw(whole, {}).summary;
+assert.equal(rawStatus(about), 'complete', JSON.stringify(about)); assert.equal(about.seq.missing, 0); assert.equal(about.load, lab.load);
+assert.equal(whole.filter(e => e.type === 'save_failed').length, 1);
+assert(!JSON.stringify(whole).includes('Zq'), 'a typed answer is logged by its length'); assert.equal(whole.find(e => e.field === 'why').len, 9);
+assert.equal(whole.find(e => e.field === 'pick').value, 'a');
+assert.equal(rawStatus(prepareRaw(whole.filter(e => e.type !== 'click'), {}).summary), 'gaps');
+lab.beginItem('t2c');
+console.log('numbered events: complete through a failed save, and a loss shows');
+
 // 0.3.0: scripted input. A script's events carry isTrusted false; the lab's pages only click buttons right after a real press.
 lab.endItem({}); clock = 30000; lab.beginItem('t3');
 const human = [0, 180, 420, 530, 900, 1010, 1300, 1620, 1700, 2050, 2190, 2600, 2700, 3010, 3400, 3480, 3900];   // uneven, as people type
@@ -147,7 +163,7 @@ assert.equal(kept.filter(e => e.type === 'click').length, 3000, 'every non-move 
 assert.deepEqual(keepRaw([{ t: 1, type: 'click' }, null, 3]), [{ t: 1, type: 'click' }]);
 const S = { type: { trialRow: () => ({}) } };
 const row = trialRow(S, { code: 'X', session: 1, index: 0, data: { traces: f, raw: { sent: 10, kept: 9 } } }, null);
-assert.equal(row.trace_version, '0.3.1'); assert.equal(row.window_blurs, 1); assert.equal(row.key_interval_ms, 280); assert.equal(row.no_input_ms, f.noInputMs);
+assert.equal(row.trace_version, '0.4.0'); assert.equal(row.window_blurs, 1); assert.equal(row.key_interval_ms, 280); assert.equal(row.no_input_ms, f.noInputMs);
 assert.equal(row.raw_events, 9); assert.equal(row.raw_events_sent, 10); assert.equal(row.pointer_type, 'touch');
 assert.equal(row.save_retries, 0); assert.equal(trialRow(S, { code: 'X', session: 1, index: 0, data: { traces: { ...f, saveRetries: 2 } } }, null).save_retries, 2);
 const old = trialRow(S, { code: 'X', session: 1, index: 0, data: { traces: { durationMs: 5, windowBlurs: 4 } } }, null);

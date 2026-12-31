@@ -135,6 +135,7 @@ h3 { font-size: 20px; line-height: 1.3; font-weight: 700; }
 .card p { color: var(--text2); margin-top: 8px; font-size: 15.5px; }
 
 /* Role grid */
+.filters[hidden] { display: none; }
 .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 26px; }
 .chip { font: 600 13px var(--sans); color: var(--text2); background: transparent; border: 1px solid var(--border-soft); border-radius: 999px; padding: 7px 14px; cursor: pointer; }
 .chip[aria-pressed="true"] { color: #03141a; background: var(--accent); border-color: var(--accent); }
@@ -202,6 +203,12 @@ h3 { font-size: 20px; line-height: 1.3; font-weight: 700; }
 .intro-card { text-align: center; padding: 24px 0; }
 .intro-card p { color: var(--text2); max-width: 52ch; margin: 14px auto 0; }
 .intro-card .qtext { min-height: 0; }
+/* Stays only if pathways.js never takes over #quiz (blocked, stalled or broken data): it replaces the box's contents when it
+   runs. The delay keeps it unseen on a normal load; !important so the reduced-motion rule below does not remove the delay.
+   Without JavaScript the <noscript> line says this instead. */
+.pf-wait { text-align: center; padding: 24px 0; animation: pfWait 0s linear 3s both !important; }
+@keyframes pfWait { from { visibility: hidden; } to { visibility: visible; } }
+@media (scripting: none) { .pf-wait { display: none; } }
 .privacy-note { display: inline-flex; gap: 8px; align-items: center; font-size: 13px; color: var(--muted); margin-top: 18px; }
 
 /* Results */
@@ -214,6 +221,7 @@ h3 { font-size: 20px; line-height: 1.3; font-weight: 700; }
 @keyframes rise { to { opacity: 1; transform: none; } }
 .rank { font: 700 36px/1 var(--mono); color: var(--accent); }
 .match h3 { font-size: 23px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.match .tie { color: var(--text); font-weight: 700; font-size: 15px; margin-top: 6px; }
 .match .tag { color: var(--text2); margin-top: 6px; }
 .why { margin-top: 14px; padding: 14px 16px; border: 1px solid var(--border); background: rgba(var(--accent-rgb), 0.05); border-radius: 12px; font-size: 15px; color: var(--text2); }
 .why b { color: var(--text); }
@@ -422,7 +430,7 @@ footer .photo-credits p { margin-top: 6px; }
 @media print {
   @page { margin: 16mm; }
   body { background: #fff; color: #111; font-size: 11pt; }
-  .backdrop, .top, .no-print, footer, .crumbs, .res-actions, .quiz-head, .all, #how, #roles, #faq, .hero, .shape .radar { display: none !important; }
+  .backdrop, .top, .no-print, footer, .crumbs, .res-actions, .quiz-head, .all, #how, #roles, #faq, .hero, .shape { display: none !important; }
   .print-only { display: block !important; }
   .quiz { border: 0; box-shadow: none; background: none; padding: 0; min-height: 0; }
   section.block { padding: 0; }
@@ -433,6 +441,14 @@ footer .photo-credits p { margin-top: 6px; }
   a { color: #111; text-decoration: underline; }
   .match .go::after { content: ' (' attr(href) ')'; font-weight: 400; font-size: 9pt; }
   .badge { border: 1px solid #999 !important; color: #111 !important; background: none !important; }
+  /* Without JavaScript, or when the quiz script never ran (.pf-wait is still there), there is no quiz result to print, so
+     the hub prints the role list instead. */
+  html:is(:not(.js), :has(.pf-wait)) #roles { display: block !important; }
+  html:is(:not(.js), :has(.pf-wait)) #roles .roles { display: block; margin-top: 8pt; }
+  html:is(:not(.js), :has(.pf-wait)) .role-card { display: block; background: none !important; border: 1px solid #bbb !important; border-radius: 0; padding: 8pt 10pt; margin: 0 0 8pt; break-inside: avoid; }
+  html:is(:not(.js), :has(.pf-wait)) .role-card::after { content: 'https://bampel.com' attr(href); position: static; display: block; inset: auto; z-index: auto; opacity: 1; background: none; border: 0; font-size: 9pt; overflow-wrap: anywhere; }
+  html:is(:not(.js), :has(.pf-wait)) .role-card h3, html:is(:not(.js), :has(.pf-wait)) .role-card p { color: #111 !important; margin: 0 0 3pt; font-size: 11pt; }
+  html:is(:not(.js), :has(.pf-wait)) .role-card .go { color: #111 !important; font-weight: 400; font-size: 9pt; }
 }
 
 /* ---------- GSU restyle: overrides for colours that were written for the old dark-only theme ---------- */
@@ -480,7 +496,7 @@ footer .photo-credits p { margin-top: 6px; }
 
   /* Site chrome, controls, the quiz and filters, and the closing call to action */
   .skip, .backdrop, header.top, footer, .crumbs, .toc, .guide-nav, .pager, .cta-band, .ask, .download-links,
-  .ds-controls, .filters, .chip, .res-actions, .quiz, #quiz, button, form, .photo-band, .theme-toggle { display: none !important; }
+  .ds-controls, .filters, .chip, .res-actions, main.guide .quiz, main.guide #quiz, button, form, .photo-band, .theme-toggle { display: none !important; }
 
   /* Scroll reveal: everything visible */
   .js .reveal, .reveal { opacity: 1 !important; transform: none !important; transition: none !important; animation: none !important; }
@@ -509,6 +525,7 @@ footer .photo-credits p { margin-top: 6px; }
   /* Web addresses after external links; in-page anchors, site paths and mailto links print as they are */
   main.guide a[href^="http"]::after { content: " (" attr(href) ")"; position: static; inset: auto; z-index: auto; opacity: 1; display: inline; background: none; border: 0; font-size: 9pt; font-weight: 400; overflow-wrap: anywhere; word-break: break-all; }
   main.guide .res a { display: block; }
+  main.guide .res a :is(b, span) { display: block; }
 
   /* Keep headings with what follows, and blocks whole */
   main.guide :is(h1, h2, h3, h4, summary, .sub-h) { break-after: avoid; page-break-after: avoid; }
@@ -518,8 +535,32 @@ footer .photo-credits p { margin-top: 6px; }
   main.guide thead { display: table-header-group; }
   main.guide :is(td, th) { border-color: #777 !important; }
 
+  /* Safari (WebKit) cuts lines in half when a page ends inside a grid, so lists and card pairs are plain blocks on paper */
+  main.guide :is(ul.list, ol.list, ol.refs, .certs ul, .res, .faq) { display: block !important; }
+  main.guide :is(ul.list, ol.list, ol.refs, .certs ul, .res, .faq) > * + * { margin-top: 7pt; }
+  main.guide :is(.keyfacts, .numbers, .certs) { display: block !important; }
+  main.guide :is(.keyfacts, .numbers, .certs) > div { display: inline-block; vertical-align: top; width: 47.5%; margin: 0 1.5% 8pt 0; }
+
+  /* WebKit ignores break-after: avoid and does not keep a table whole. The unbreakable heading reserves room below itself
+     (and gives it back), and a table's block gets the same kind of
+     reservation at its top so a caption and header row are not left alone. */
+  main.guide :is(h2, h3) { break-inside: avoid; }
+  main.guide :is(h2, h3)::after { content: ""; display: block; height: 80pt; margin-bottom: -80pt; }
+  main.guide .table-wrap { break-inside: avoid; }
+  main.guide .table-wrap::before { content: ""; display: block; height: 110pt; margin-bottom: -110pt; break-inside: avoid; }
+
   /* Collapsed FAQ answers print open */
   main.guide details::details-content { content-visibility: visible; display: block; height: auto; }
   main.guide summary { list-style: none; }
   main.guide summary::-webkit-details-marker, main.guide summary::after { display: none !important; }
+}
+
+/* Windows high contrast: selection, bar fills and progress cannot rely on background or box-shadow alone. */
+@media (forced-colors: active) {
+  .chip[aria-pressed="true"], .ans.picked { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; box-shadow: none; }
+  .ans.picked kbd { color: HighlightText; border-color: HighlightText; }
+  .bars .b, .interlude-bar { border: 1px solid CanvasText; background: Canvas; }
+  .bars .b i, .interlude-bar i, .scroll-progress { forced-color-adjust: none; background: Highlight; }
+  .ring .track { stroke: GrayText; }
+  .ring .bar { stroke: Highlight; filter: none; }
 }

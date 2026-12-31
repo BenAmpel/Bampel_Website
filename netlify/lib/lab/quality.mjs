@@ -50,13 +50,14 @@ export async function saveDq(S, E, code, session, data, now = Date.now()) {
 // fast completion: a finished session shorter than a quarter of the minutes the study says it takes.
 export const FAST_SHARE = 0.25, FAST_KEY_MS = 30;
 export function dqColumns(dqs, p, c, trials = [], typeId = '') {
-  const sum = k => dqs.reduce((n, d) => n + (d[k] || 0), 0), any = k => dqs.some(d => d[k]);
+  const sum = k => dqs.reduce((n, d) => n + (d[k] || 0), 0), seen = v => dqs.length ? v : '', any = k => dqs.some(d => d[k]);
   const keys = sum('keys'), fast = sum('fastKeys');
   const minutes = Object.values(p.sessions || {}).filter(s => s.startedAt && s.completedAt).map(s => (s.completedAt - s.startedAt) / 60000);
   const per = c && c.minutesPerSession;
   const row = {
-    dq_honeypot: any('honeypot') ? 1 : 0, dq_webdriver: any('webdriver') ? 1 : 0, dq_paste_count: sum('pastes'), dq_paste_chars: sum('pasteChars'), dq_injected_chars: sum('injectedChars'),
-    dq_fast_keys_share: keys ? Math.round(fast / keys * 100) / 100 : '', dq_fast_typing: keys >= 20 && fast / keys > 0.5 ? 1 : 0,
+    // Blank, not 0, when no report arrived: nothing is known then.
+    dq_honeypot: seen(any('honeypot') ? 1 : 0), dq_webdriver: seen(any('webdriver') ? 1 : 0), dq_paste_count: seen(sum('pastes')), dq_paste_chars: seen(sum('pasteChars')), dq_injected_chars: seen(sum('injectedChars')),
+    dq_fast_keys_share: keys ? Math.round(fast / keys * 100) / 100 : '', dq_fast_typing: !dqs.length ? '' : keys >= 20 && fast / keys > 0.5 ? 1 : 0,
     dq_fast_completion: per && minutes.some(m => m < per * FAST_SHARE) ? 1 : 0, dq_duplicate_panel: p.panel && p.panel.sessions.length > 1 ? 1 : 0,
     ...traceDq(trials, typeId)
   };

@@ -8,6 +8,7 @@ import { csvCell } from './engine.mjs';
 import { itemsFor } from './content.mjs';
 import { platformInfo } from './version.mjs';
 import { DQ_CODEBOOK } from './quality.mjs';
+import { CAPTURED_COLUMNS, measureCodebook } from './measures.mjs';
 
 const SHARED_ID = [
   ['code', 'id', 'Study ID: a keyed hash of the email or panel ID (P-...), or a pilot access code. Never the email or panel ID.'],
@@ -37,12 +38,18 @@ const SHARED_TRIAL_TAIL = [
   ['typing_pauses', 'integer', 'Gaps of 2 s or more between typing keys.'],
   ['key_interval_cv', 'number', 'Variation of between-key times (standard deviation / mean; 5 or more intervals). Near 0 = machine-even typing.'],
   ['scripted_events', 'integer', 'Input events made by a script during the trial (untrusted pointer, key or typing events, and clicks with no real press before them). Blank before TraceLab 0.3.0.'],
-  ['trace_version', 'text', 'TraceLab version that recorded the measures (0.1.0 = before the October 2026 revision; 0.3.0 added scripted-input and typing-variation measures; 0.3.1 save_retries).'],
+  ['trace_version', 'text', 'TraceLab version that recorded the measures (0.1.0 = before the October 2026 revision; 0.3.0 added scripted-input and typing-variation measures; 0.3.1 save_retries; 0.4.0 changed four: a retried save no longer splits or drops hover, field, hidden and no-input time; leaving nested parts ends the hover on both; the page\'s own jump to the top is not scrolling or a first interaction; a key held when the window or item changes has no hold time).'],
   ['raw_events', 'integer', 'Raw events stored for the trial (pointer moves are thinned when the log is very long; 0 = log too large to store).'],
   ['raw_events_sent', 'integer', 'Raw events the browser sent.'],
+  ['raw_status', 'text', 'How complete the raw event log is: complete = every numbered event from the start to the end of the item arrived and was stored; thinned = the same, with pointer moves thinned to fit; cut = the end was cut off to fit; gaps = events missing, repeated or out of order; lost = the log could not be stored (the answers were); unverified = recorded before events were numbered. Blank = no log.'],
+  ['traces_dropped', 'binary', '1 = the behavior measures of this trial were too large to store and are blank for that reason; 0 = stored.'],
+  ['raw_missing', 'integer', 'Numbered raw events that never arrived. Blank when the events were not numbered.'],
+  ['item_started_at', 'timestamp', 'When the item began, on the participant\'s own clock (ISO 8601, UTC; it can be wrong). Blank for older records.'],
+  ['clock_diff_ms', 'ms', 'Item duration on the computer\'s clock minus its duration on the timer used for every measure. Far from 0 = the computer slept or its clock was changed.'],
   ['save_retries', 'integer', 'Times saving the trial failed and was tried again (the trial went on with everything recorded). Blank before TraceLab 0.3.1.'],
   ['onset_ms', 'ms', 'Stimulus onset: the first animation frame after the item was drawn, on the browser\'s performance.now() clock (or when the type marked a later onset).'],
   ['onset_delay_ms', 'ms', 'Onset minus the moment the item screen started; subtract it from rt_ms for a response time from onset (not for reaction-time tasks, whose rt_ms already starts at the stimulus frame).'],
+  ['first_submit_ms', 'ms', 'Time from the item screen starting to the first press of the button that submits the trial. When save_retries is above 0, rt_ms and trial_ms run to the last press and so include the failed save and the wait; use first_submit_ms for the response time (the answer may still have been changed after the error). Blank for trials saved before this was recorded.'],
   ['frame_ms', 'number', 'The display\'s frame interval for this session (median of 60 frames; 16.67 = 60 Hz).'],
   ['preloaded', 'binary', 'The session\'s media were preloaded before the first item (blank = preloading off).', '0 = no (continued after a failure); 1 = yes'],
   ['fullscreen', 'binary', 'The page was in full screen when the item appeared (blank = the study does not use full screen).', '0 = no; 1 = yes'],
@@ -62,12 +69,12 @@ const SHARED_TRIAL_TAIL = [
 // frame), device, full-screen, session and data-quality columns stay: they are analysis variables, not traces.
 export const TRACE_COLUMNS = new Set(['trial_ms', 'mouse_path_px', 'idle_ms', 'hidden_ms', 'first_interaction_ms', 'no_input_ms', 'longest_no_input_ms', 'clicks',
   'pointer_type', 'scroll_px', 'window_blurs', 'keystrokes', 'deletions', 'paste_count', 'key_interval_ms', 'key_hold_ms', 'typing_pauses', 'key_interval_cv',
-  'scripted_events', 'trace_version', 'raw_events', 'raw_events_sent', 'save_retries']);
+  'scripted_events', 'trace_version', 'raw_events', 'raw_events_sent', 'raw_status', 'raw_missing', 'traces_dropped', 'item_started_at', 'clock_diff_ms', 'save_retries', ...CAPTURED_COLUMNS]);
 // Rows without those columns. Wide rows name trial measures s{n}_{item}_{measure}; start- and end-of-session survey
 // columns (s{n}_pre_..., s{n}_post_...) are answers and always stay, whatever the question is called.
 export function dropTraces(rows, kind) {
   const isTrace = kind === 'wide'
-    ? k => /^s\d+_/.test(k) && !/^s\d+_(pre|post)_/.test(k) && [...TRACE_COLUMNS].some(m => k.endsWith('_' + m))
+    ? k => (/^s\d+_/.test(k) && !/^s\d+_(pre|post)_/.test(k) && [...TRACE_COLUMNS].some(m => k.endsWith('_' + m))) || /^s\d+_(pre|post)_m_(page_ms|ms_per_question)$/.test(k)
     : k => TRACE_COLUMNS.has(k);
   return rows.map(r => Object.fromEntries(Object.entries(r).filter(([k]) => !isTrace(k))));
 }
@@ -91,9 +98,11 @@ const TYPE_COLUMNS = {
     ['att2_pass', 'binary', 'ATT2 answered Disagree (2).'],
     ['stimulus_id', 'category', 'Message shown (bank ID).'],
     ['true_label', 'binary', '1 = smishing, 0 = legitimate (set by the researcher, never shown).'],
-    ['condition', 'category', 'Warning condition for this message.', 'C1; C2; C3; C4; C5; C5p'],
+    ['condition', 'category', 'Warning condition of this message or comprehension screen; varies within participant. The participant\'s assigned cell is in assigned_condition.', 'C1; C2; C3; C4; C5; C5p'],
+    ['assigned_condition', 'category', 'Cell the participant was assigned to: age stratum (y = 18-44, o = 45+), stimulus block and Latin-square arm (for example y-B2). The same value as condition in the surveys and wide CSVs.'],
     ['is_practice', 'binary', '1 = one of the 4 practice messages (exclude from analysis).'],
-    ['trial_index', 'integer', 'Position among the 72 main messages (1-72); blank for practice.'],
+    ['trial_index', 'integer', 'Position among the 72 main messages (1-72), in the order shown; blank for practice messages and comprehension screens. Not the trial_index of the raw events CSV: join on item_index.'],
+    ['item_index', 'integer', 'Stored item number within the session (0 = first item, practice and comprehension screens included). Joins to trial_index in the raw events CSV, with code and session.'],
     ['age_stratum', 'category', 'Age stratum from the Prolific listing.', '18-44; 45+'],
     ['stim_block', 'category', 'Stimulus block (72 messages).', 'A; B'],
     ['arm', 'integer', 'Latin-square arm (1-6).'],
@@ -187,6 +196,7 @@ const TYPE_COLUMNS = {
     ['call_benign_completed_via_callback', 'binary', 'Legitimate calls asking to be called back: the participant reached the real number.', '0 = no; 1 = yes'],
     ['call_points', 'integer', 'Points for the call under the payoff.'], ['call_tts_errors', 'integer', 'Caller lines the voice service failed to render (spoken by the browser instead).'],
     ['call_gate_passed', 'binary', 'Practice call: passed the voice-pipeline gate.', '0 = no; 1 = yes'], ['call_skipped', 'binary', 'Practice retry skipped after a pass.', '1 = yes'],
+    ['call_outages', 'integer', 'Spoken replies lost because the speech service was down. A practice call with one never screens anyone out.'],
     // Training screens.
     ['screen_dwell_ms', 'ms', 'Time on the screen.'], ['screen_clips_ended', 'integer', 'Embedded examples played to the end.'], ['screen_reached_target', 'binary', 'Practice directory: reached the number the screen asks for.', '0 = no; 1 = yes']
   ],
@@ -238,6 +248,9 @@ const TYPE_COLUMNS = {
     ['chat_ms', 'ms', 'Time from the conversation starting to it ending, on the participant\'s clock.'],
     ['chat_ended', 'category', 'How the conversation ended.', 'user = the participant ended it; max = the turn limit was reached; error = the chatbot stopped answering'],
     ['chat_reached_min', 'binary', 'The conversation reached the minimum number of turns.'], ['chat_safety_turns', 'integer', 'Turns answered with the fixed crisis message instead of the chatbot.'],
+    ['chat_first_safety_turn', 'integer', 'Turn number (from 1) that first got the fixed crisis message; blank if none did. Blank with chat_safety_turns above 0 means the row was submitted before this column existed.'],
+    ['chat_turns_after_safety', 'integer', 'Turns the participant took after the first crisis message; blank if none came.'],
+    ['chat_median_since_ms', 'ms', 'Median time from the chatbot\'s message appearing to the participant sending theirs (reading plus writing or speaking), on the participant\'s clock. Blank for rows submitted before this column existed.'],
     ['chat_model', 'category', 'The model that wrote the replies.'], ['chat_prompt_hash', 'category', 'Short hash of the full instruction the chatbot was given (shared, condition, safety, format). It changes when anyone edits an instruction.'],
     ['chat_median_llm_ms', 'ms', 'Median time the model took to reply.'], ['chat_llm_errors', 'integer', 'Replies that failed and were retried or abandoned.'],
     ['chat_stt_errors', 'integer', 'Recordings that could not be turned into text.'], ['chat_tts_errors', 'integer', 'Replies the voice service could not speak.'],
@@ -295,9 +308,10 @@ export function buildCodebook(S, c) {
   // Arm names, when the study gives them (builder studies), so the codebook says what control/treatment/arm3 mean.
   const armName = Object.fromEntries((Array.isArray(c?.design?.conditions) ? c.design.conditions : []).filter(x => x && typeof x.label === 'string' && x.label.trim() && x.label.trim() !== x.id).map(x => [x.id, x.label.trim()]));
   const condValues = conds.map(id => armName[id] ? `${id} = ${armName[id]}` : id).join('; ');
-  add('trials', SHARED_ID.map(r => (r[0] === 'condition' ? [r[0], r[1], r[2], condValues] : r)), 'engine');
-  add('trials', [['trial_index', 'integer', 'Position of the trial within the session (0 = first shown).']], 'engine');
-  add('trials', TYPE_COLUMNS[typeId] || [], typeId);
+  const typeDefines = column => (TYPE_COLUMNS[typeId] || []).some(r => r[0] === column);   // the type's own meaning replaces the shared one
+  add('trials', SHARED_ID.filter(r => !typeDefines(r[0])).map(r => (r[0] === 'condition' ? [r[0], r[1], r[2], condValues] : r)), 'engine');
+  if (!typeDefines('trial_index')) add('trials', [['trial_index', 'integer', 'Position of the trial within the session (0 = first shown).']], 'engine');
+  add('trials', (TYPE_COLUMNS[typeId] || []).map(r => (r[0] === 'assigned_condition' ? [r[0], r[1], r[2], condValues] : r)), typeId);
   if (typeId === 'alert-triage') for (const k of [...new Set((c.alerts || []).flatMap(a => (a.panels || []).map(p => p.key)))]) out.push({ file: 'trials', column: `dwell_${k}_ms`, kind: 'ms', values: '', label: `Time the "${k}" panel was open (from opening to closing, including time scrolled out of view).`, applies_to: 'alerts with that panel', source: typeId },
     { file: 'trials', column: `seen_${k}_ms`, kind: 'ms', values: '', label: `Time the "${k}" panel was open and in view (half of it, or half the window, on screen, with the tab visible). Blank for trials recorded before this was measured.`, applies_to: 'alerts with that panel', source: typeId });
   if (typeId === 'multimodal' && c.decision && Array.isArray(c.decision.options)) { const d = out.find(x => x.column === 'decision' && x.file === 'trials'); if (d) { d.values = c.decision.options.map(o => `${o.value} = ${o.label}`).join('; '); d.label = c.decision.prompt || d.label; } }
@@ -309,6 +323,9 @@ export function buildCodebook(S, c) {
     add('trials', [['cb_row', 'integer', `Latin-square row (sequence) this participant got for the session (Williams design, balanced within condition).`],
       ['cb_sequence', 'list', `The session's ${units} in the order shown, as their positions in the design (> separated; 2>1>3 = the second ${units.slice(0, -1)} first).`]], 'engine');
   }
+
+  const measures = file => { for (const { row, applies } of measureCodebook(file, c, typeId)) add(file, [row], 'behavior measure', applies); };   // only the ones that are on
+  measures('trials');
 
   // ----- surveys CSV -----
   add('surveys', SHARED_ID.map(r => (r[0] === 'condition' ? [r[0], r[1], r[2], condValues] : r)), 'engine');
@@ -328,6 +345,8 @@ export function buildCodebook(S, c) {
     }
   }
   orderEntries('surveys', (c.survey.pre || []).concat(c.survey.post || []), v => v, out);
+
+  measures('surveys');
 
   // ----- wide CSV (one row per participant; column patterns, see wide.mjs) -----
   add('wide', [
@@ -350,6 +369,7 @@ export function buildCodebook(S, c) {
     ['s{n}_quiz_percent', 'number', 'quiz_points / quiz_possible x 100.'], ['s{n}_quiz_to_grade', 'integer', 'Short-text answers waiting to be graded by hand.'],
     ['s{n}_quiz_late', 'integer', 'Answers that arrived after the time limit (scored 0).'], ['s{n}_quiz_unanswered', 'integer', 'Questions left without an answer.']
   ], 'quiz');
+  measures('wide');
   return out;
 }
 

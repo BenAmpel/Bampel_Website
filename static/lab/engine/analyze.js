@@ -5,7 +5,7 @@
 (function (root) {
   'use strict';
   var S = function () { return root.LabStats; };
-  var SKIP_DV = /^(code|test|label|session|trial_index|self_signup|consented|finished|screened_out|returned|panel_.*|external_id|trace_version|.*_id)$/;
+  var SKIP_DV = /^(code|test|label|session|trial_index|item_index|self_signup|consented|finished|screened_out|returned|panel_.*|external_id|trace_version|.*_id)$/;
 
   function fmt(x, d) { if (x == null || !isFinite(x)) return '–'; var a = Math.abs(x); d = d == null ? (a >= 100 ? 1 : a >= 10 ? 2 : 3) : d; return Number(x).toFixed(d).replace(/^-0(\.0+)?$/, '0'); }
   function pfmt(p) { return !isFinite(p) ? '–' : p < 0.001 ? '< .001' : '= ' + p.toFixed(3).replace(/^0/, ''); }

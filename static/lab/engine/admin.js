@@ -21,6 +21,13 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function fmt(ms) { return ms ? new Date(ms).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : ''; }
   function err(msg) { $('err').textContent = msg || ''; if (msg) $('err').scrollIntoView({ block: 'nearest' }); }
+  // When the lab can send email (mail.mjs), the server has already emailed the link and says so (r.emailed). The link is
+  // still shown with a Copy button and a mailto link, so the owner can send it themselves if the email did not go out.
+  function mailNote(r, email) {
+    if (r.emailed) return '<p><strong>Emailed to ' + esc(email) + '.</strong> You do not need to send it yourself. The link is below in case it does not arrive.</p>';
+    if (r.emailError) return '<p class="error">The email to ' + esc(email) + ' did not go out (' + esc(r.emailError) + '). Copy the link and send it yourself.</p>';
+    return '';
+  }
   function clone(x) { return JSON.parse(JSON.stringify(x)); }
   var BASE = studyId ? '/api/lab/' + studyId + '/admin/' : '/api/lab/_lab/';
   function call(path, body) {
@@ -52,12 +59,42 @@
     var read = data instanceof Blob ? data.text() : Promise.resolve(String(data));
     read.then(function (text) {
       if (text.search(LabSeal.RE) < 0) return saveRaw(data, name, type);
+      // A bonus upload file is only useful with the real participant IDs: it is never saved with encrypted ones in it.
+      var bonus = /prolific_bonus(_[0-9-]+)?\.csv$/i.test(name);
+      if (bonus && !LabSeal.loaded()) return err('The participant IDs in this file are encrypted, so nothing was saved. Load the study\'s key file under More → Encryption, then download the bonus file again.');
       if (!LabSeal.loaded()) { saveRaw(data, name, type); return err('This file has encrypted values (they start with "sealed:v1"). To open them, unlock More → Encryption with the study\'s key file and download again, or run node scripts/lab/seal.mjs open.'); }
       return LabSeal.openText(text, /\.jsonl?$/i.test(name) ? 'json' : 'csv').then(function (r) {
+        if (bonus) return saveBonus(text, r, name, type);
         saveRaw(new Blob([r.text], { type: (data instanceof Blob && data.type) || type || 'text/plain' }), name, type);
         if (r.other) err(r.other + ' value' + (r.other === 1 ? ' was' : 's were') + ' encrypted with a different key and ' + (r.other === 1 ? 'was' : 'were') + ' left as is. Unlock with the older key file to open ' + (r.other === 1 ? 'it' : 'them') + '.');
       });
     }).catch(function (e) { err(e.message); });
+  }
+  // A bonus file never holds a token, and two bonus files from the same study never list the same person (after a key change
+  // the file is downloaded once per key file). Each line goes in exactly one file: an ID opened with the loaded key goes in
+  // that key's file; an ID needing another key file is left out and counted; an ID stored before encryption was turned on goes
+  // only in the file made with the study's current key.
+  function saveBonus(text, r, name, type) {
+    var cur = (typeof getJSON === 'function' ? getJSON('seal') : Promise.resolve(null)).then(null, function () { return null; });
+    return cur.then(function (s) {
+      var src = text.split('\n'), out = r.text.split('\n');
+      if (src.length !== out.length) return err('The bonus file could not be matched line by line, so nothing was saved. Download it again.');
+      var mine = (LabSeal.loaded() || {}).kid, current = s && s.enabled ? s.kid : null, older = !!(current && mine && mine !== current);
+      var keep = [], other = 0, plainElsewhere = 0;
+      out.forEach(function (l, i) {
+        if (!l) return;
+        if (l.search(LabSeal.RE) >= 0) { other++; return; }
+        if (older && src[i].search(LabSeal.RE) < 0) { plainElsewhere++; return; }
+        keep.push(l);
+      });
+      var n = function (k, one, many) { return k + ' ' + (k === 1 ? one : many); };
+      var notes = [];
+      if (other) notes.push(n(other, 'participant ID is', 'participant IDs are') + ' encrypted with a different key and not in this file. Load that key file and download again: that file lists only ' + (other === 1 ? 'it' : 'them') + '.');
+      if (plainElsewhere) notes.push(n(plainElsewhere, 'participant', 'participants') + ' from before encryption was turned on ' + (plainElsewhere === 1 ? 'is' : 'are') + ' only in the file downloaded with the current key (' + current + '), so ' + (plainElsewhere === 1 ? 'is' : 'are') + ' not repeated here.');
+      if (!keep.length) return err('Nothing was saved. ' + notes.join(' '));
+      saveRaw(new Blob([keep.join('\n') + '\n'], { type: type || 'text/csv' }), name, type);
+      if (notes.length) err(notes.join(' '));
+    });
   }
   function saveRaw(data, name, type) {
     var a = document.createElement('a'); a.href = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type: type })); a.download = name; document.body.appendChild(a); a.click();
@@ -160,12 +197,12 @@
       '<div class="section"><h2>Create pilot access codes</h2><p class="muted">For pilots and team testing without a roster. Mark them as test so they are excluded from the counts and can be deleted in one step. Gap days sets the minimum wait between sessions (0 for piloting).</p>' +
       '<form class="row" id="createform"><label>How many <input class="w90" type="number" id="count" min="1" max="300" value="3"></label><label>Label (optional) <input class="w160" type="text" id="label" placeholder="pilot-oct"></label>' +
       '<label>Gap days <input class="w90" type="number" id="gap" min="0" max="60" placeholder="default"></label><label class="check"><input type="checkbox" id="test" checked> Test codes</label><button type="submit">Create</button></form><div id="created" class="keybox" hidden></div></div></section>' +
-    '<section data-tab="content" hidden><p class="muted" id="contentinfo"></p><div id="contentwarn"></div><p class="ok" id="say" role="status"></p><div class="editgrid"><nav class="tabs sub" id="subtabs" aria-label="Edit study sections"></nav><div class="editpane"><div id="viewsw"></div><fieldset class="fs-plain" id="editor"></fieldset></div></div>' +
+    '<section data-tab="content" hidden><p class="muted" id="contentinfo"></p><div id="contentwarn"></div><div id="launchcheck"></div><p class="ok" id="say" role="status"></p><div class="editgrid"><nav class="tabs sub" id="subtabs" aria-label="Edit study sections"></nav><div class="editpane"><div id="viewsw"></div><fieldset class="fs-plain" id="editor"></fieldset></div></div>' +
       '<div class="savebar" id="savebar" data-role="editor"><span id="dirty" class="muted">No unsaved changes.</span><input type="text" id="note" class="grow" placeholder="What changed? (optional, shown in the activity log)">' +
       '<button type="button" class="secondary" id="discard" disabled>Discard changes</button><button type="button" id="save" disabled>Save changes</button></div>' +
       '<div class="section"><h2>Versions</h2><p class="muted">Every save makes a new version. Restoring an old version saves it again as the newest version, so nothing is lost. Each answer records the version it was collected under.</p><div class="table-wrap"><table id="vtbl"></table></div></div>' +
     '</section>' +
-    '<section data-tab="team" hidden><h2>Researchers on this study</h2><p class="muted">People with a researcher account (email and password). Add someone by email: a new person gets an invitation link for you to send, and sees this study only. ' +
+    '<section data-tab="team" hidden><h2>Researchers on this study</h2><p class="muted">People with a researcher account (email and password). Add someone by email: a new person <span id="memmail">gets an invitation link</span>, and sees this study only. ' +
       'Viewers see progress and download data; editors also edit the content; managers also handle students and the extra-credit list; owners can do everything, including deleting data and managing this list.</p>' +
       '<div class="table-wrap"><table id="memtbl"></table></div>' +
       '<form class="row" id="memform"><label>Email <input class="w220" type="text" id="memail" autocomplete="off"></label><label>Name <input class="w160" type="text" id="mname" autocomplete="off" placeholder="for new accounts"></label>' +
@@ -267,7 +304,8 @@
     return new Promise(function (res) {
       if (types[type]) return res(types[type]);
       var s = document.createElement('script'); s.src = '/lab/engine/types/' + type + '-admin.js';
-      s.onload = function () { var p = types[type] || {}; Promise.all((p.scripts || []).map(loadScript)).then(function () { res(p); }); };   // a plugin's helper scripts load before its first render s.onerror = function () { res({}); };
+      s.onload = function () { var p = types[type] || {}; Promise.all((p.scripts || []).map(loadScript)).then(function () { res(p); }); };   // a plugin's helper scripts load before its first render
+      s.onerror = function () { res({}); };   // no plugin file (or it failed to load): open the console without the type's extras
       document.head.appendChild(s);
     });
   }
@@ -276,7 +314,7 @@
   }
   function start() {
     err();
-    loadScript('/lab/engine/logic.js').then(function () { return getJSON('me'); }).then(function (m) {
+    Promise.all([loadScript('/lab/engine/logic.js'), getJSON('me')]).then(function (r) { return r[1]; }).then(function (m) {
       me = m;
       return loadPlugin(m.study.type).then(function (p) {
         plugin = p;
@@ -542,6 +580,9 @@
   function loadBackup() {
     getJSON('backup-status').then(function (b) {
       $('bkstatus').innerHTML = b.lastRunAt ? 'Last backup run ' + esc(fmt(b.lastRunAt)) + (b.complete ? ' (complete)' : ' (catching up: ' + b.pending + ' records left)') + '. Last complete copy: ' + esc(fmt(b.lastCompleteAt) || 'not yet') + '. Records in backup: ' + b.keysInMirror + ' of ' + b.keysInStudy + '.' : 'No backup has run yet. The first hourly run happens within an hour, or click "Run backup now".';
+      // The hourly backup stays on Netlify. Remind the owner to keep a copy elsewhere (alerts.mjs emails the same reminder weekly).
+      var stale = !b.lastDownloadAt || Date.now() - b.lastDownloadAt > 7 * 86400000;
+      $('bkstatus').innerHTML += '<br>' + (stale ? '<strong>' + (b.lastDownloadAt ? 'The last complete backup download was ' + esc(fmt(b.lastDownloadAt)) + ', more than a week ago.' : 'No complete backup has been downloaded yet.') + '</strong> Download one and save it to GSU-approved storage.' : 'Last complete backup download: ' + esc(fmt(b.lastDownloadAt)) + '.');
     }).catch(function (e) { $('bkstatus').textContent = e.message; });
   }
   $('bkrun').addEventListener('click', function () {
@@ -687,7 +728,7 @@
   // A plugin's subtabs: a list, or a function of the content (the Builder tab shows only for studies it can draw).
   function pluginSubs() { return (typeof plugin.subtabs === 'function' ? plugin.subtabs(draft || {}) : plugin.subtabs) || []; }
   // The side list is drawn in the order a participant meets it. subs() keeps its order; only the drawing is grouped.
-  var GROUP = { consent: 'before', pre: 'before', post: 'after', text: 'throughout', environment: 'delivery', order: 'delivery' };
+  var GROUP = { consent: 'before', pre: 'before', post: 'after', text: 'throughout', environment: 'delivery', measures: 'delivery', order: 'delivery' };
   function subGroups() {
     var list = subs();
     return ['before', 'study', 'after', 'throughout', 'delivery'].map(function (g) {
@@ -698,7 +739,7 @@
   }
   // The default section: the study type's first section (Builder on builder studies); with none, the first one drawn.
   function firstSub() { var f = subs()[0][0]; return GROUP[f] ? subGroups()[0][1][0][0] : f; }
-  function subs() { return pluginSubs().concat([['pre', 'Start-of-session survey'], ['post', 'End-of-session survey'], ['consent', 'Sign-up & consent'], ['environment', 'Devices & timing']].concat(me && /^(multimodal|vignettes)$/.test(me.study.type) ? [['order', 'Block order']] : []).concat([['text', 'Screen text']])); }
+  function subs() { return pluginSubs().concat([['pre', 'Start-of-session survey'], ['post', 'End-of-session survey'], ['consent', 'Sign-up & consent'], ['environment', 'Devices & timing'], ['measures', 'Behavior measures']].concat(me && /^(multimodal|vignettes)$/.test(me.study.type) ? [['order', 'Block order']] : []).concat([['text', 'Screen text']])); }
   // The rows of a Williams design (as netlify/lib/lab/latin.mjs builds them), for the preview on the Block order tab.
   function williams(n) {
     var first = [0], k, rows = [], r;
@@ -707,10 +748,11 @@
     return n % 2 ? rows.concat(rows.map(function (x) { return x.slice().reverse(); })) : rows;
   }
   function loadContent(force) {
+    loadChecklist();
     if (draft && !force) return renderEditor();
     Promise.all([getJSON('content'), getJSON('content-history'), getJSON('participants')]).then(function (res) {
       var c = res[0];
-      META = { text: c._textFields, type: c._meta || {}, conditions: c._conditions || [], rules: c._surveyRules || [], qtypes: c._questionTypes || Object.keys(QTYPE_LABEL), presets: c._panelPresets || [], languages: c._languages || null };
+      META = { text: c._textFields, type: c._meta || {}, conditions: c._conditions || [], rules: c._surveyRules || [], qtypes: c._questionTypes || Object.keys(QTYPE_LABEL), presets: c._panelPresets || [], languages: c._languages || null, measures: c._measures || [] };
       Object.keys(c).forEach(function (k) { if (k[0] === '_') delete c[k]; });
       A.locked = !!c.locked; delete c.locked;   // the structure lock (a builder study with real participants), not part of the content
       saved = c; draft = clone(saved); A.draft = draft; setDirty(false);
@@ -736,6 +778,47 @@
       renderEditor();
     }).catch(function (e) { err(e.message); });
   }
+  // ---------- Ready to launch (netlify/lib/lab/checklist.mjs) ----------
+  // A list at the top of Edit study while the study has no real sign-ups: what is done, what is not, and a Fix button that
+  // opens the place to do it. It reads the saved version of the study, so it follows each save.
+  var CHECK_FOCUS = { irb: '[data-path="consent.approved"]', panel: '[data-path="enrollment.panel.completionCode"]', quota: '[data-quota="total"]',
+    minutes: '[data-path="minutesPerSession"]', prompts: '[data-path="chat.promptsReviewed"]', preview: '#preview', selftest: '#selftest' };
+  var CHECK = [];
+  function fixAllowed(fix) { return !fix || (fix.focus === 'preview' ? can('editor') : fix.focus === 'selftest' ? can('owner') : true); }
+  function renderChecklist() {
+    var box = $('launchcheck');
+    if (!box) return;
+    if (!CHECK.length || (me && me.live === true)) { box.innerHTML = ''; return; }
+    var done = CHECK.filter(function (i) { return i.ok; }).length, todo = CHECK.filter(function (i) { return !i.ok && i.level === 'required'; }).length;
+    box.innerHTML = '<section class="launch" aria-labelledby="launchhead"><h2 id="launchhead">Ready to launch: ' + done + ' of ' + CHECK.length + ' done</h2>' +
+      '<p class="muted">' + (todo ? todo + (todo === 1 ? ' required item is' : ' required items are') + ' still to do before you list the study or invite participants.' : 'Every required item is done.') + ' This list follows the saved version of the study.</p>' +
+      '<ul class="launch-list">' + CHECK.map(function (i, n) {
+        return '<li class="launch-item" data-check="' + esc(i.id) + '" data-ok="' + (i.ok ? '1' : '0') + '"><span class="launch-mark" aria-hidden="true">' + (i.ok ? '&#10003;' : '&#9675;') + '</span>' +
+          '<div class="launch-body"><p class="launch-title"><strong>' + esc(i.label) + '</strong> <span class="launch-state">' + (i.ok ? 'Done' : 'To do') + '</span> <span class="pill">' + (i.level === 'required' ? 'Required' : 'Recommended') + '</span></p>' +
+          '<p class="muted launch-detail">' + esc(i.detail) + '</p></div>' +
+          (!i.ok && fixAllowed(i.fix) ? '<button type="button" class="secondary small" data-fix="' + n + '" aria-label="Fix: ' + esc(i.label) + '">Fix</button>' : '') + '</li>';
+      }).join('') + '</ul></section>';
+  }
+  function loadChecklist() {
+    if (!$('launchcheck')) return Promise.resolve();
+    return getJSON('checklist').then(function (r) { CHECK = r.items || []; renderChecklist(); }).catch(function () { CHECK = []; renderChecklist(); });
+  }
+  // Opens the tab and section named in the item's fix, then puts focus on the control to use.
+  function goFix(fix) {
+    if (fix.tab === 'content' && fix.sub && subs().some(function (s) { return s[0] === fix.sub; })) sub = fix.sub;
+    showTab(fix.tab);
+    if (fix.focus === 'selftest') { var d = document.querySelector('.testing-tools'); if (d) d.open = true; }
+    var tries = 0;
+    (function focus() {
+      var el = fix.focus && CHECK_FOCUS[fix.focus] ? document.querySelector(CHECK_FOCUS[fix.focus]) : null;
+      if (el && !el.closest('[hidden]')) { el.focus(); if (el.scrollIntoView) el.scrollIntoView({ block: 'center' }); return; }
+      if (++tries < 40) setTimeout(focus, 50);
+    })();
+  }
+  $('launchcheck').addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('button[data-fix]'); if (!b || !CHECK[Number(b.getAttribute('data-fix'))]) return;
+    goFix(CHECK[Number(b.getAttribute('data-fix'))].fix);
+  });
   // The owner's way out of a structure lock set by mistake (route structure-reset, refused while real participants remain).
   $('contentwarn').addEventListener('click', function (e) {
     if (!e.target.closest || !e.target.closest('#unlock')) return;
@@ -928,7 +1011,8 @@
       var en = draft.enrollment;
       h = '<h3 style="margin:0 0 8px">Sign-up</h3>' +
         checkbox('data-path="enrollment.open" data-bool="1"', en.open, 'Anyone with an email address at these domains can sign up (no list needed)') +
-        '<p class="muted">Participants type their email each session; the first time, they confirm it. There is no verification email, so the study relies on people entering their own address. Emails added on the Students tab can always sign in, even with sign-up off.</p>' +
+        checkbox('data-path="enrollment.verifyEmail" data-bool="1"', en.verifyEmail === true, 'Confirm each sign-in with a code emailed to the participant') +
+        '<p class="muted">Participants type their email each session. ' + (en.verifyEmail ? 'Each time, the lab emails them a 6-digit code to type in, so nobody can sign in with someone else\'s address. Turn this on for any study that gives credit or pay. It needs the lab\'s email to be set up: try it with Preview before you list the study.' : 'The first time, they confirm it. Without a code, the study relies on people entering their own address, so anyone who knows a classmate\'s email could sign in as them. Turn on the code for any study that gives credit or pay.') + ' Emails added on the Students tab can always sign in, even with sign-up off.</p>' +
         '<div class="grid3">' + field('Email domains (one per line, no @)', '<textarea data-domains="1" rows="3" class="mono">' + esc(en.domains.join('\n')) + '</textarea>') +
         field('Gap days between sessions (self sign-ups)', num('enrollment.gapDays', en.gapDays, 0, 60)) + field('Label for self sign-ups', inp('enrollment.label', en.label || '')) + '</div>' +
         '<div class="grid3">' + field('Study password (optional)', inp('enrollment.passcode', en.passcode || '', ' autocomplete="off" spellcheck="false"')) + '</div>' +
@@ -943,9 +1027,11 @@
             checkbox('data-path="consent.recording.required" data-bool="1"', draft.consent.recording.required, 'Required to take part (if unticked, people who decline type instead of speaking)') +
             '<p class="muted">Recordings stay on the lab server, are listed under Recordings &amp; calls (managers and owners), and are never copied to the hourly backup. Delete them on the schedule your IRB approved.</p>' : '') : '') +
         '<h3 style="margin:20px 0 8px">Consent</h3>' + field('Minutes per session (write {minutes} in any text to insert it)', num('minutesPerSession', draft.minutesPerSession, 1, 180)) +
+        '<p class="muted">If the study uses the AI chatbot, voice or speech services, or media hosted by another company, the consent text should name those services and say what they receive.</p>' +
         field('Consent text (leave a blank line between paragraphs; email addresses become links)', '<textarea id="consenttext" rows="14">' + esc(draft.consent.paragraphs.join('\n\n')) + '</textarea>') +
         field('Agreement checkbox label', inp('consent.agreeLabel', draft.consent.agreeLabel)) +
-        checkbox('data-path="consent.approved" data-bool="1"', draft.consent.approved, 'This is the IRB-approved consent text (removes the "draft" banner participants see)');
+        checkbox('data-path="consent.approved" data-bool="1"', draft.consent.approved, 'This is the IRB-approved consent text (removes the "draft" banner participants see)') +
+        '<div class="grid3">' + field('IRB protocol number (optional, shown in the Ready to launch list)', inp('consent.irbProtocol', draft.consent.irbProtocol || '', ' maxlength="60" autocomplete="off"')) + '</div>';
     } else if (sub === 'order') {
       var dz = draft.design || {}, blocks = me.study.type === 'multimodal';
       h = '<h3 style="margin:0 0 8px">Latin square</h3>' +
@@ -959,6 +1045,19 @@
           return '<details class="vcard"' + (i === 0 ? ' open' : '') + '><summary>Session ' + (i + 1) + ': ' + rows.length + ' orders of ' + units.length + ' ' + (blocks ? 'blocks' : 'items') + '</summary><div class="table-wrap"><table><tr><th>Order</th><th>Shown as</th></tr>' +
             rows.slice(0, 24).map(function (r, k) { return '<tr><td>' + (k + 1) + '</td><td class="wrap-cell">' + r.map(function (x) { return esc(units[x]); }).join(' → ') + '</td></tr>'; }).join('') + '</table></div></details>';
         }).join('');
+    } else if (sub === 'measures') {
+      var bm = draft.measures || (draft.measures = {});
+      if (!bm.on) bm.on = {};
+      if (!bm.consent) bm.consent = {};
+      h = '<p class="muted">Extra measures of how people work through the study. All are off unless you turn them on here. Each one you turn on adds a line to the consent page and <code>m_</code> columns to the exports. Turning one on may need an IRB amendment first; the change does not touch your IRB-approved box.</p>' +
+        (META.measures || []).map(function (m) {
+          var on = bm.on[m.key] === true;
+          return checkbox('data-path="measures.on.' + m.key + '" data-bool="1"', on, '<strong>' + esc(m.label) + '</strong>') +
+            '<p class="muted">' + esc(m.help) + (m.key === 'attention' ? ' <em>Page times are kept only for participants who agree after you turn it on. The rest is worked out at export from saved answers, for all participants.</em>' : m.needsConsent ? ' <em>Made only for participants who agree after you turn it on.</em>' : ' <em>Worked out at export from data the study already keeps, for all participants, earlier ones included.</em>') + '</p>' +
+            (on ? field('Line on the consent page', area('measures.consent.' + m.key, bm.consent[m.key] || m.consent, 2)) : '') +
+            (on && m.threshold ? field('Fastest believable answer to an item, in ms (' + m.threshold.lo + ' to ' + m.threshold.hi + ')', num('measures.minAnswerMs', bm.minAnswerMs != null ? bm.minAnswerMs : m.threshold.def, m.threshold.lo, m.threshold.hi)) : '');
+        }).join('') +
+        '<p class="muted">These switches control the summaries, not the event log: every study already records mouse movement, key timing (never which letter), pastes and time away from the page. Turning a measure off hides its columns; summaries already stored are kept and come back if you turn it on again. The codebook download describes each column.</p>';
     } else if (sub === 'environment') {
       var ev = draft.environment || (draft.environment = { preload: false });
       h = '<h3 style="margin:0 0 8px">Devices and browsers</h3>' +
@@ -1116,6 +1215,11 @@
   });
 
   // ---------- team ----------
+  function loadMailNote() {
+    getJSON('mail-on').then(function (r) {
+      $('memmail').textContent = r && r.configured ? 'is emailed an invitation link as soon as you add them (the link is also shown here)' : 'gets an invitation link for you to send';
+    }).catch(function () {});
+  }
   function loadMembers() {
     getJSON('members').then(function (rows) {
       $('memtbl').innerHTML = '<tr><th>Researcher</th><th>Access</th><th>Status</th><th></th></tr>' + rows.map(function (m) {
@@ -1131,7 +1235,7 @@
       var out = $('memout');
       if (r.link) {
         var url = location.origin + r.link.path;
-        out.innerHTML = '<div class="warn"><strong>Invitation for ' + esc(r.member.email) + '.</strong> Copy it now and send it to them yourself; it works once for 7 days.<p><input type="text" readonly class="mono w100" value="' + esc(url) + '" aria-label="Invitation link" id="memlink"></p></div>';
+        out.innerHTML = '<div class="warn">' + mailNote(r, r.member.email) + '<strong>Invitation for ' + esc(r.member.email) + '.</strong> ' + (r.emailed ? 'It works once for 7 days.' : 'Copy it now and send it to them yourself. It works once for 7 days.') + '<p><input type="text" readonly class="mono w100" value="' + esc(url) + '" aria-label="Invitation link" id="memlink"></p></div>';
         $('memlink').select();
       } else out.innerHTML = '<p class="muted">' + esc(r.member.email) + ' now has ' + esc(r.member.role) + ' access.</p>';
       $('memail').value = ''; $('mname').value = ''; loadMembers();
@@ -1143,7 +1247,7 @@
     postJSON('member-set', { email: em, role: null }).then(loadMembers).catch(function (x) { err(x.message); });
   });
   function loadTeam() {
-    loadMembers();
+    loadMailNote(); loadMembers();
     getJSON('team').then(function (rows) {
       $('teamtbl').innerHTML = '<tr><th>Name</th><th>Access</th><th>Added</th><th>Last active</th><th></th></tr>' + rows.map(function (m) {
         return '<tr><td>' + esc(m.name) + '</td><td>' + esc(m.role) + '</td><td>' + esc(fmt(m.createdAt)) + ' by ' + esc(m.createdBy) + '</td><td>' + esc(fmt(m.lastUsedAt)) + '</td><td><button type="button" class="danger secondary small" data-rm="' + m.id + '" data-name="' + esc(m.name) + '">Remove</button></td></tr>';
@@ -1177,11 +1281,20 @@
       $('sealstatus').innerHTML = s.enabled
         ? '<p><strong>On.</strong> New values are encrypted with key <code>' + esc(s.kid) + '</code>, set ' + esc(fmt(s.setAt)) + ' by ' + esc(s.setBy || '') + '.</p>'
         : '<div class="warn">Off. Emails, panel IDs and free-text answers are stored in readable form. An owner can turn encryption on below.</div>';
+      if (!s.enabled && !s.unsealedOk && !s.live) $('sealstatus').innerHTML += '<div class="warn">New participants cannot sign up until you add an encryption key or choose to run without one.</div>' + (can('owner') ? '<p><button type="button" class="secondary small" id="sealnokey">Run without a key</button></p>' : '');
+      if (!s.enabled && s.unsealedOk && can('owner')) $('sealstatus').innerHTML += '<p class="muted">This study may take sign-ups without a key. <button type="button" class="secondary small" id="sealnokeyoff">Require a key again</button></p>';
       if (prev.length) $('sealstatus').innerHTML += '<p class="muted">Older keys (values saved while they were in use need their file): ' + prev.map(function (k) { return '<code>' + esc(k) + '</code>'; }).join(', ') + '</p>';
       $('sealoff').hidden = !s.enabled;
       $('sealbrowser').hidden = !s.enabled; $('sealreq').checked = !!s.requireBrowser;
     }).catch(function (e) { err(e.message); });
   }
+  $('sealstatus').addEventListener('click', function (e) {
+    var id = e.target && e.target.id;
+    if (id === 'sealnokey') {
+      if (prompt('Participants\' emails, panel IDs and free-text answers will be stored in readable form. Type NO KEY to run this study without a key.') !== 'NO KEY') return;
+      postJSON('seal-set', { allowUnsealed: true, confirm: 'NO KEY' }).then(loadSeal).catch(function (x) { err(x.message); });
+    } else if (id === 'sealnokeyoff') postJSON('seal-set', { allowUnsealed: false }).then(loadSeal).catch(function (x) { err(x.message); });
+  });
   $('sealreq').addEventListener('change', function () {
     var on = this.checked; err();
     if (on && !confirm('Refuse answers from browsers that cannot encrypt? Participants on older browsers will be asked to switch browsers before they start.')) { this.checked = false; return; }
@@ -1221,18 +1334,26 @@
     }).catch(function (e) { err(e.message); });
   });
   var pendingPub = null;
+  // Setting a key on a study that already has another one asks the owner to type REPLACE first (the server answers 409 replace_key).
+  function setSealKeyConfirmed(pub) {
+    return postJSON('seal-set', { publicKey: pub }).catch(function (e) {
+      if (e.code !== 'replace_key') throw e;
+      if (prompt('This study already seals with another key. Data sealed from now on needs the new private key. Type REPLACE to continue.') !== 'REPLACE') return null;
+      return postJSON('seal-set', { publicKey: pub, confirm: 'REPLACE' });
+    });
+  }
   $('sealcheck').addEventListener('change', function () {
     err(); var input = this;
     readKeyFile(input).then(loadKeyText).then(function (k) {
       if (!pendingKid || k.kid !== pendingKid) throw new Error('That is not the key file just made (' + (pendingKid || 'none') + '). Choose the file that was downloaded.');
-      return postJSON('seal-set', { publicKey: pendingPub });
+      return setSealKeyConfirmed(pendingPub);
     }).then(function () { pendingKid = pendingPub = null; $('sealconfirm').hidden = true; loadSeal(); }).catch(function (e) { err(e.message); });
   });
   $('sealpubform').addEventListener('submit', function (e) {
     e.preventDefault(); err();
     var pub = $('sealpub').value.trim(); if (!pub) return err('Paste the public key.');
     if (!confirm('Encrypt new values with this key? Make sure you hold its private key file.')) return;
-    postJSON('seal-set', { publicKey: pub }).then(function () { $('sealpub').value = ''; loadSeal(); }).catch(function (e) { err(e.message); });
+    setSealKeyConfirmed(pub).then(function () { $('sealpub').value = ''; loadSeal(); }).catch(function (e) { err(e.message); });
   });
   $('sealoff').addEventListener('click', function () {
     if (!confirm('Stop encrypting? New emails, panel IDs and free-text answers will be stored in readable form. Values already encrypted stay encrypted.')) return;
@@ -1332,11 +1453,11 @@
         }).join('') + (rows.length ? '' : '<tr><td colspan="5" class="muted">No researchers yet. Invite one below.</td></tr>');
       }).catch(function (e) { err(e.message); });
     }
-    // The link is shown with a Copy button and a mailto link to the invitee, so the owner sends it from their own mail app.
+    // The link is shown with a Copy button and a mailto link, so the owner can send it themselves (see mailNote).
     function linkPanel(r, what, email, name) {
       var url = location.origin + r.link.path, days = Math.round((r.link.expiresAt - Date.now()) / 3600000);
       var body = 'Hello ' + (name || '') + ',\n\nHere is your link for the CCAIR Behavioral Lab (' + what + '). It works once and expires in ' + (days >= 48 ? Math.round(days / 24) + ' days' : days + ' hours') + ':\n\n' + url + '\n\nBen';
-      return '<div class="warn"><strong>' + esc(what) + ' for ' + esc(email) + '.</strong> Copy it now: it is not shown again, though you can make a new one at any time.' +
+      return '<div class="warn">' + mailNote(r, email) + '<strong>' + esc(what) + ' for ' + esc(email) + '.</strong> ' + (r.emailed ? 'It is not shown again, though you can make a new one at any time.' : 'Copy it now: it is not shown again, though you can make a new one at any time.') +
         '<p><input type="text" readonly class="mono w100" id="linkbox" value="' + esc(url) + '" aria-label="Link"></p>' +
         '<div class="row"><button type="button" id="linkcopy">Copy link</button><a href="mailto:' + encodeURIComponent(email).replace(/%40/g, '@') + '?subject=' + encodeURIComponent('CCAIR Behavioral Lab') + '&amp;body=' + esc(encodeURIComponent(body)) + '">Email this invitation</a></div><p class="muted" id="linkstate" role="status"></p></div>';
     }
@@ -1519,7 +1640,36 @@
         });
       }).catch(function (x) { err(x.message); $('ifile').focus(); });
     });
+    // Listing a study on the public lab page: the required items of its Ready to launch list are checked first. When some are not
+    // done, an inline panel lists them and "List anyway" needs a typed reason, which goes to the study's activity log.
+    function setListed(id, on, reason) {
+      var body = { id: id, listed: on }; if (reason) body.reason = reason;
+      return postJSON('update', body).then(list).catch(function (x) { err(x.message); });
+    }
+    function listGate(id, at) {
+      var s = ROWS.filter(function (x) { return x.id === id; })[0] || { name: id, paths: {} }, box = $('clonebox');
+      err(); box.innerHTML = '';
+      getJSON('checklist?id=' + encodeURIComponent(id)).then(function (r) {
+        var todo = (r.items || []).filter(function (i) { return i.level === 'required' && !i.ok; });
+        if (!todo.length) return setListed(id, true, '');
+        box.innerHTML = '<form class="qcard" id="lgf" aria-labelledby="lghead"><h3 id="lghead" tabindex="-1">' + esc(s.name) + ' is not ready to list</h3>' +
+          '<p>' + todo.length + (todo.length === 1 ? ' required item is' : ' required items are') + ' not done:</p>' +
+          '<ul>' + todo.map(function (i) { return '<li><strong>' + esc(i.label) + '.</strong> ' + esc(i.detail) + '</li>'; }).join('') + '</ul>' +
+          '<p class="muted">Finish these on the study\'s Edit study page, or list it anyway and say why. Your reason is saved in the study\'s activity log.</p>' +
+          '<label class="f">Why list it now? (required to list anyway)<input type="text" id="lgreason" maxlength="300" autocomplete="off"></label>' +
+          '<div class="row"><button type="submit" class="danger">List anyway</button>' + (s.paths && s.paths.admin ? '<a class="btn secondary" href="' + esc(s.paths.admin) + '">Open the study\'s admin page</a>' : '') + '<button type="button" class="secondary" id="lgcancel">Cancel</button></div></form>';
+        $('lghead').focus();
+        $('lgcancel').addEventListener('click', function () { box.innerHTML = ''; at.focus(); });
+        $('lgf').addEventListener('submit', function (ev) {
+          ev.preventDefault(); err();
+          var reason = $('lgreason').value.trim();
+          if (reason.length < 5) { err('Type a reason of at least a few words to list this study anyway.'); $('lgreason').focus(); return; }
+          box.innerHTML = ''; setListed(id, true, reason);
+        });
+      }).catch(function (x) { err('Could not check whether ' + s.name + ' is ready to list: ' + x.message + ' Try again.'); });
+    }
     $('stbl').addEventListener('click', function (e) {
+      var lg = e.target.getAttribute && e.target.getAttribute('data-list'); if (lg && lg.split('|')[1] === '1') return listGate(lg.split('|')[0], e.target);
       var sum = e.target.getAttribute && e.target.getAttribute('data-sum'); if (sum) return loadSum(sum);
       var cl = e.target.getAttribute && e.target.getAttribute('data-clone'); if (cl) return cloneForm(cl, e.target);
       var dl = e.target.getAttribute && e.target.getAttribute('data-del'); if (dl) return deleteForm(dl, e.target);

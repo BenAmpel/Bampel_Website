@@ -11,6 +11,7 @@ import { buildCodebook } from '../../netlify/lib/lab/codebook.mjs';
 import { TYPES } from '../../netlify/lib/lab/types/index.mjs';
 import { TEMPLATES } from '../../netlify/lib/lab/templates.mjs';
 import { memStore } from './memstore.mjs';
+import { allowUnsealed, allowUnsealedHttp } from './seal-helpers.mjs';
 
 const type = TYPES.multimodal;
 const base = C.normalize(structuredClone(TEMPLATES['image-video'].content()), type);
@@ -30,6 +31,7 @@ async function study(id, { builder, approved, pre }) {
   c.consent = { ...(c.consent || {}), approved: !!approved };
   const r = await C.saveContent(store, type, c, 'T', 0);
   assert(r.ok, JSON.stringify(r.errors));
+  await allowUnsealed(store);   // these tests are about the consent gate, not encryption
   return S;
 }
 const tries = S => [

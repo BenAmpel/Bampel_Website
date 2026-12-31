@@ -13,7 +13,7 @@ import { JSDOM } from 'jsdom';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SITE = path.resolve(process.env.BREADCRUMB_SITE || path.join(ROOT, 'public'));
 const ORIGIN = 'https://bampel.com';
-const PAGES = ['lab/index.html', 'lab/guide/index.html', 'lab/analysis/index.html', 'lab/support/index.html'];
+const PAGES = ['lab/index.html', 'lab/guide/index.html', 'lab/analysis/index.html', 'lab/support/index.html', 'lab/codebook/index.html', 'lab/codebook/games/index.html'];
 const load = (file) => new JSDOM(fs.readFileSync(path.join(SITE, file), 'utf8')).window.document;
 
 function meta(doc, attr, name) {

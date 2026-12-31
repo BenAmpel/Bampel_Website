@@ -1,0 +1,368 @@
+<!doctype html>
+<!-- Generated from static/lab/CODEBOOK.md by scripts/lab/codebook-pages.mjs. Edit the .md file, not this page. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab export codebook | CCAIR Behavioral Lab</title>
+<link rel="icon" href="/lab/assets/brand/favicon.svg" type="image/svg+xml">
+<link rel="icon" type="image/png" sizes="32x32" href="/lab/assets/brand/favicon-32.png">
+<link rel="apple-touch-icon" href="/lab/assets/brand/touch-icon-180.png">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b1630" media="(prefers-color-scheme: dark)">
+<meta name="description" content="What each column means in the CSV files you download from the CCAIR Behavioral Lab: trials, surveys, raw events, and the measures of each study type.">
+<link rel="canonical" href="https://bampel.com/lab/codebook/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="CCAIR, Center for CyberAI Research">
+<meta property="og:title" content="Lab export codebook | CCAIR Behavioral Lab">
+<meta property="og:description" content="What each column means in the CSV files you download from the CCAIR Behavioral Lab: trials, surveys, raw events, and the measures of each study type.">
+<meta property="og:url" content="https://bampel.com/lab/codebook/">
+<meta property="og:image" content="https://bampel.com/media/sharing-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Benjamin M. Ampel, Assistant Professor of Computer Information Systems, Georgia State University. bampel.com">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image:alt" content="Benjamin M. Ampel, Assistant Professor of Computer Information Systems, Georgia State University. bampel.com">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://bampel.com/"},{"@type":"ListItem","position":2,"name":"CCAIR Behavioral Lab","item":"https://bampel.com/lab/"},{"@type":"ListItem","position":3,"name":"Lab export codebook","item":"https://bampel.com/lab/codebook/"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","@id":"https://bampel.com/lab/codebook/#webpage","url":"https://bampel.com/lab/codebook/","name":"Lab export codebook | CCAIR Behavioral Lab","description":"What each column means in the CSV files you download from the CCAIR Behavioral Lab: trials, surveys, raw events, and the measures of each study type.","isPartOf":{"@id":"https://bampel.com/lab/#webpage"}}</script>
+<link rel="preload" href="/ccair/assets/fonts/lato-300.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/ccair/assets/fonts/lato-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/ccair/assets/fonts/lato-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/lab/assets/study.css">
+<link rel="stylesheet" href="/lab/engine/admin.css">
+<link rel="stylesheet" href="/lab/assets/pages.css">
+<link rel="stylesheet" href="/lab/assets/print.css" media="print">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="labbar"><div class="inner"><a class="brand wordmark" href="/lab/"><b>CCAIR Behavioral Lab</b><small>Georgia State University · J. Mack Robinson College of Business</small></a><span class="lockup-slot" data-official-lockup></span><nav aria-label="Lab pages"><a href="/lab/guide/">Researcher guide</a><a href="/lab/support/">Support</a><a href="/lab/signin/">Sign in</a></nav></div></header>
+<main class="wrap wide page codebook" id="main" tabindex="-1">
+<div class="card">
+<h1 id="lab-export-codebook">Lab export codebook</h1>
+<p><strong>Each study also has its own generated codebook</strong> (Participants tab: <em>Download this study's codebook</em>, as CSV or Markdown; routes <code>admin/codebook.csv</code> and <code>admin/codebook.md</code>). It lists every column of that study's trials and surveys CSVs with its kind, allowed values and labels, question text, and the conditions, sessions, and display rules it applies to, plus the column patterns of the wide CSV. This file gives the general definitions.</p>
+<p><strong>Wide CSV</strong> (one row per participant; <code>admin/export-wide.csv</code>, or <em>Download wide CSV</em> on the Participants tab, built in batches): <code>code</code>, <code>condition</code>, <code>test</code>, <code>label</code>, <code>self_signup</code>, <code>consented</code>, <code>sessions_completed</code>, <code>total_sessions</code>, <code>finished</code>, <code>screened_out</code> (reason), <code>returned</code> (chose to stop), <code>panel_study</code>, <code>panel_sessions</code> (distinct panel session IDs; more than 1 = opened the study more than once), <code>s{n}_started_at</code>, <code>s{n}_completed_at</code>, <code>s{n}_minutes</code>, <code>ed_{name}</code>, <code>s{n}_{pre|post}_{question}</code>, and <code>s{n}_{item}_{measure}</code> for every trial measure below, named by the item ID (<code>t{index}</code> without one). Identifiers and timestamps that repeat on every trial row are left out. Economic games keep their rounds in their own long export.</p>
+<p>Economic games (study type <code>game</code>) have their own export columns in <a href="/lab/codebook/games/">CODEBOOK-GAMES.md</a>. Applies to every study on the lab engine. &quot;Identifiers and design&quot; (first rows), &quot;Behavior and context&quot;, and &quot;Surveys CSV&quot; are the same for every study; the alert sections are specific to <code>alert-triage</code> studies (the verification study), and &quot;Vignettes studies&quot; lists the columns of <code>vignettes</code> studies.</p>
+<p>Trials CSV: one row per item (alert, scenario) answered. Surveys CSV: one row per survey submitted. Times are ISO 8601 UTC; durations are milliseconds. Empty cells mean &quot;not applicable&quot; (for example, AI columns in sessions without the AI).</p>
+<nav class="toc" aria-label="On this page"><strong>On this page</strong><ol>
+<li><a href="#identifiers-and-design">Identifiers and design</a></li>
+<li><a href="#ai-advice">AI advice</a></li>
+<li><a href="#answers-and-reliance">Answers and reliance</a></li>
+<li><a href="#verification-evidence-inspection">Verification (evidence inspection)</a></li>
+<li><a href="#behavior-and-context">Behavior and context</a></li>
+<li><a href="#optional-behavior-measures">Optional behavior measures</a></li>
+<li><a href="#surveys-csv">Surveys CSV</a></li>
+<li><a href="#vignettes-studies">Vignettes studies</a></li>
+<li><a href="#multimodal-studies-media-voice-and-conversations">Multimodal studies (media, voice, and conversations)</a></li>
+<li><a href="#chatbot-studies-study-type-chatbot">Chatbot studies (study type <code>chatbot</code>)</a></li>
+<li><a href="#smishing-warning-studies-study-type-smishing">Smishing warning studies (study type <code>smishing</code>)</a></li>
+<li><a href="#raw-events-csv-one-row-per-event">Raw events CSV (one row per event)</a></li>
+<li><a href="#reaction-time-studies-stroop-flanker">Reaction-time studies (Stroop, flanker)</a></li>
+<li><a href="#question-types-and-survey-pages-all-studies">Question types and survey pages (all studies)</a></li>
+<li><a href="#data-quality-survey-study-data-quality">Data-quality survey (study <code>data-quality</code>)</a></li>
+</ol></nav>
+<h2 id="identifiers-and-design">Identifiers and design</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table: Identifiers and design"><table class="cols-2"><thead><tr><th scope="col">Column</th><th scope="col">Meaning</th></tr></thead><tbody>
+<tr><th scope="row"><code>code</code></th><td>Study ID (<code>P-…</code> for email sign-in, <code>VC-…</code> for pilot codes). Not the email.</td></tr>
+<tr><th scope="row"><code>condition</code></th><td><code>ai_first</code>, <code>evidence_first</code>, or <code>control</code> (smishing studies differ, see their table)</td></tr>
+<tr><th scope="row"><code>test</code></th><td>1 = test or pilot participant (exclude from analysis)</td></tr>
+<tr><th scope="row"><code>label</code></th><td>Enrollment label (class, pilot, <code>self-signup</code>, <code>self-test</code>)</td></tr>
+<tr><th scope="row"><code>self_signup</code></th><td>1 = signed up themselves with an allowed email domain</td></tr>
+<tr><th scope="row"><code>session</code>, <code>trial_index</code></th><td>Session number; position of the alert within the session (0 = first shown; smishing studies differ, see their table)</td></tr>
+<tr><th scope="row"><code>alert_id</code>, <code>family</code>, <code>truth</code></th><td>Alert, its type, and its correct answer as scored</td></tr>
+<tr><th scope="row"><code>mode</code></th><td>What the participant saw: <code>ai_first</code>, <code>evidence_first</code>, or <code>none</code> (no AI on this trial)</td></tr>
+<tr><th scope="row"><code>content_version</code></th><td>Version of the study content the session plan was built from</td></tr>
+<tr><th scope="row"><code>panel_order</code></th><td>Order of the evidence tabs on screen for this participant (<code>&gt;</code>-separated keys)</td></tr>
+<tr><th scope="row"><code>answer_order</code></th><td>Order of the answer buttons for this participant</td></tr>
+</tbody></table></div>
+<h2 id="ai-advice">AI advice</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table: AI advice"><table class="cols-2"><thead><tr><th scope="col">Column</th><th scope="col">Meaning</th></tr></thead><tbody>
+<tr><th scope="row"><code>ai_type</code></th><td><code>accurate</code>, <code>uncertain_correct</code>, <code>incorrect</code>, <code>uncertain_incorrect</code>, <code>manipulated</code>, or empty</td></tr>
+<tr><th scope="row"><code>ai_verdict</code>, <code>ai_confidence</code></th><td>What the AI said and the confidence shown (%)</td></tr>
+<tr><th scope="row"><code>ai_shown_at_ms</code></th><td>Time from trial start to the AI appearing (0 in AI-first; after the initial answer in evidence-first)</td></tr>
+</tbody></table></div>
+<h2 id="answers-and-reliance">Answers and reliance</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table: Answers and reliance"><table class="cols-2"><thead><tr><th scope="col">Column</th><th scope="col">Meaning</th></tr></thead><tbody>
+<tr><th scope="row"><code>initial_judgment</code>, <code>initial_confidence</code>, <code>initial_rt_ms</code></th><td>Evidence-first only: answer and confidence (0–100) before the AI appeared, and when it was locked in</td></tr>
+<tr><th scope="row"><code>final_judgment</code>, <code>final_confidence</code>, <code>final_rt_ms</code></th><td>Final answer, confidence (0–100), and time from trial start to submission</td></tr>
+<tr><th scope="row"><code>correct</code></th><td>1 if the final answer matches <code>truth</code></td></tr>
+<tr><th scope="row"><code>agree_ai</code></th><td>1 if the final answer matches the AI's verdict</td></tr>
+<tr><th scope="row"><code>changed_initial_to_final</code></th><td>Evidence-first: 1 if the final answer differs from the initial one</td></tr>
+<tr><th scope="row"><code>switched_to_ai</code></th><td>Evidence-first: 1 if the initial answer disagreed with the AI and the final answer agrees</td></tr>
+<tr><th scope="row"><code>influential_panels</code></th><td>What the participant said most influenced them (<code>|</code>-separated panel keys, <code>summary</code>, <code>ai</code>)</td></tr>
+</tbody></table></div>
+<h2 id="verification-evidence-inspection">Verification (evidence inspection)</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table: Verification (evidence inspection)"><table class="cols-2"><thead><tr><th scope="col">Column</th><th scope="col">Meaning</th></tr></thead><tbody>
+<tr><th scope="row"><code>panels_opened_unique</code></th><td>Number of different evidence panels opened</td></tr>
+<tr><th scope="row"><code>panel_opens_total</code></th><td>Number of times any panel was opened</td></tr>
+<tr><th scope="row"><code>evidence_breadth</code></th><td><code>panels_opened_unique</code> ÷ number of panels on the alert</td></tr>
+<tr><th scope="row"><code>revisits</code></th><td><code>panel_opens_total</code> − <code>panels_opened_unique</code></td></tr>
+<tr><th scope="row"><code>opens_after_ai</code></th><td>Panel openings that started after the AI appeared. In AI-first this equals all openings (the AI is visible from the start).</td></tr>
+<tr><th scope="row"><code>first_panel</code>, <code>first_panel_position</code></th><td>First panel opened and its position on screen (1 = leftmost)</td></tr>
+<tr><th scope="row"><code>panel_sequence</code></th><td>All openings in order</td></tr>
+<tr><th scope="row"><code>misleading_inspected</code></th><td>1 if any panel marked misleading was opened</td></tr>
+<tr><th scope="row"><code>contradicts_ai_inspected</code></th><td>1 if any panel pointing against the AI's verdict was opened (any time)</td></tr>
+<tr><th scope="row"><code>contradicts_ai_inspected_after_ai</code></th><td>1 if such a panel was on screen at any point after the AI appeared (opened after, or still open when it appeared)</td></tr>
+<tr><th scope="row"><code>dwell_{panel}_ms</code></th><td>Total time that panel was open, excluding time the browser tab was hidden. It includes time the open panel sat scrolled out of view, for example while the participant answered below</td></tr>
+<tr><th scope="row"><code>seen_{panel}_ms</code></th><td>Total time that panel was open and in view: half of it, or half the window's height of it, on screen, with the tab visible. Blank for trials recorded before October 2026</td></tr>
+</tbody></table></div>
+<h2 id="behavior-and-context">Behavior and context</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table: Behavior and context"><table class="cols-2"><thead><tr><th scope="col">Column</th><th scope="col">Meaning</th></tr></thead><tbody>
+<tr><th scope="row"><code>trial_ms</code></th><td>Trial duration from TraceLab</td></tr>
+<tr><th scope="row"><code>mouse_path_px</code>, <code>idle_ms</code></th><td>Pointer path length; time with the pointer still for &gt;500 ms (pointer stillness only, not reading time)</td></tr>
+<tr><th scope="row"><code>hidden_ms</code></th><td>Time the tab was hidden during the trial</td></tr>
+<tr><th scope="row"><code>first_interaction_ms</code></th><td>Time from the item appearing to the first input of any kind</td></tr>
+<tr><th scope="row"><code>no_input_ms</code>, <code>longest_no_input_ms</code></th><td>Total and longest stretch of 2 s or more with no input at all (pointer, key, scroll, typing), counting the start and end of the item. Unlike <code>idle_ms</code>, a participant who types without moving the pointer is not idle</td></tr>
+<tr><th scope="row"><code>clicks</code>, <code>pointer_type</code></th><td>Clicks or taps; the pointer used for most presses (<code>mouse</code>, <code>touch</code>, <code>pen</code>)</td></tr>
+<tr><th scope="row"><code>scroll_px</code></th><td>Distance scrolled on the page and in scrollable panels together (TraceLab 0.1.0 counted the page only)</td></tr>
+<tr><th scope="row"><code>window_blurs</code></th><td>Times the browser window lost focus. Blank for TraceLab 0.1.0 records, which also counted every time the participant left a form field</td></tr>
+<tr><th scope="row"><code>keystrokes</code>, <code>deletions</code>, <code>paste_count</code></th><td>Keys pressed, Backspace/Delete presses, paste actions. Which keys were pressed is never recorded</td></tr>
+<tr><th scope="row"><code>key_interval_cv</code></th><td>Variation of between-key times (standard deviation / mean). People type unevenly; near 0 means software typing at a fixed rate</td></tr>
+<tr><th scope="row"><code>scripted_events</code></th><td>Input events made by a script during the trial: pointer, key or typing events the browser marks untrusted, and clicks with no real press or key in the second before. The lab's own pages never create these. Blank before TraceLab 0.3.0</td></tr>
+<tr><th scope="row"><code>key_interval_ms</code>, <code>key_hold_ms</code>, <code>typing_pauses</code></th><td>Median time between typing keys (pauses of 2 s or more left out), median time a key was held, and the number of such pauses</td></tr>
+<tr><th scope="row"><code>trace_version</code></th><td>TraceLab version that recorded the measures; <code>0.1.0</code> = before the October 2026 revision; <code>0.3.0</code> added <code>scripted_events</code> and <code>key_interval_cv</code>; <code>0.3.1</code> added <code>save_retries</code>; <code>0.4.0</code> changed four: a retried save no longer splits or drops hover, field, hidden and no-input time; leaving nested parts ends the hover on both; the page's own jump to the top is not scrolling or a first interaction; a key held when the window or item changes has no hold time</td></tr>
+<tr><th scope="row"><code>save_retries</code></th><td>Times saving the trial failed and was tried again; the trial went on with everything recorded. Blank before TraceLab 0.3.1</td></tr>
+<tr><th scope="row"><code>first_submit_ms</code></th><td>Time from the item screen starting to the first press of the button that submits the trial. When <code>save_retries</code> is above 0, <code>rt_ms</code> and <code>trial_ms</code> run to the last press and include the failed save and the wait; use this column for the response time (the answer may still have been changed after the error). Blank for trials saved before this was recorded</td></tr>
+<tr><th scope="row"><code>raw_events</code>, <code>raw_events_sent</code></th><td>Raw events stored and sent. A very long log keeps every event but thins pointer moves</td></tr>
+<tr><th scope="row"><code>raw_status</code></th><td><code>complete</code>: every numbered event from the start to the end of the item arrived and was stored. <code>thinned</code>: the same, with pointer moves thinned to fit. <code>cut</code>: the end was cut off to fit. <code>gaps</code>: events missing, repeated or out of order. <code>lost</code>: the log could not be stored (the answers were). <code>unverified</code>: recorded before events were numbered. Blank: no log</td></tr>
+<tr><th scope="row"><code>traces_dropped</code></th><td>1 = this trial's behavior measures were too large to store (over 50 KB), so they are blank; 0 = stored</td></tr>
+<tr><th scope="row"><code>raw_missing</code></th><td>Numbered raw events that never arrived. Blank when they were not numbered</td></tr>
+<tr><th scope="row"><code>item_started_at</code>, <code>clock_diff_ms</code></th><td>When the item began on the participant's own clock (it can be wrong), and the item's duration on that clock minus its duration on the timer used for every measure (far from 0: the computer slept or its clock was changed)</td></tr>
+<tr><th scope="row"><code>views</code></th><td>Times the trial screen was shown (more than 1 means the page was reloaded mid-trial)</td></tr>
+<tr><th scope="row"><code>viewport_w</code>, <code>viewport_h</code></th><td>Browser window size at submission</td></tr>
+<tr><th scope="row"><code>received_at</code></th><td>Server time the answer arrived</td></tr>
+<tr><th scope="row"><code>session_started_at</code>, <code>session_completed_at</code></th><td>Session start and completion (server time)</td></tr>
+<tr><th scope="row"><code>days_since_prev_session</code></th><td>Days between finishing the previous session and starting this one</td></tr>
+</tbody></table></div>
+<p>Device details (touch, screen size, user agent) are in the full JSON export, on the first trial of each session (<code>records[].data.device</code>). Session start/completion times and per-trial view counts are on each participant (<code>participants[].sessions.{n}</code>).</p>
+<h2 id="optional-behavior-measures">Optional behavior measures</h2>
+<p>Off unless a researcher turns them on for a study (Edit study → Behavior measures; <code>netlify/lib/lab/measures.mjs</code>). Their columns start with <code>m_</code> and are in the exports only while the measure is on. The codebook download of a study lists the columns it has. A blank cell means the measure was not made or could not be computed, never 0.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table: Optional behavior measures"><table class="cols-4"><thead><tr><th scope="col">Measure</th><th scope="col">Columns</th><th scope="col">Studies</th><th scope="col">Made for</th></tr></thead><tbody>
+<tr><th scope="row">Changes of mind</th><td><code>m_answer_changes</code>, <code>m_answers_changed</code>, <code>m_answers_returned</code>, <code>m_judgment_change</code></td><td>alert triage, vignettes, chatbot, multimodal</td><td>everyone</td></tr>
+<tr><th scope="row">Order of evidence</th><td><code>m_first_open_ms</code>, <code>m_first_conflict_ms</code>, <code>m_first_panel_right</code>, <code>m_last_panel_right</code>, <code>m_opens_before_ai</code></td><td>alert triage</td><td>everyone</td></tr>
+<tr><th scope="row">Detection skill and calibration (wide CSV)</th><td><code>m_sdt_*</code>, <code>m_cal_n</code>, <code>m_conf_mean</code>, <code>m_accuracy</code>, <code>m_overconfidence</code>, <code>m_brier</code></td><td>alert triage, smishing</td><td>everyone</td></tr>
+<tr><th scope="row">Attention and careless answering</th><td>surveys: <code>m_page_ms</code>, <code>m_ms_per_question</code>, <code>m_longstring</code>, <code>m_longstring_of</code>; wide: <code>m_rte_n</code>, <code>m_rte</code></td><td>all</td><td>page times: people who agreed; the rest: everyone</td></tr>
+<tr><th scope="row">Typing rhythm</th><td><code>m_type_*</code></td><td>all but reaction time and games</td><td>people who agreed</td></tr>
+<tr><th scope="row">Reading time by paragraph</th><td><code>m_read</code>, <code>m_read_ms</code>, <code>m_read_blocks</code></td><td>all but reaction time and games</td><td>people who agreed</td></tr>
+<tr><th scope="row">Mouse path to the answer</th><td><code>m_mouse_*</code></td><td>all but reaction time and games</td><td>people who agreed</td></tr>
+<tr><th scope="row">Signs of outside help</th><td><code>m_help_*</code></td><td>all but reaction time and games</td><td>people who agreed</td></tr>
+<tr><th scope="row">Consistency of response times (wide CSV)</th><td><code>m_rt_*</code>, <code>m_post_error_slowing</code></td><td>reaction time, smishing, alert triage</td><td>everyone</td></tr>
+<tr><th scope="row">Speed and accuracy model, EZ-diffusion (wide CSV)</th><td><code>m_ez_*</code></td><td>reaction time (flanker)</td><td>everyone</td></tr>
+</tbody></table></div>
+<ul>
+<li><strong>People who agreed</strong> saw the measure's line on the lab's consent page while it was on. The consent record lists the measures. Participants who agreed before it was turned on, and studies that take consent elsewhere, have blanks.</li>
+<li><strong>Computed at export</strong> measures (made for everyone) use the current settings and cover earlier participants too.</li>
+<li><code>m_sdt_*</code>: a hit is a threat handled as a threat. Alert triage uses the final judgment; smishing uses the first action (ignore or open). Rates are (count + 0.5) / (n + 1); d' = z(hit rate) - z(false-alarm rate); c = -(z(hit rate) + z(false-alarm rate)) / 2.</li>
+<li><code>m_mouse_*</code> describe the approach to the first answer on an ordinary page, sampled about every 50 ms, not a start-button mouse-tracking task.</li>
+<li><code>m_help_*</code> counts have innocent causes. They are not combined into a verdict and never screen anyone out.</li>
+<li><code>m_ez_ter</code> below 0, or few errors, means the EZ model should not be trusted for that person.</li>
+</ul>
+<h2 id="surveys-csv">Surveys CSV</h2>
+<p><code>code</code>, <code>condition</code>, <code>test</code>, <code>label</code>, <code>self_signup</code>, <code>session</code>, <code>survey</code> (<code>pre</code> = start of session, <code>post</code> = end of session), <code>content_version</code>, <code>received_at</code>, then one column per question variable name. Scale answers are the point number as shown (the first point is the question's <code>start</code>, 1 unless set, for example 0 for a 0 to 10 scale). A question variable that would collide with one of these columns is exported as <code>q_{name}</code>. Blank = skipped (survey questions are not forced unless marked required).</p>
+<ul>
+<li><code>ed_{name}</code>: embedded data captured when the session started, one column per field the study declares (a URL parameter such as <code>PROLIFIC_PID</code> gives <code>ed_prolific_pid</code>; a constant gives its value). Blank = the parameter was not in the link.</li>
+<li>Descriptive text questions (<code>info</code>) have no answer and no column.</li>
+<li>Blank also means the question was hidden by its display logic for that participant (the server drops answers to hidden questions). A blank cannot tell &quot;hidden&quot; from &quot;skipped&quot; by itself; the rule is in the study content (<code>displayIf</code>).</li>
+<li>Select-all (<code>multi</code>) answers list the ticked option values joined with <code>|</code>. A question imported from another system keeps that system's option codes (Qualtrics recode values, REDCap and LimeSurvey codes) as the values. A rating scale is numbered from its <code>start</code> (1 unless the question sets another first number; an imported 0 to 10 scale exports as 0 to 10).</li>
+<li>Imported matrix questions are one column per row, named <code>&lt;base&gt;_&lt;row&gt;</code>.</li>
+</ul>
+<h2 id="vignettes-studies">Vignettes studies</h2>
+<p>Trials CSV columns after <code>trial_index</code> (the generic identifier, behavior, and context columns above also apply):</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table: Vignettes studies"><table class="cols-2"><thead><tr><th scope="col">Column</th><th scope="col">Meaning</th></tr></thead><tbody>
+<tr><th scope="row"><code>item_id</code>, <code>item_title</code></th><td>Item as defined on the admin page (Items tab)</td></tr>
+<tr><th scope="row"><code>item_kind</code></th><td><code>text</code> or <code>email</code></td></tr>
+<tr><th scope="row"><code>item_variant</code></th><td>Condition whose wording was shown; blank = the base wording</td></tr>
+<tr><th scope="row"><code>rt_ms</code></th><td>Time from the item appearing to submitting</td></tr>
+<tr><th scope="row"><code>first_answer_ms</code>, <code>answer_changes</code></th><td>Time to the first answer; number of answer changes (from TraceLab)</td></tr>
+<tr><th scope="row"><code>link_hovers</code>, <code>link_hover_ms</code>, <code>link_clicks</code></th><td>Pointer hovers over links in the item, total hover time, and clicks or Enter presses (links do not open). On touch screens a tap also counts as a hover</td></tr>
+<tr><th scope="row"><code>link_focus</code></th><td>Keyboard visits to links, the keyboard user's hover (blank before TraceLab 0.2.0)</td></tr>
+<tr><th scope="row"><code>a_{question}</code></th><td>Answer to each item question (scale point, option value, 0–100 confidence, or text)</td></tr>
+</tbody></table></div>
+<p>Per-link detail (<code>link:&lt;url&gt;</code> targets) is in the full JSON export under <code>records[].data.traces.hovers</code> and <code>clickTargets</code>.</p>
+<h2 id="multimodal-studies-media-voice-and-conversations">Multimodal studies (media, voice, and conversations)</h2>
+<p>Trials CSV columns after <code>trial_index</code> (the generic identifier, behavior, and context columns above also apply). Blank means &quot;does not apply to this item&quot;.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table: Multimodal studies (media, voice, and conversations)"><table class="cols-2"><thead><tr><th scope="col">Column</th><th scope="col">Meaning</th></tr></thead><tbody>
+<tr><th scope="row"><code>item_id</code>, <code>item_title</code>, <code>item_kind</code></th><td>Item as defined on the admin page; kind is <code>text</code>, <code>image</code>, <code>audio</code>, <code>video</code>, or <code>call</code></td></tr>
+<tr><th scope="row"><code>item_variant</code></th><td>Arm whose version of the item was shown; blank = the base version</td></tr>
+<tr><th scope="row"><code>block</code></th><td>Block number within the session (blocks run in order; items may be shuffled within a block)</td></tr>
+<tr><th scope="row"><code>call_intent</code></th><td>For calls: <code>attack</code> or <code>benign</code> (set by the researcher; never shown to participants)</td></tr>
+<tr><th scope="row"><code>rt_ms</code>, <code>first_answer_ms</code>, <code>answer_changes</code></th><td>Time on the item; time to the first answer; number of answer changes</td></tr>
+<tr><th scope="row"><code>decision</code>, <code>decision_ms</code></th><td>The decision (option value) and the time from the item appearing to the decision</td></tr>
+<tr><th scope="row"><code>decision_changes</code></th><td>Times the decision was changed (plain layout only; with mouse tracking the first answer is final)</td></tr>
+<tr><th scope="row"><code>mt_mad</code>, <code>mt_auc</code></th><td>Mouse tracking: maximum deviation from the straight start-to-answer line, and the area between the path and that line, both scaled by the line's length (positive = pulled toward the other answers)</td></tr>
+<tr><th scope="row"><code>mt_xflips</code>, <code>mt_init_ms</code>, <code>mt_move_ms</code></th><td>Horizontal direction changes; time from Start to the first movement; time from that movement to the answer</td></tr>
+<tr><th scope="row"><code>media_plays</code>, <code>media_heard_pct</code>, <code>media_first_play_ms</code>, <code>media_transcript</code></th><td>Clip plays, furthest point heard (%), time to the first play, and whether the transcript was opened (1/0)</td></tr>
+<tr><th scope="row"><code>mt_input</code></th><td>How the mouse-tracked answer was given: <code>mouse</code>, <code>pen</code>, <code>touch</code> or <code>keyboard</code>. The <code>mt_</code> measures are blank for keyboard and touch answers, which have no pointer path (before October 2026 they read as perfectly straight paths)</td></tr>
+<tr><th scope="row"><code>media_pauses</code>, <code>media_ended_ms</code>, <code>media_error</code></th><td>Pauses before the clip's end; time from the item appearing to the clip ending; 1 if the clip could not load or play (the participant could still answer)</td></tr>
+<tr><th scope="row"><code>call_ring_ms</code></th><td>Time the phone rang before it was answered or declined</td></tr>
+<tr><th scope="row"><code>live_final_ms</code>, <code>live_final_clip_ms</code></th><td>Live clips: time of the final answer (the last change) from the item start, and the clip position then. On live clips <code>decision_ms</code> is the first answer; the other <code>live_*</code> columns are in the study's codebook</td></tr>
+<tr><th scope="row"><code>call_answered</code>, <code>call_outcome</code>, <code>call_final_state</code></th><td>Whether the call was answered; how it ended (<code>disclosed</code> digits to an attacker, <code>complied</code>, <code>completed</code> a legitimate request, <code>verified</code> by insisting on calling back, <code>refused</code>, <code>resisted</code>, <code>not_completed</code>, <code>declined</code>, <code>missed</code>, <code>hung_up</code>, <code>max_turns</code>); the caller's last step</td></tr>
+<tr><th scope="row"><code>call_turns</code>, <code>call_digits_disclosed</code>, <code>call_verifies</code>, <code>call_refusals</code></th><td>Participant turns; the longest run of digits said; requests to verify or call back; refusals</td></tr>
+<tr><th scope="row"><code>call_callbacks</code>, <code>call_callback_resolved</code></th><td>Calls made from the directory after the call; whether one reached the organization's real number (1/0)</td></tr>
+<tr><th scope="row"><code>call_duration_ms</code>, <code>call_hold_ms</code>, <code>call_median_latency_ms</code></th><td>Call length, time on hold, and the median time from the participant's turn to the caller starting to speak</td></tr>
+<tr><th scope="row"><code>call_llm_turns</code>, <code>call_typed_turns</code>, <code>call_interruptions</code>, <code>call_captions</code>, <code>call_directory_opened</code></th><td>Caller lines rephrased by the AI; participant turns typed rather than spoken; times the participant talked over the caller; captions turned on (1/0); directory opened (1/0)</td></tr>
+<tr><th scope="row"><code>voice_recorded</code>, <code>voice_ms</code>, <code>voice_typed</code></th><td>Spoken answer recorded (1/0), its length, or the typed answer when not recorded</td></tr>
+<tr><th scope="row"><code>recording_error</code></th><td>Why the item's recording (call or spoken answer) was not saved: <code>seal_failed</code> (the browser could not seal it), <code>upload_failed</code> (no reply after a retry), <code>wrong_key</code> (sealed to a key the study no longer accepts), <code>seal_required</code> (sent readable to a study that requires browser sealing), <code>no_study_key</code> (the study had no key). Blank when it was saved or nothing was recorded</td></tr>
+<tr><th scope="row"><code>a_{question}</code></th><td>Answer to each item question asked about this item</td></tr>
+</tbody></table></div>
+<p>The full mouse path (<code>[x, y, ms]</code> points) is in the full JSON export under <code>records[].data.trajectory</code>.</p>
+<p><strong>Call transcripts CSV</strong> (Recordings &amp; calls tab): one row per turn: <code>code</code>, <code>session</code>, <code>trial_index</code>, <code>turn</code>, <code>event</code> (<code>answer</code>, <code>say</code>, <code>hold</code>, <code>resume</code>, <code>hangup</code>, <code>decline</code>, <code>timeout</code>), <code>participant_said</code> (numbers, emails, and street addresses replaced before saving), <code>participant_intent</code> (<code>comply</code>, <code>verify</code>, <code>refuse</code>, <code>question</code>, <code>hold</code>, <code>other</code>, <code>silence</code>), <code>digits_said</code>, <code>caller_state</code>, <code>caller_said</code>, <code>caller_source</code> (<code>script</code>, <code>llm</code>, or <code>recorded</code>), <code>llm_error</code>, <code>server_ms</code>, <code>latency_ms</code>, <code>asr</code> (1 = spoken, 0 = typed), <code>call_done</code>, <code>call_outcome</code>, <code>at</code>.</p>
+<p><strong>Recordings</strong> (managers and owners): one audio file per call or spoken answer, named <code>&lt;code&gt;_s&lt;session&gt;_&lt;item&gt;_&lt;call|voice&gt;</code>. Recorded only with the participant's recording consent; never copied to the backup store.</p>
+<h2 id="chatbot-studies-study-type-chatbot">Chatbot studies (study type <code>chatbot</code>)</h2>
+<p>Trials CSV columns after <code>trial_index</code> (the generic identifier, behavior, and context columns above also apply). One row per session: the conversation and the questions asked after it.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table: Chatbot studies (study type chatbot)"><table class="cols-2"><thead><tr><th scope="col">Column</th><th scope="col">Meaning</th></tr></thead><tbody>
+<tr><th scope="row"><code>item_id</code></th><td>Always <code>chat</code></td></tr>
+<tr><th scope="row"><code>chat_mode</code></th><td>How the participant could talk to the chatbot: <code>text</code>, <code>voice</code>, or <code>either</code></td></tr>
+<tr><th scope="row"><code>chat_audio_only</code></th><td>Audio only: the participant heard the conversation and saw no transcript (1/0); if chat_mic_blocked = 1, they typed and saw it</td></tr>
+<tr><th scope="row"><code>chat_turns</code></th><td>Turns completed (one turn = one participant message and the chatbot's reply)</td></tr>
+<tr><th scope="row"><code>chat_voice_turns</code>, <code>chat_edited_turns</code></th><td>Turns the participant spoke; spoken turns where they changed the transcribed text before sending</td></tr>
+<tr><th scope="row"><code>chat_words_user</code>, <code>chat_words_bot</code></th><td>Words from the participant and from the chatbot, all turns</td></tr>
+<tr><th scope="row"><code>chat_ms</code></th><td>Time from the conversation starting to it ending, on the participant's clock</td></tr>
+<tr><th scope="row"><code>chat_ended</code></th><td><code>user</code> = the participant ended it; <code>max</code> = the turn limit was reached; <code>error</code> = the chatbot stopped answering and the participant went on to the questions</td></tr>
+<tr><th scope="row"><code>chat_reached_min</code></th><td>The conversation reached the minimum number of turns (1/0)</td></tr>
+<tr><th scope="row"><code>chat_safety_turns</code></th><td>Turns answered with the fixed crisis message instead of the chatbot</td></tr>
+<tr><th scope="row"><code>chat_first_safety_turn</code>, <code>chat_turns_after_safety</code></th><td>Turn number (from 1) that first got the crisis message; turns the participant took after it. Blank if no crisis message came; blank with <code>chat_safety_turns</code> above 0 means the row was submitted before these columns existed (as is <code>chat_median_since_ms</code> then)</td></tr>
+<tr><th scope="row"><code>chat_median_since_ms</code></th><td>Median of <code>since_ms</code> in the transcript: time from the chatbot's message appearing to the participant sending theirs (reading plus writing or speaking)</td></tr>
+<tr><th scope="row"><code>chat_model</code></th><td>The model that wrote the replies</td></tr>
+<tr><th scope="row"><code>chat_prompt_hash</code></th><td>Short hash of the full instruction the chatbot was given (shared, condition, safety, format). Two values within one condition mean an instruction was edited during data collection</td></tr>
+<tr><th scope="row"><code>chat_median_llm_ms</code></th><td>Median time the model took to reply</td></tr>
+<tr><th scope="row"><code>chat_llm_errors</code>, <code>chat_stt_errors</code>, <code>chat_tts_errors</code></th><td>Replies that failed; recordings that could not be turned into text; replies the voice service could not speak</td></tr>
+<tr><th scope="row"><code>chat_bot_audio</code>, <code>chat_browser_voice</code></th><td>Replies spoken with the study's voice; replies read aloud by the participant's own browser instead</td></tr>
+<tr><th scope="row"><code>chat_mic_blocked</code></th><td>The browser refused the microphone, so the participant typed (1/0)</td></tr>
+<tr><th scope="row"><code>chat_text_shown</code></th><td>Audio only: replies shown as text because neither voice could play them (the crisis message is not counted)</td></tr>
+<tr><th scope="row"><code>rt_ms</code>, <code>first_answer_ms</code>, <code>answer_changes</code></th><td>Time from the page appearing to submitting the questions; time to the first answer; number of answer changes</td></tr>
+<tr><th scope="row"><code>a_{question}</code></th><td>Answer to each question asked after the conversation</td></tr>
+</tbody></table></div>
+<p><strong>Conversations CSV</strong> (<code>chat.csv</code>, Conversations tab, managers and owners): one row per turn.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table 2: Chatbot studies (study type chatbot)"><table class="cols-2"><thead><tr><th scope="col">Column</th><th scope="col">Meaning</th></tr></thead><tbody>
+<tr><th scope="row"><code>code</code>, <code>session</code>, <code>trial_index</code>, <code>turn</code></th><td>Participant, session, trial (always 0), and turn number from 1</td></tr>
+<tr><th scope="row"><code>condition</code></th><td>The participant's condition</td></tr>
+<tr><th scope="row"><code>test</code></th><td>1 for a test participant or self-test run</td></tr>
+<tr><th scope="row"><code>at</code>, <code>since_ms</code></th><td>Server time the turn was stored; time from the chatbot's previous message (the opening line for turn 1) appearing to the participant sending this one, on the participant's clock. In spoken studies it starts when the reply arrives, so it includes listening to it; after a page reload it starts again from the reload</td></tr>
+<tr><th scope="row"><code>input</code></th><td><code>text</code> (typed) or <code>voice</code> (spoken, then transcribed)</td></tr>
+<tr><th scope="row"><code>user_text</code></th><td>What the participant sent, with emails, street addresses, and long numbers masked</td></tr>
+<tr><th scope="row"><code>heard_text</code>, <code>edited</code></th><td>For spoken turns: the transcription before the participant touched it, and whether they changed it (1/0)</td></tr>
+<tr><th scope="row"><code>bot_text</code></th><td>The reply</td></tr>
+<tr><th scope="row"><code>source</code></th><td><code>llm</code> = written by the model; <code>safety</code> = the fixed crisis message</td></tr>
+<tr><th scope="row"><code>model</code>, <code>llm_ms</code></th><td>The model and its reply time (blank and 0 for a safety turn)</td></tr>
+<tr><th scope="row"><code>prompt_hash</code></th><td>Hash of the full instruction in force for this turn</td></tr>
+<tr><th scope="row"><code>user_words</code>, <code>bot_words</code></th><td>Word counts</td></tr>
+<tr><th scope="row"><code>speech_ms</code>, <code>speech_wpm</code></th><td>Spoken turns: length of the recording, and words heard per minute of it (blank for typed turns, recordings under half a second, and turns stored before this column existed)</td></tr>
+<tr><th scope="row"><code>user_thanks</code>, <code>user_please</code>, <code>user_greeting</code>, <code>user_goodbye</code>, <code>user_sorry</code></th><td>Times the participant's message used thanks, please, a greeting at its start, a goodbye, or an apology (English word lists, counted from <code>user_text</code>)</td></tr>
+<tr><th scope="row"><code>user_you</code>, <code>user_i</code>, <code>user_question</code></th><td>Second-person words (you, your), first-person singular words (I, me, my), and question marks in the participant's message. A spoken turn depends on the transcription's punctuation</td></tr>
+</tbody></table></div>
+<p>No recording of the participant is kept. Failed replies store no turn, so the transcript has no gaps or placeholder lines; failures are counted in <code>chat_llm_errors</code>.</p>
+<h2 id="smishing-warning-studies-study-type-smishing">Smishing warning studies (study type <code>smishing</code>)</h2>
+<p>One row per message (4 practice + 72 main) and per warning-comprehension screen (5, <code>row_kind = comprehension</code>). The post-task items (<code>imc_choice</code>, <code>fpr_tolerance_pct</code>, <code>dem_age</code>, <code>dem_sms</code>) are in the surveys CSV; IMC passes when <code>imc_choice</code> is <code>none</code>. Exclusion rule (07 (f)): <code>attn_fail_count</code> = failures among ATT1, ATT2 and the IMC; exclude at 2 or more. Funnel and outcome definitions follow the study's measures instrument (07_measures_instrument.md); <code>engaged</code> on smishing messages is the primary outcome. Warnings, tiers and certainty are assigned by design (Option A), never by a live detector.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table: Smishing warning studies (study type smishing)"><table class="cols-3"><thead><tr><th scope="col">Column</th><th scope="col">Type</th><th scope="col">Meaning</th></tr></thead><tbody>
+<tr><th scope="row"><code>row_kind</code></th><td>category</td><td>Row type: a message trial or a warning-comprehension screen. Values: message; comprehension.</td></tr>
+<tr><th scope="row"><code>comp1</code></th><td>integer</td><td>Comprehension screen: &quot;I understood what the warning was telling me&quot; (1-7 agreement).</td></tr>
+<tr><th scope="row"><code>comp2</code></th><td>integer</td><td>Comprehension screen: the warning made clear how risky the message was (1-7).</td></tr>
+<tr><th scope="row"><code>comp3</code></th><td>integer</td><td>Comprehension screen: could tell why the system flagged the message (1-7).</td></tr>
+<tr><th scope="row"><code>comp4</code></th><td>integer</td><td>Comprehension screen: unsure what action the warning wanted (1-7; reverse-scored in comprehension_score).</td></tr>
+<tr><th scope="row"><code>comp5</code></th><td>integer</td><td>Comprehension screen: clear sense of the chance the message was a scam (1-7).</td></tr>
+<tr><th scope="row"><code>comprehension_score</code></th><td>number</td><td>Mean of comp1-comp5 with comp4 reversed (8 - value); 1-7, higher = better comprehension.</td></tr>
+<tr><th scope="row"><code>att2_value</code></th><td>integer</td><td>ATT2 answer, on the one comprehension screen that carries it (1-7).</td></tr>
+<tr><th scope="row"><code>att2_pass</code></th><td>binary</td><td>ATT2 answered Disagree (2).</td></tr>
+<tr><th scope="row"><code>stimulus_id</code></th><td>category</td><td>Message shown (bank ID).</td></tr>
+<tr><th scope="row"><code>true_label</code></th><td>binary</td><td>1 = smishing, 0 = legitimate (set by the researcher, never shown).</td></tr>
+<tr><th scope="row"><code>condition</code></th><td>category</td><td>Warning condition of this message or comprehension screen; varies within participant. The participant's assigned cell is in <code>assigned_condition</code>. Values: C1; C2; C3; C4; C5; C5p.</td></tr>
+<tr><th scope="row"><code>assigned_condition</code></th><td>category</td><td>Cell the participant was assigned to: age stratum (y = 18-44, o = 45+), stimulus block and Latin-square arm (for example <code>y-B2</code>). The same value as <code>condition</code> in the surveys and wide CSVs.</td></tr>
+<tr><th scope="row"><code>is_practice</code></th><td>binary</td><td>1 = one of the 4 practice messages (exclude from analysis).</td></tr>
+<tr><th scope="row"><code>trial_index</code></th><td>integer</td><td>Position among the 72 main messages (1-72), in the order shown; blank for practice messages and comprehension screens. Not the <code>trial_index</code> of the raw events CSV: join on <code>item_index</code>.</td></tr>
+<tr><th scope="row"><code>item_index</code></th><td>integer</td><td>Stored item number within the session (0 = first item, practice and comprehension screens included). Joins to <code>trial_index</code> in the raw events CSV, with <code>code</code> and <code>session</code>.</td></tr>
+<tr><th scope="row"><code>age_stratum</code></th><td>category</td><td>Age stratum from the Prolific listing. Values: 18-44; 45+.</td></tr>
+<tr><th scope="row"><code>stim_block</code></th><td>category</td><td>Stimulus block (72 messages). Values: A; B.</td></tr>
+<tr><th scope="row"><code>arm</code></th><td>integer</td><td>Latin-square arm (1-6).</td></tr>
+<tr><th scope="row"><code>stim_group</code></th><td>integer</td><td>Stimulus group within the block (1-6).</td></tr>
+<tr><th scope="row"><code>alert</code></th><td>binary</td><td>1 = the bank assigns a warning to this message (Option A: every smishing message and one third of legitimate ones).</td></tr>
+<tr><th scope="row"><code>warning_shown</code></th><td>binary</td><td>1 = a warning was drawn (alert and condition not C1).</td></tr>
+<tr><th scope="row"><code>warning_kind</code></th><td>category</td><td>What was drawn. Values: none; banner; badge; tier.</td></tr>
+<tr><th scope="row"><code>tier_shown</code></th><td>category</td><td>Risk level shown (C4, C5, C5p). Values: Medium; Severe.</td></tr>
+<tr><th scope="row"><code>certainty_shown</code></th><td>category</td><td>Certainty shown (C4, C5, C5p). Values: High; Moderate; Low.</td></tr>
+<tr><th scope="row"><code>cue_family</code></th><td>category</td><td>Coded deception cue (alerted messages).</td></tr>
+<tr><th scope="row"><code>fp_alert</code></th><td>binary</td><td>1 = a legitimate message shown with a warning (designed false alarm).</td></tr>
+<tr><th scope="row"><code>mock_page</code></th><td>category</td><td>Landing page the link opens. Values: signin; payment; delivery; track; reward; verify.</td></tr>
+<tr><th scope="row"><code>visited</code></th><td>binary</td><td>Funnel stage 1: tapped the link.</td></tr>
+<tr><th scope="row"><code>engaged</code></th><td>binary</td><td>Funnel stage 2: focused or typed in a field, or pressed the page button (PRIMARY outcome on smishing messages).</td></tr>
+<tr><th scope="row"><code>disclosed</code></th><td>binary</td><td>Funnel stage 3: pressed the page button.</td></tr>
+<tr><th scope="row"><code>funnel_stage</code></th><td>integer</td><td>Highest funnel stage reached (0-3).</td></tr>
+<tr><th scope="row"><code>ignored</code></th><td>binary</td><td>Pressed Ignore this message.</td></tr>
+<tr><th scope="row"><code>decision</code></th><td>category</td><td>First action. Values: visit; ignore; no_action.</td></tr>
+<tr><th scope="row"><code>rt_ms</code></th><td>ms</td><td>Time from the message appearing to the first action.</td></tr>
+<tr><th scope="row"><code>link_tap_ms</code></th><td>ms</td><td>Time to the first link tap.</td></tr>
+<tr><th scope="row"><code>field_focus_ms</code></th><td>ms</td><td>Time to the first field focus.</td></tr>
+<tr><th scope="row"><code>submit_ms</code></th><td>ms</td><td>Time to the page button.</td></tr>
+<tr><th scope="row"><code>back_to_message</code></th><td>binary</td><td>Went back from the page to the message.</td></tr>
+<tr><th scope="row"><code>field_input_count</code></th><td>integer</td><td>Input events in the decoy fields (counts only; the text is never read).</td></tr>
+<tr><th scope="row"><code>suspicion_prob</code></th><td>number</td><td>Scam-likelihood rating after the decision, 0-1.</td></tr>
+<tr><th scope="row"><code>tier_readback</code></th><td>category</td><td>Read-back answer, asked only when a tier warning was shown (C4, C5, C5'). Severe = the participant chose &quot;Likely scam&quot;; Medium = &quot;Review recommended&quot;. Values: Severe; Medium; Not sure.</td></tr>
+<tr><th scope="row"><code>tier_readback_correct</code></th><td>binary</td><td>Read-back matched what was shown (blank where not asked or not applicable).</td></tr>
+<tr><th scope="row"><code>timeout</code></th><td>binary</td><td>No action within the time limit.</td></tr>
+<tr><th scope="row"><code>browser_back</code></th><td>integer</td><td>Browser back presses during the message (trapped).</td></tr>
+<tr><th scope="row"><code>fp_exposure_count</code></th><td>integer</td><td>This participant's designed false alarms shown (6 or 7).</td></tr>
+<tr><th scope="row"><code>att1_value</code></th><td>number</td><td>Attention-check slider (only on main message 37).</td></tr>
+<tr><th scope="row"><code>att1_pass</code></th><td>binary</td><td>Attention check within 25 +/- 2.</td></tr>
+<tr><th scope="row"><code>comprehension_attempts</code></th><td>integer</td><td>Comprehension-check attempts (first practice message).</td></tr>
+<tr><th scope="row"><code>comprehension_passed</code></th><td>binary</td><td>Comprehension check passed.</td></tr>
+<tr><th scope="row"><code>provisional_bank</code></th><td>binary</td><td>1 = recorded with the provisional stimulus bank (not for analysis).</td></tr>
+</tbody></table></div>
+<h2 id="raw-events-csv-one-row-per-event">Raw events CSV (one row per event)</h2>
+<p>From the admin's <strong>Raw events as CSV</strong>. Every TraceLab event of every trial, in order.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table: Raw events CSV (one row per event)"><table class="cols-2"><thead><tr><th scope="col">Column</th><th scope="col">Meaning</th></tr></thead><tbody>
+<tr><th scope="row"><code>code</code>, <code>session</code>, <code>trial_index</code></th><td>Participant and trial (the stored item number, 0 = first). Join to the trials CSV on these three; for smishing studies, match this <code>trial_index</code> to <code>item_index</code> in the trials CSV</td></tr>
+<tr><th scope="row"><code>t_ms</code></th><td>Time from the start of the trial (its <code>item_begin</code> event), in ms</td></tr>
+<tr><th scope="row"><code>type</code></th><td>The event: <code>move</code>, <code>down</code>, <code>click</code>, <code>hover_in</code>, <code>hover_out</code>, <code>scroll</code>, <code>wheel</code>, <code>key_down</code>, <code>key_up</code>, <code>input</code>, <code>focus_in</code>, <code>focus_out</code>, <code>paste</code>, <code>copy</code>, <code>cut</code>, <code>hidden</code>, <code>visible</code>, <code>window_blur</code>, <code>window_focus</code>, <code>resize</code>, <code>media_*</code>, <code>answer</code>, <code>scripted</code>, <code>item_begin</code>, <code>item_end</code>, <code>item_reopen</code></td></tr>
+<tr><th scope="row"><code>target</code></th><td>What the event was on: a <code>data-trace</code> name (<code>link:&lt;url&gt;</code>, a panel, a question) or an element id</td></tr>
+<tr><th scope="row"><code>x</code>, <code>y</code></th><td>Pointer position in the participant's window (CSS pixels)</td></tr>
+<tr><th scope="row"><code>pointer</code></th><td><code>mouse</code>, <code>touch</code> or <code>pen</code></td></tr>
+<tr><th scope="row"><code>key</code></th><td>Key category only (<code>char</code>, <code>space</code>, <code>backspace</code>, <code>delete</code>, <code>enter</code>, <code>arrow</code>, <code>modifier</code>, <code>tab</code>, <code>other</code>); never the key</td></tr>
+<tr><th scope="row"><code>field</code>, <code>value</code></th><td>For <code>answer</code> events: the answer and its value at that moment. Typed answers have no value here, only their length (<code>len</code> in <code>details</code>)</td></tr>
+<tr><th scope="row"><code>ms</code></th><td>A duration the event carries: hover dwell, key hold, or time in a form field</td></tr>
+<tr><th scope="row"><code>details</code></th><td>Anything else the event carries, as JSON (for example the scroll position, the media position, the device at <code>start</code>)</td></tr>
+<tr><th scope="row"><code>seq</code></th><td>The event's number. Numbers run without gaps within a trial, so a missing number is an event that never arrived. Blank for older logs</td></tr>
+<tr><th scope="row"><code>log_check</code></th><td><code>match</code>: the stored log is the one the trial record describes (SHA-256). <code>mismatch</code>: it is not (changed since, or two saves arrived at once). <code>unverified</code>: stored before digests. <code>orphan</code>: no trial record. A trial whose log is gone has one row of type <code>log_missing</code> or <code>log_lost</code></td></tr>
+</tbody></table></div>
+<h2 id="reaction-time-studies-stroop-flanker">Reaction-time studies (Stroop, flanker)</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table: Reaction-time studies (Stroop, flanker)"><table class="cols-2"><thead><tr><th scope="col">Column</th><th scope="col">Meaning</th></tr></thead><tbody>
+<tr><th scope="row"><code>paradigm</code>, <code>practice</code>, <code>target</code>, <code>distractor</code>, <code>congruent</code></th><td>The task and the trial's stimulus</td></tr>
+<tr><th scope="row"><code>response</code>, <code>response_key</code>, <code>response_via</code></th><td>The answer, the key pressed (blank for a tap), and <code>key</code> or <code>tap</code></td></tr>
+<tr><th scope="row"><code>correct</code>, <code>rt_ms</code>, <code>timed_out</code></th><td>Scored answer; time from the stimulus's first display frame to the key press or the finger landing on the button. Do not subtract <code>onset_delay_ms</code>: <code>rt_ms</code> already starts at the stimulus frame</td></tr>
+<tr><th scope="row"><code>early_presses</code></th><td>Answer keys pressed or buttons touched during the fixation cross (anticipations)</td></tr>
+<tr><th scope="row"><code>other_keys</code></th><td>Keys pressed after the stimulus that are not answer keys</td></tr>
+<tr><th scope="row"><code>hidden_at_stimulus</code></th><td>1 if the tab was hidden when the stimulus was due. A hidden tab draws no frames, so the trial times out; exclude these rather than treating them as slow answers</td></tr>
+</tbody></table></div>
+<p>Taps were timed on release (<code>click</code>) before October 2026 and on touch-down since, so tap times from before then run longer by the time the finger stayed down; <code>trace_version</code> 0.1.0 marks those records.</p>
+<h2 id="question-types-and-survey-pages-all-studies">Question types and survey pages (all studies)</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table: Question types and survey pages (all studies)"><table class="cols-3"><thead><tr><th scope="col">Type</th><th scope="col">Participant sees</th><th scope="col">Saved in the CSV cell</th></tr></thead><tbody>
+<tr><th scope="row"><code>scale</code></th><td>Rating points, each labeled</td><td>The point number (1 is the first label)</td></tr>
+<tr><th scope="row"><code>choice</code>, <code>select</code></th><td>One option</td><td>The option's saved value</td></tr>
+<tr><th scope="row"><code>multi</code></th><td>Checkboxes, &quot;select all that apply&quot;</td><td>Ticked options' saved values joined with <code>|</code>; empty if none</td></tr>
+<tr><th scope="row"><code>number</code></th><td>A box for a typed number</td><td>The number exactly as entered (commas removed), with no range check, so an impossible age is still recorded</td></tr>
+<tr><th scope="row"><code>confidence</code></th><td>A 0 to 100 line</td><td>0 to 100</td></tr>
+<tr><th scope="row"><code>text</code></th><td>A text box</td><td>The text</td></tr>
+<tr><th scope="row"><code>slider</code></th><td>A line over any range with no starting handle</td><td>The number chosen (on the step grid); empty if never touched</td></tr>
+<tr><th scope="row"><code>rank</code></th><td>Options put in order with Up and Down buttons</td><td>Every option's saved value in rank order, joined with <code>|</code> (first = ranked highest); empty if never ordered or confirmed</td></tr>
+<tr><th scope="row"><code>matrix</code></th><td>Several statements with the same answer options</td><td>One column per statement (its own variable name): the option's saved value</td></tr>
+</tbody></table></div>
+<p>A survey question can have a <code>page</code> number: questions with the same number appear together, pages in ascending order (blank = page 1). Answers are saved when the last page is finished; reloading the tab keeps earlier pages' answers on that device.</p>
+<h2 id="data-quality-survey-study-data-quality">Data-quality survey (study <code>data-quality</code>)</h2>
+<p>One session, one start-of-session survey, no items. The surveys CSV has a <code>pre</code> row with every answer below and an empty <code>post</code> row (filter on <code>survey == pre</code>). Source list: SurveyItemsList.docx, from Douglas, Ewell, and Brauer (2023), Brotherton, French, and Pickering (2013), and Chmielewski and Kucker (2020). Every question is optional.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table: Data-quality survey (study data-quality)"><table class="cols-2"><thead><tr><th scope="col">Columns</th><th scope="col">Meaning</th></tr></thead><tbody>
+<tr><th scope="row"><code>se_week</code>, <code>se_year</code></th><td>Surveys taken in the past 7 days and past year (typed numbers)</td></tr>
+<tr><th scope="row"><code>age</code>, <code>birth_year</code></th><td>Age (page 1) and birth year (page 8); compare for the response-inconsistency check</td></tr>
+<tr><th scope="row"><code>bf_{n,e,o,a,c}_{p,n}{1-5}</code></th><td>Big Five, 5-point agree scale (1 strongly disagree, 5 strongly agree). Trait: n neuroticism, e extraversion, o openness, a agreeableness, c conscientiousness. After the trait, <code>p</code> = positively worded, <code>n</code> = negatively worded (reverse-score: 6 minus the answer)</td></tr>
+<tr><th scope="row"><code>ac_agree</code></th><td>Attention check inside the personality items: correct answer is 5 (strongly agree)</td></tr>
+<tr><th scope="row"><code>ac_math</code></th><td>Attention check &quot;What is 3 x 4?&quot;: correct answer is 12</td></tr>
+<tr><th scope="row"><code>ac_color</code></th><td>Attention check on the consent form: correct answer is <code>Teal</code> (the consent text must keep the sentence &quot;the color of this study is teal&quot;)</td></tr>
+<tr><th scope="row"><code>test_retest_1</code>, <code>test_retest_2</code></th><td>&quot;The government should invest in green energy&quot;, asked 21 questions apart; compare for test-retest reliability</td></tr>
+<tr><th scope="row"><code>gcb_1</code> to <code>gcb_15</code></th><td>Generic Conspiracist Beliefs, 5-point scale (1 definitely not true, 5 definitely true)</td></tr>
+<tr><th scope="row"><code>gender</code>, <code>transgender</code>, <code>ethnicity</code> (select all), <code>sexual_orientation</code>, <code>income</code>, <code>education</code></th><td>Demographics</td></tr>
+<tr><th scope="row"><code>political_affiliation</code> (1 strong Republican to 7 strong Democrat), <code>party</code>, <code>political_social</code>, <code>political_economic</code> (1 very conservative to 5 very liberal)</th><td>Political items</td></tr>
+<tr><th scope="row"><code>dq_low_quality</code></th><td>Self-reported data quality: <code>Yes</code> = &quot;my data should be considered low quality&quot;</td></tr>
+<tr><th scope="row"><code>final_comments</code></th><td>Open-ended bot check</td></tr>
+</tbody></table></div>
+</div>
+</main>
+<footer class="labfoot"><p>CCAIR Behavioral Lab, Georgia State University. <a href="/lab/">Back to the lab page</a>.</p></footer>
+</body>
+</html>

@@ -13,7 +13,7 @@ import { JSDOM } from 'jsdom';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SITE = path.resolve(process.env.BREADCRUMB_SITE || path.join(ROOT, 'public'));
-const PATHS = ['lab/', 'lab/guide/', 'lab/analysis/', 'lab/support/'];
+const PATHS = ['lab/', 'lab/guide/', 'lab/analysis/', 'lab/support/', 'lab/codebook/', 'lab/codebook/games/'];
 const docs = new Map();
 const load = (p) => {
   if (!docs.has(p)) docs.set(p, new JSDOM(fs.readFileSync(path.join(SITE, p, 'index.html'), 'utf8')).window.document);

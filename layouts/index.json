@@ -1,7 +1,9 @@
 {{- $index := slice -}}
 
 {{- $sections := slice "conference_publication" "journal_publication" "workshop_publication" -}}
-{{- range where .Site.RegularPages "Section" "in" $sections -}}
+{{- $publications := where .Site.RegularPages "Section" "in" $sections -}}
+{{- $venues := partial "functions/search_venues.html" $publications -}}
+{{- range $publications -}}
   {{- $abstract := .Params.abstract | default .Summary | default .Plain | default "" -}}
   {{- $authors := .Params.authors | default (slice) -}}
   {{- $tags := .Params.tags | default (slice) -}}
@@ -14,6 +16,7 @@
       "permalink" .Permalink
       "relpermalink" .RelPermalink
       "authors" $authors
+      "venues" (index $venues .RelPermalink)
       "tags" $tags
       "date" .Date.Unix
       "publishdate" (.PublishDate.Format "2006-01-02T15:04:05Z07:00")
@@ -115,6 +118,74 @@
         "objectID" (md5 (printf "teach-%s-%s" (.course | default "") (.term | default "")))
       -}}
     {{- $index = $index | append $item -}}
+  {{- end -}}
+{{- end -}}
+
+{{- /* The site's own main pages, so a search for a page's name finds it. Titles and descriptions are read from each
+       page (front matter, or the <title> and meta description of the static pages that `npm run build:ccair` and static/
+       already hold), never written here. "names" are what assets/js/search-pin.mjs puts first: the title, the navbar
+       label and the few short names listed below, each of which must appear on the page (tests/search-index.test.mjs).
+       Appended last, so on equal scores a paper stays ahead of a page. Never list private, sign-in or noindex pages. */ -}}
+{{- $mainPages := slice
+  (dict "url" "/")
+  (dict "url" "/research/")
+  (dict "url" "/research/voice-phishing/" "names" (slice "Voice phishing" "vishing"))
+  (dict "url" "/publications/")
+  (dict "url" "/teaching/")
+  (dict "url" "/cv/")
+  (dict "url" "/ccair/" "static" "static/ccair/index.html")
+  (dict "url" "/lab/" "static" "static/lab/index.html" "names" (slice "Behavioral Lab"))
+  (dict "url" "/ccair/pathways/" "static" "static/ccair/pathways/index.html" "names" (slice "Pathway Finder"))
+  (dict "url" "/ccair/students/" "static" "static/ccair/students/index.html" "names" (slice "Student guide"))
+  (dict "url" "/post/retracted-papers-ai-check/" "section" "post")
+  (dict "url" "/watchlight/")
+  (dict "url" "/privacy/")
+-}}
+{{- range $mainPages -}}
+  {{- $url := .url -}}
+  {{- $title := "" -}}
+  {{- $description := "" -}}
+  {{- with .static -}}
+    {{- if os.FileExists . -}}
+      {{- $html := readFile . -}}
+      {{- range first 1 (findRESubmatch `<title>([^<]*)</title>` $html) -}}{{- $title = index . 1 | htmlUnescape -}}{{- end -}}
+      {{- range first 1 (findRESubmatch `<meta name="description" content="([^"]*)"` $html) -}}{{- $description = index . 1 | htmlUnescape -}}{{- end -}}
+    {{- end -}}
+  {{- else -}}
+    {{- with site.GetPage $url -}}
+      {{- $title = .Title -}}
+      {{- $description = .Params.summary | default "" | plainify | htmlUnescape -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if $title -}}
+    {{- $names := slice $title -}}
+    {{- range site.Menus.main -}}
+      {{- if eq .URL $url -}}{{- $names = $names | append .Name -}}{{- end -}}
+    {{- end -}}
+    {{- with .names -}}{{- $names = $names | append . -}}{{- end -}}
+    {{- $names = uniq $names -}}
+    {{- $section := .section | default "page" -}}
+    {{- $item := dict
+        "title" $title
+        "content" ""
+        "summary" $description
+        "section" $section
+        "type" $section
+        "permalink" (printf "%s%s" site.BaseURL (strings.TrimPrefix "/" $url))
+        "relpermalink" $url
+        "authors" nil
+        "tags" $names
+        "names" $names
+        "date" 0
+        "publishdate" ""
+        "lastmod" 0
+        "kind" "page"
+        "lang" site.Language.Lang
+        "objectID" (md5 $url)
+      -}}
+    {{- $index = $index | append $item -}}
+  {{- else -}}
+    {{- warnf "search index: no title for %s (run `npm run build:ccair` before hugo)" $url -}}
   {{- end -}}
 {{- end -}}
 

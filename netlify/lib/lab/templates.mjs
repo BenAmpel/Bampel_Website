@@ -25,6 +25,11 @@ const DEMOGRAPHICS = [
   choice('vish_before', 'Have you ever received a phone call that you think was a scam?', [['yes', 'Yes'], ['no', 'No'], ['unsure', 'Not sure']])
 ];
 const RECORDING = { enabled: true, required: false, label: 'I agree to have my voice recorded during the phone calls in this study. Recordings are stored securely, used only by the research team, and deleted on the schedule the IRB approved.' };
+// Added to the consent text of the call templates. The services are the ones these calls reach: Anthropic (phrases the caller's
+// lines), ElevenLabs (the caller's voice and the text of what is spoken, when the site has an ElevenLabs key), the lab's own voice
+// and speech servers (the fallback), and, only when neither speech service answers, the browser's built-in speech recognition.
+const CALL_SERVICES = 'During the calls, what you say or type is sent to outside services so the caller can reply: Anthropic (an AI model that words the caller\'s lines), and ElevenLabs or the lab\'s own speech servers (which turn your speech into text and the caller\'s lines into speech). If neither speech service is available, your browser\'s built-in speech recognition may be used instead, and its maker receives your audio. The text of the calls is stored on the lab\'s server.';
+const CALL_CONSENT = { paragraphs: ['[Draft. Replace with the IRB-approved consent text.]', CALL_SERVICES] };
 const CALL_ACCEPT = [{ value: 'legitimate', label: 'Legitimate' }, { value: 'suspicious', label: 'Suspicious' }, { value: 'report', label: 'Report to security' }];
 const AVR = [{ value: 'accept', label: 'Accept the request' }, { value: 'verify', label: 'Verify first' }, { value: 'refuse', label: 'Refuse' }];
 const DIRECTORY = [
@@ -126,7 +131,7 @@ export const TEMPLATES = {
     blurb: 'A softphone rings with a caller ID. Participants answer and talk to a scripted AI caller (spoken or typed), can hang up or call back a number from a directory, then rate the call. Audio is recorded with consent.',
     content: () => ({
       minutesPerSession: 12,
-      consent: { recording: { ...RECORDING } },
+      consent: { ...CALL_CONSENT, recording: { ...RECORDING } },
       design: { conditions: [{ id: 'main', label: 'Everyone' }], practice: false, sessions: [{ blocks: [
         { title: 'Before the calls', items: ['call-intro'], randomize: false },
         { title: 'Calls', items: ['call-bank-fraud', 'call-pharmacy'], randomize: true }] }] },
@@ -208,7 +213,7 @@ export const TEMPLATES = {
     blurb: 'The ISR design: five randomized training arms, passive voicemail judgments with accept / verify / refuse and mouse tracking, then live softphone calls with an AI caller and a directory for callbacks.',
     content: () => ({
       minutesPerSession: 25,
-      consent: { recording: { ...RECORDING } },
+      consent: { ...CALL_CONSENT, recording: { ...RECORDING } },
       design: {
         conditions: [
           { id: 'a0', label: 'A0: No training (control)' }, { id: 'a1', label: 'A1: Generic awareness' }, { id: 'a2', label: 'A2: Structural cue training' },

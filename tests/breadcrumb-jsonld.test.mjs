@@ -11,7 +11,7 @@ import { JSDOM } from 'jsdom';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SITE = path.resolve(process.env.BREADCRUMB_SITE || path.join(ROOT, 'public'));
-const LAB_OWN = new Set(['lab/guide/index.html', 'lab/analysis/index.html', 'lab/support/index.html']);
+const LAB_OWN = new Set(['lab/guide/index.html', 'lab/analysis/index.html', 'lab/support/index.html', 'lab/codebook/index.html', 'lab/codebook/games/index.html']);
 const SKIP = /^(ccair|lab)(\/|$)/;
 const norm = (s) => s.replace(/\s+/g, ' ').trim();
 

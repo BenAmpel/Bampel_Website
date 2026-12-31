@@ -31,7 +31,7 @@ featured: false
 
 
 url_pdf: 'https://hdl.handle.net/10125/111610'
-plain_summary: "This paper introduces a method to automatically detect six different kinds of bias in news articles using large language models. Rather than relying on large hand-labeled datasets, the approach first adapts the model to news-style language and then uses \"soft prompting\" that needs only a small amount of labeled data. Tested on over 400,000 New York Times articles, it detects bias more accurately than standard prompting methods."
+plain_summary: "This paper introduces a method to automatically detect six different kinds of bias in news articles using large language models. Rather than relying on large hand-labeled datasets, the approach first adapts the model to news-style language and then uses \"soft prompting\" that needs only a small amount of labeled data. After adapting the model on over 400,000 New York Times articles, the method detects bias more accurately (about 7.6% higher F1) than standard prompting."
 ---
 {{< altmetric doi="10.24251/HICSS.2026.218" >}}
 

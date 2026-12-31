@@ -1,0 +1,6 @@
+<!--
+  forced-colors.html — selected-state and current-page rules for Windows High Contrast / forced-colors mode.
+  See assets/css/forced-colors.css.
+-->
+{{ $fc := resources.Get "css/forced-colors.css" | minify | fingerprint }}
+<link rel="stylesheet" href="{{ $fc.RelPermalink }}" integrity="{{ $fc.Data.Integrity }}">

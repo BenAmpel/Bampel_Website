@@ -2,88 +2,88 @@
   "note": "Written by scripts/build-students.mjs. lastmod is the date the hash of the page's <main> last changed. Commit this file after a build that changes it.",
   "pages": {
     "/ccair/students/": {
-      "hash": "c81acffac380045f4f35d3c08cf6ef855a78b31db98f8c5de409da9c6e4d4389",
-      "lastmod": "2026-11-08",
+      "hash": "86e64a9e8232fc3653253006707f294dc52f501fc7fb68d4b69fe3b28416743d",
+      "lastmod": "2026-12-28",
       "sitemap": true
     },
     "/ccair/students/skills/": {
-      "hash": "c1a8ef2cff529c92676e1ece4b4af4a17a34d562d06e83e67a4631f2b60c3239",
-      "lastmod": "2026-10-26",
+      "hash": "9f2b9c97c4ac6dc905f67756aeeca9e811c8031d43a6a53038786fe2daf59c98",
+      "lastmod": "2026-12-27",
       "sitemap": true
     },
     "/ccair/students/certifications/": {
-      "hash": "bb5293a7469f17bf8635e4ecc37071dd7d861d012cb77ab91ab3acc61da2fb17",
-      "lastmod": "2026-10-24",
+      "hash": "2c683fd66a4e55b9bb45f4296313056055a17941e804c0c8d4da52cc5ba19e28",
+      "lastmod": "2026-12-27",
       "sitemap": true
     },
     "/ccair/students/get-hired/": {
-      "hash": "19521734133b2cea3df67d570a6fffc3f728cf8e261aadb173261c643b58a68b",
-      "lastmod": "2026-10-26",
+      "hash": "375a6721814080f49db886fb635b06c9131d397175ad93b03f60ad7dad83e9a9",
+      "lastmod": "2026-12-27",
       "sitemap": true
     },
     "/ccair/students/research/": {
-      "hash": "c6caa1bdc4e03211702e6b4b0fb5fac19f319400b3e0988c1563ab57671a0369",
-      "lastmod": "2026-10-24",
+      "hash": "5c084d5bf538d40aecf0b71b3494fcf9093a166434161dd051105bd58694a82e",
+      "lastmod": "2026-12-27",
       "sitemap": true
     },
     "/ccair/students/data/": {
-      "hash": "f30753a976ec6d64581286e565ff1f7f00896399af8572f58b42c96ac6e6d908",
-      "lastmod": "2026-11-27",
+      "hash": "6792de58fdf0034cb804db2a817741bc8808cb3b88a46ee0596f80450ee4c68e",
+      "lastmod": "2026-12-31",
       "sitemap": true
     },
     "/ccair/students/scholarships/": {
-      "hash": "0f0108f940a24e067cb2d51f5e8181f6fdc79d7287bc2b0d437c5ed03e0e48ae",
-      "lastmod": "2026-11-25",
+      "hash": "c5d8ef3e62045afaf402d0c4ea64256f86c51fe26ce9e4224137f894e0098a91",
+      "lastmod": "2026-12-28",
       "sitemap": true
     },
     "/ccair/students/security-clearance/": {
-      "hash": "11c57a64ea09389a8531396e8546bc7e521032f3e433c4aa7732442b57808768",
-      "lastmod": "2026-10-24",
+      "hash": "be8e4227fc071222e009ea0f7c2608713d8ca828b6d044e9d4d64cc19675baea",
+      "lastmod": "2026-12-27",
       "sitemap": true
     },
     "/ccair/students/outcomes/": {
-      "hash": "9534832d7f780cecc750439d0a439ccdc11596f2cd5ec9c004a880427c56a88f",
-      "lastmod": "2026-10-24",
+      "hash": "284bb2017dbce0421bb7110aec9a3605cb7c3efea2795896244a550b08b139fe",
+      "lastmod": "2026-12-03",
       "sitemap": false
     },
     "/ccair/students/data/prompt-injection/": {
       "hash": "8018745e09df4c28799b21ff52f8a4bf67233262d6de2a57fe07f4dbfd43b337",
-      "lastmod": "2026-11-27",
+      "lastmod": "2026-12-31",
       "sitemap": true
     },
     "/ccair/students/data/llm-agents/": {
       "hash": "6edc54ef4b0985837b904b4f9c35a0bdc7a0b5b771907c84474d2ca857b88b10",
-      "lastmod": "2026-11-27",
+      "lastmod": "2026-12-31",
       "sitemap": true
     },
     "/ccair/students/data/vulnerable-code/": {
       "hash": "5259cdbde7972585ed483cfead4b48531d36884ea2984ed4d293f8f6aad7c412",
-      "lastmod": "2026-11-27",
+      "lastmod": "2026-12-31",
       "sitemap": true
     },
     "/ccair/students/data/deepfake-audio/": {
       "hash": "8bb2d62a364933ab5140b9d4d676dd940541e0c2c6ef2b9ca68e4d648433fcd2",
-      "lastmod": "2026-11-27",
+      "lastmod": "2026-12-31",
       "sitemap": true
     },
     "/ccair/students/data/phishing/": {
       "hash": "3b7e22c1889f32ffc29ec31880a6ef2cc8ac251569ddc0d5651633b842ccd5c7",
-      "lastmod": "2026-11-27",
+      "lastmod": "2026-12-31",
       "sitemap": true
     },
     "/ccair/students/data/threat-intelligence/": {
       "hash": "878ace4107e56ccdfc805b8435ecd4a743565435a5b6c58f2e4064b2ab45df96",
-      "lastmod": "2026-11-27",
+      "lastmod": "2026-12-31",
       "sitemap": true
     },
     "/ccair/students/data/network-host-logs/": {
       "hash": "46ff265fffa03b1b9a90c19b45dd18aeda5a1a85df39853b1c311e8d490b1929",
-      "lastmod": "2026-11-27",
+      "lastmod": "2026-12-31",
       "sitemap": true
     },
     "/ccair/students/data/malware/": {
       "hash": "5b21917554931b563050691e950ebefe76060c9eefebc319f3ad0207475e34d8",
-      "lastmod": "2026-11-27",
+      "lastmod": "2026-12-31",
       "sitemap": true
     }
   }

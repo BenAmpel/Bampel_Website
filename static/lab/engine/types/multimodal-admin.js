@@ -182,7 +182,7 @@
   function recordingsTab(sec, api) {
     var esc = api.esc, mgr = api.can('manager'), owner = api.can('owner');
     sec.innerHTML = '<h2>Call transcripts</h2><p class="muted">One row per turn of every call: what the participant said (with numbers, emails, and addresses removed before saving), what the caller said, the caller\'s state, and timing. Column definitions are in the codebook.</p>' +
-      (mgr ? '<div class="row"><button type="button" class="secondary" id="rc-csv">Download call transcripts (CSV)</button></div>' : '<p class="muted">Managers and owners can download the transcripts.</p>') +
+      (mgr ? '<div class="row"><button type="button" class="secondary" id="rc-csv">Download call transcripts (CSV)</button>' + '<button type="button" class="secondary" id="rc-bonus" title="For studies that pay a bonus per call point">Prolific bonus file (participant_id,amount)</button>' + '</div>' : '<p class="muted">Managers and owners can download the transcripts.</p>') +
       '<p class="muted" id="rc-key" role="status"></p>' +
       '<h2 style="margin-top:28px">Participant recordings</h2>' + (mgr ? '<p class="muted">Recorded only from participants who agreed to recording. Recordings identify people by voice: keep downloads on approved storage, and delete them on your IRB\'s schedule.</p><div class="row"><button type="button" class="secondary" id="rc-load">Show recordings</button><button type="button" class="secondary" id="rc-zip" disabled>Download all (.zip)</button>' +
         (owner ? '<button type="button" class="danger secondary" id="rc-del">Delete all recordings…</button>' : '') + '</div><p class="muted" id="rc-prog" role="status"></p><div class="table-wrap"><table id="rc-tbl"></table></div>' : '<p class="muted">Managers and owners can listen to and download recordings.</p>');
@@ -190,6 +190,11 @@
     if (!mgr) return;
     sec.querySelector('#rc-csv').addEventListener('click', function () {
       api.err(); api.call('calls.csv').then(function (r) { return r.text(); }).then(function (t) { api.saveFile(t, api.studyId + '_call_turns_' + api.day() + '.csv', 'text/csv'); }).catch(function (e) { api.err(e.message); });
+    });
+    var bonusBtn = sec.querySelector('#rc-bonus');
+    // Panel IDs are stored sealed when the study has a key: the file is saved only with the real IDs, so load the key file first.
+    if (bonusBtn) bonusBtn.addEventListener('click', function () {
+      api.err(); api.call('bonus.csv').then(function (r) { return r.text(); }).then(function (t) { api.saveFile(t, api.studyId + '_prolific_bonus_' + api.day() + '.csv', 'text/csv'); }).catch(function (e) { api.err(e.message); });
     });
     // Recordings are sealed with the study key (docs/designs/audio-sealing.md): they open here only while this tab holds the key
     // file (Encryption tab), else they are saved sealed for node scripts/lab/seal.mjs open-audio. Without a study key the

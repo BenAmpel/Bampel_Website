@@ -27,6 +27,6 @@ tags:
 featured: false
 
 url_pdf: 'uploads/papers/Ampel_Buckman_2026_ICIS_Prosody-Training-Vishing-Susceptibility.pdf'
-plain_summary: "Phone-call scams increasingly use AI-generated voices, yet most security training still focuses on email. This pilot study trained people to listen for prosody — the rhythm, stress, and intonation cues that give synthetic or manipulative calls away. Training didn't make listeners sharper at telling real from fake, but it made them meaningfully more cautious about trusting any call, and it raised their awareness of their own vulnerability — an early sign that audio-focused training changes how people decide, not just what they know."
+plain_summary: "Phone-call scams increasingly use AI-generated voices, yet most security training still focuses on email. This pilot study trained people to listen for prosody (the rhythm, stress, and intonation cues that give synthetic or manipulative calls away). Training didn't make listeners better at telling real from fake calls. However, it made them more conservative: they flagged fewer calls as scams, with fewer hits and fewer false alarms. It also raised their awareness of their own vulnerability."
 ---
 {{< publication_extras >}}

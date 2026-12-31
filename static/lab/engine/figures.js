@@ -139,7 +139,9 @@
   // ---------- the Figures tab ----------
   // api (from admin.js): { getJSON, rowsFor, saveFile, studyId, esc, day, err, prepare }. Trials rows say which item each
   // participant saw in which session and trial; the raw traces are fetched only for the participants a figure needs.
-  function itemOf(r) { return r.item_id || r.alert_id || r.item_title || (r.target ? r.target + (r.distractor ? ' / ' + r.distractor : '') : '') || ('Session ' + r.session + ', trial ' + r.trial_index); }
+  // A row's stored item number, which its raw trace has too: item_index where trial_index is a presentation order (smishing).
+  function indexOf(r) { return r.item_index != null && r.item_index !== '' ? r.item_index : r.trial_index; }
+  function itemOf(r) { return r.item_id || r.alert_id || r.stimulus_id || r.item_title || (r.target ? r.target + (r.distractor ? ' / ' + r.distractor : '') : '') || ('Session ' + r.session + ', trial ' + indexOf(r)); }
   function mountTab(sec, api) {
     var esc = api.esc, rows = null, fig = null, rawCache = {};
     sec.innerHTML = '<p class="muted">Pointer trails as images or videos for talks, papers and posts: participants side by side on the same item, or every participant\'s trail overlaid, one panel per condition. Real participants only. Trails are drawn to each participant\'s window, from blue (start) to orange (end), with clicks numbered.</p>' +
@@ -167,7 +169,7 @@
         if (!codes.length) throw new Error('No real participants yet. Figures use real participants only.');
         return api.rowsFor(codes, 'trials', function (f) { $('fg-prog').textContent = 'Loading trials… ' + Math.round(f * 100) + '%'; });
       }).then(function (r) {
-        rows = r.filter(function (x) { return x.trial_index != null; });
+        rows = r.filter(function (x) { return indexOf(x) != null; });
         var count = {}; rows.forEach(function (x) { var k = itemOf(x); count[k] = (count[k] || 0) + 1; });
         var items = Object.keys(count).sort();
         if (!items.length) throw new Error('No trials yet. Figures need participants who reached the items.');
@@ -206,7 +208,7 @@
     }
     function trailOf(row) {
       return raw(row.code).then(function (recs) {
-        var rec = recs.filter(function (x) { return x.session === row.session && x.index === row.trial_index; })[0];
+        var rec = recs.filter(function (x) { return x.session === row.session && x.index === indexOf(row); })[0];
         return rec ? trailFrom(rec, row, api.prepare) : null;
       });
     }

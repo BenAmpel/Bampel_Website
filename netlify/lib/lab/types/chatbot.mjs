@@ -6,17 +6,19 @@
 //
 // Stored per turn (write-once, in order): chats/{code}/s{n}/t0/{seq} with the participant's message, the reply, the
 // condition, a hash of the exact system prompt, the model, and the timings. The transcript export is chat.csv.
-// Recordings are turned into text and never stored. Messages are kept readable on the server (the chatbot needs the
-// history) with emails, addresses, and long numbers masked before they are stored or sent to the model.
+// Recordings are turned into text and never stored. Messages are kept readable while the conversation runs (the chatbot needs the
+// history), with emails, addresses, and long numbers masked before they are stored or sent to the model. When the study has a key,
+// the text is sealed once the item is submitted (sealConversation); without a key it stays readable.
 // Participant renderer: static/lab/engine/types/chatbot.js. Editor: chatbot-admin.js.
 import { randomBytes } from 'node:crypto';
 import { cleanAnswers, loadParticipant, toCsv } from '../engine.mjs';
-import { sealLog, logValue } from '../seal.mjs';
+import { sealLog, logValue, sealFields, isSealed } from '../seal.mjs';
 import { validateQuestions, getContent } from '../content.mjs';
 import { publicQuestions, evalDisplay, orderItems } from '../logic.mjs';
-import { getMany, setNew } from '../store.mjs';
+import { getMany, setNew, rewriteIfPresent } from '../store.mjs';
 import { redact } from '../voicebot.mjs';
 import { looksLikeAudio, MAX_AUDIO_B64 } from './multimodal.mjs';
+import { allocationList, allocate as blockAllocate } from './multimodal-study.mjs';
 import * as bot from '../chatbot.mjs';
 
 const F = (group, key, label, def) => ({ group, key, label, def });
@@ -58,6 +60,15 @@ const jsonSize = v => { try { return JSON.stringify(v).length; } catch { return 
 const pad = n => String(n).padStart(3, '0');
 const wordCount = s => String(s || '').split(/\s+/).filter(Boolean).length;
 const median = a => { const s = a.filter(x => Number.isFinite(x)).sort((x, y) => x - y); return s.length ? s[Math.floor((s.length - 1) / 2)] : null; };
+// Word markers in what the participant sent, counted at export time from the stored text, so they also work on
+// conversations collected before they existed. English word lists; a spoken turn depends on the transcription.
+const MARKERS = {
+  thanks: /\b(thanks?|thank\s+you|thx|ty|appreciate[ds]?)\b/gi, please: /\b(please|pls|plz)\b/gi,
+  greeting: /^\W*(hi|hello|hey|hiya|good\s+(morning|afternoon|evening))\b/gi, goodbye: /\b(bye|goodbye|see\s+you|take\s+care|good\s*night)\b/gi,
+  sorry: /\b(sorry|apologi[sz]e[ds]?)\b/gi, you: /\b(you|your|yours|yourself|you're|youre|u)\b/gi,
+  i: /\b(i|me|my|mine|myself|i'm|im|i've|ive|i'd|i'll)\b/gi, question: /\?/g
+};
+const markersOf = s => Object.fromEntries(Object.entries(MARKERS).map(([k, re]) => [`user_${k}`, (String(s || '').replace(/[\u2018\u2019]/g, "'").match(re) || []).length]));
 const MODES = ['text', 'voice', 'either'];
 const MAX_USER = 1500, MAX_HEARD = 60;
 const envOf = S => S.env || process.env, fetchOf = S => S.fetchImpl || globalThis.fetch;
@@ -80,18 +91,28 @@ async function chatContext(S, pid, body) {
   if (await S.store.get(`data/${tag}`)) return { error: 'chat_over', status: 409 };   // the item is already submitted
   return { p, plan, chat: plan.chat, trial, session, idx, tag };
 }
-const turnsOf = async (S, tag) => (await getMany(S.store, (await S.store.list(`chats/${tag}/`)).sort())).map(([, v]) => v).filter(Boolean);
+// Turns are read by their numbered keys (000, 001, ...), never from a listing: a Blobs listing can leave out keys a few
+// seconds old, which refused a quick second message as out of order and could hand the model a history missing a turn.
+// Reads by key are strongly consistent. The conversation is the run of turns from 000 up to the first one missing.
+const turnsOf = async (S, tag, max) => {
+  const got = await getMany(S.store, Array.from({ length: max }, (_, i) => `chats/${tag}/${pad(i)}`)), out = [];
+  for (const [, v] of got) { if (!v) break; out.push(v); }
+  return out;
+};
 const fault = (S, tag, now, rec) => S.store.set(`chaterr/${tag}/${now}-${randomBytes(2).toString('hex')}`, { at: now, ...rec });
 // user = the message as stored (masked). safety = the fixed crisis message was sent: the page then lets the participant
 // end at once, whatever the minimum number of messages.
-const publicTurn = (t, max) => ({ seq: t.seq, user: t.user, bot: t.bot, done: t.seq + 1 >= max, ...(t.source === 'safety' ? { safety: true } : {}) });
+// A turn sealed after the item was submitted (sealConversation) has no text the server can show; nothing reads one while the
+// conversation is open, so this only keeps a late request from handing a token to the page as if it were a message.
+const plainText = v => (isSealed(v) ? '' : v);
+const publicTurn = (t, max) => ({ seq: t.seq, user: plainText(t.user), bot: plainText(t.bot), done: t.seq + 1 >= max, ...(t.source === 'safety' ? { safety: true } : {}) });
 
 // Where the conversation stands, for a page that was reloaded part-way through, and which services are on.
 async function chatState(S, pid, body) {
   const ctx = await chatContext(S, pid, body);
   if (ctx.error) return ctx;
   const sv = bot.services(envOf(S));
-  return { turns: (await turnsOf(S, ctx.tag)).map(t => publicTurn(t, ctx.chat.maxTurns)), max: ctx.chat.maxTurns,
+  return { turns: (await turnsOf(S, ctx.tag, ctx.chat.maxTurns)).map(t => publicTurn(t, ctx.chat.maxTurns)), max: ctx.chat.maxTurns,
     on: { chat: sv.llm, hear: sv.eleven || sv.labEars, speak: sv.eleven || sv.labVoice } };
 }
 
@@ -108,7 +129,7 @@ async function chatTurn(S, pid, body, now) {
   if (seq >= chat.maxTurns) return { error: 'chat_over', status: 409 };
   const typed = String(body.text || '').replace(/\s+/g, ' ').trim().slice(0, MAX_USER);
   if (!typed) return { error: 'empty', status: 400 };
-  const prior = await turnsOf(S, tag);
+  const prior = await turnsOf(S, tag, seq);
   if (prior.length !== seq) return { error: 'out_of_order', status: 409, next: prior.length };
   // A message that came from a recording points at its transcript, so the data says whether it was spoken and edited.
   const heard = /^\d{10,16}-[0-9a-f]{4}$/.test(body.heard || '') ? await S.store.get(`chatstt/${tag}/${body.heard}`) : null;
@@ -123,7 +144,7 @@ async function chatTurn(S, pid, body, now) {
     }
     out = { text: r.text, source: 'llm', model: r.model, ms: r.ms };
   }
-  const rec = { seq, at: now, condition: ctx.p.condition, promptHash: chat.promptHash, user, input: heard ? 'voice' : 'text', heardText: heard ? heard.text : null, edited: heard ? heard.text !== user : null,
+  const rec = { seq, at: now, condition: ctx.p.condition, promptHash: chat.promptHash, user, input: heard ? 'voice' : 'text', heardText: heard ? heard.text : null, edited: heard ? heard.text !== user : null, heardMs: heard ? heard.durationMs ?? null : null,
     bot: out.text, source: out.source, model: out.model, llmMs: out.ms, sinceMs: num(body.sinceMs, 0, 864e5), userWords: wordCount(user), botWords: wordCount(out.text), ...(ctx.p.test ? { test: true } : {}) };
   if (!(await setNew(S.store, key, rec))) return publicTurn(await S.store.get(key), chat.maxTurns);
   return publicTurn(rec, chat.maxTurns);
@@ -156,7 +177,7 @@ async function chatVoice(S, pid, body, now) {
   if (!chat.speak) return { error: 'voice_off', status: 400 };
   const open = body.seq === 'open', seq = open ? 'open' : Number(body.seq);
   if (!open && !int(seq, 0, 999)) return { error: 'bad_turn', status: 400 };
-  const text = open ? chat.opening : (await S.store.get(`chats/${tag}/${pad(seq)}`))?.bot;
+  const text = open ? chat.opening : plainText((await S.store.get(`chats/${tag}/${pad(seq)}`))?.bot);
   if (!text) return { error: 'not_found', status: 404 };
   const key = `chattts/${tag}/${open ? 'open' : pad(seq)}`, existing = await S.store.get(key);
   if (existing) return { audio: existing.audio };
@@ -172,15 +193,33 @@ async function chatVoice(S, pid, body, now) {
   return { audio: rec.audio };
 }
 
+// When the study has a key, a finished conversation's text is sealed at rest: the participant's message, the transcript of a
+// spoken one, the chatbot's reply, and the transcripts of the recordings. It runs once the item is submitted (engine.mjs), not per
+// turn, because the server reads the earlier turns to write the next reply. Counts, timings and flags stay readable.
+const TURN_TEXT = ['user', 'heardText', 'bot'];
+async function sealConversation(S, tag, seal) {
+  for (const k of await S.store.list(`chats/${tag}/`)) {
+    await rewriteIfPresent(S.store, k, v => sealFields(seal, v, TURN_TEXT));   // a turn deleted meanwhile stays deleted
+  }
+  for (const k of await S.store.list(`chatstt/${tag}/`)) {
+    await rewriteIfPresent(S.store, k, v => sealFields(seal, v, ['text']));
+  }
+}
+
 // What the server knows about one conversation, attached to the item's record when it is submitted.
 async function chatSummary(S, tag, chat) {
-  const [turns, errKeys, ttsKeys] = await Promise.all([turnsOf(S, tag), S.store.list(`chaterr/${tag}/`), S.store.list(`chattts/${tag}/`)]);
+  const [turns, errKeys, ttsKeys] = await Promise.all([turnsOf(S, tag, chat.maxTurns), S.store.list(`chaterr/${tag}/`), S.store.list(`chattts/${tag}/`)]);
   const errs = (await getMany(S.store, errKeys)).map(([, v]) => v).filter(Boolean), count = k => errs.filter(e => e.kind === k).length;
   return { turns: turns.length, voiceTurns: turns.filter(t => t.input === 'voice').length, editedTurns: turns.filter(t => t.edited === true).length,
     wordsUser: turns.reduce((n, t) => n + (t.userWords || 0), 0), wordsBot: turns.reduce((n, t) => n + (t.botWords || 0), 0),
     safetyTurns: turns.filter(t => t.source === 'safety').length, model: turns.map(t => t.model).filter(Boolean).pop() || null, promptHash: chat.promptHash,
     medianLlmMs: median(turns.filter(t => t.source === 'llm').map(t => t.llmMs)), llmErrors: count('llm'), sttErrors: count('stt'), ttsErrors: count('tts'), botAudio: ttsKeys.length,
-    reachedMin: turns.length >= chat.minTurns };
+    reachedMin: turns.length >= chat.minTurns, ...safetyTiming(turns), medianSinceMs: median(turns.map(t => t.sinceMs)) };
+}
+// When the crisis message first came (turn number from 1) and how many turns the participant took after it.
+function safetyTiming(turns) {
+  const i = turns.findIndex(t => t.source === 'safety');
+  return i < 0 ? { firstSafetyTurn: null, turnsAfterSafety: null } : { firstSafetyTurn: i + 1, turnsAfterSafety: turns.length - i - 1 };
 }
 
 // ---------- researcher routes ----------
@@ -200,8 +239,23 @@ async function benchAllowed(S, now) {
   return true;
 }
 const BENCH_FULL = { error: 'bench_limit', status: 429, hint: 'This study has used its allowance of test replies for today. It resets at midnight UTC.' };
+// Length of the recording and the speaking rate (words heard per minute); blank for typed turns and older data.
+const speechOf = t => {
+  const ms = Number(t.heardMs);
+  if (t.input !== 'voice' || !(ms > 0)) return { speech_ms: '', speech_wpm: '' };
+  return { speech_ms: ms, speech_wpm: ms >= 500 ? Math.round(wordCount(t.heardText) / (ms / 60000) * 10) / 10 : '' };
+};
 const iso = ms => (Number.isFinite(ms) ? new Date(ms).toISOString() : '');
 const adminRoutes = {
+  // The permuted-block list fixed by the seed (for the preregistration), with the slots already used.
+  'allocation.csv': { need: 'viewer', handler: async (S, { who } = {}) => {
+    // As for builder studies: the list says which arm the next sign-up gets, so only lab owners read it (blinding).
+    if (!(who && who.labOwner)) return { error: 'lab_owner_only', status: 403, hint: 'The allocation list is open to lab owners only, so the team stays blind to the next arm.' };
+    const c = await getContent(S.store, S.type), list = allocationList(c);
+    if (!list) return { error: 'no_block_randomization', status: 400, hint: 'This study assigns arms by minimization. Set design.randomization to use permuted blocks.' };
+    const used = new Set((await S.store.list('alloc-arm/')).map(k => Number(k.slice(10)))), size = c.design.randomization.blockSize;
+    return { csv: toCsv(list.map((arm, k) => ({ slot: k + 1, block: Math.floor(k / size) + 1, arm, used: used.has(k) ? 1 : 0 })), ['slot', 'block', 'arm', 'used']), filename: `${S.study.id}_allocation.csv` };
+  } },
   // The transcript, one row per turn, for every participant.
   'chat.csv': { need: 'manager', handler: async (S, { audit }) => {
     const keys = (await S.store.list('chats/')).sort(), rows = [];
@@ -210,7 +264,7 @@ const adminRoutes = {
       if (!m || !t) continue;
       rows.push({ code: m[1], session: +m[2], trial_index: +m[3], turn: +m[4] + 1, condition: t.condition || '', test: t.test ? 1 : 0, at: iso(t.at), since_ms: t.sinceMs ?? '', input: t.input || '',
         user_text: t.user || '', heard_text: t.heardText ?? '', edited: t.edited == null ? '' : t.edited ? 1 : 0, bot_text: t.bot || '', source: t.source || '', model: t.model || '', llm_ms: t.llmMs ?? '',
-        prompt_hash: t.promptHash || '', user_words: t.userWords ?? '', bot_words: t.botWords ?? '' });
+        prompt_hash: t.promptHash || '', user_words: t.userWords ?? '', bot_words: t.botWords ?? '', ...speechOf(t), ...markersOf(t.user) });
     }
     await audit('chat.export', `${rows.length} turns`);
     return { csv: toCsv(rows, ['code', 'session', 'trial_index', 'turn']), filename: `${S.study.id}-chat.csv` };
@@ -332,6 +386,14 @@ export default {
       if (!b || !str(b.definition, 600)) e.push(`Behaviour ${i + 1}: a definition is required (600 characters at most).`);
     });
     validateQuestions(c.questions || [], 'Question', e, { nSessions: 99, conditions: conds, rules: [], allowSessions: false, embedded: (c.embedded || []).map(x => x && x.name) });
+    // design.randomization = { method: 'blocks', blockSize, seed }: arms come from a list fixed in advance (see allocate below).
+    const rz = d && d.randomization;
+    if (rz != null) {
+      if (rz.method !== 'blocks' || !int(rz.blockSize, conds.length, 100) || rz.blockSize % conds.length || !str(String(rz.seed ?? ''), 80))
+        e.push(`Permuted blocks need a block size that is a multiple of the ${conds.length} arms (at most 100), and a seed.`);
+      const q = c.enrollment && c.enrollment.quota;
+      if (q && (q.total != null || Object.values(q.perCondition || {}).some(v => v != null))) e.push('Permuted blocks cannot be combined with sign-up caps yet; remove the quota.');
+    }
   },
 
   buildPlan(p, session, c) {
@@ -350,11 +412,19 @@ export default {
   publicPlanExtras: plan => ({ questions: publicQuestions(plan.questions, plan.condition) }),
 
   routes: { 'chat/state': chatState, 'chat/turn': chatTurn, 'chat/hear': chatHear, 'chat/voice': chatVoice },
+  // With design.randomization set, each sign-up claims the next slot of the permuted-block list with a write-once key
+  // (multimodal-study.mjs), at enrollment. Without it, allocate returns null and the engine uses minimization as before.
+  allocateAtEnroll: true,
+  allocate: blockAllocate,
   adminRoutes,
 
   saveTrialHook: async (S, p, plan, index, data) => {
     if (data && typeof data === 'object' && plan.chat) data.chatServer = await chatSummary(S, `${p.code}/s${plan.session}/t${index}`, plan.chat);
     return null;
+  },
+
+  sealAfterSave: async (S, p, plan, index, seal) => {
+    if (plan.chat && plan.trials[index] && plan.trials[index].itemId === 'chat') await sealConversation(S, `${p.code}/s${plan.session}/t${index}`, seal);
   },
 
   cleanTrialData(d, t, plan) {
@@ -376,7 +446,7 @@ export default {
     const d = r.data || {}, tr = d.traces || {}, cs = d.chatServer || {}, cc = d.chat || {};
     const row = { item_id: r.itemId, chat_mode: r.item?.mode || '', chat_audio_only: r.item?.audioOnly ? 1 : 0, chat_turns: cs.turns ?? '', chat_voice_turns: cs.voiceTurns ?? '', chat_edited_turns: cs.editedTurns ?? '',
       chat_words_user: cs.wordsUser ?? '', chat_words_bot: cs.wordsBot ?? '', chat_ms: cc.chatMs ?? '', chat_ended: cc.ended || '', chat_reached_min: cs.reachedMin == null ? '' : cs.reachedMin ? 1 : 0,
-      chat_safety_turns: cs.safetyTurns ?? '', chat_model: cs.model || '', chat_prompt_hash: cs.promptHash || '', chat_median_llm_ms: cs.medianLlmMs ?? '',
+      chat_safety_turns: cs.safetyTurns ?? '', chat_first_safety_turn: cs.firstSafetyTurn ?? '', chat_turns_after_safety: cs.turnsAfterSafety ?? '', chat_median_since_ms: cs.medianSinceMs ?? '', chat_model: cs.model || '', chat_prompt_hash: cs.promptHash || '', chat_median_llm_ms: cs.medianLlmMs ?? '',
       chat_llm_errors: cs.llmErrors ?? '', chat_stt_errors: cs.sttErrors ?? '', chat_tts_errors: cs.ttsErrors ?? '', chat_bot_audio: cs.botAudio ?? '', chat_browser_voice: cc.browserVoice ?? '',
       chat_mic_blocked: cc.micBlocked ? 1 : 0, chat_text_shown: cc.textShown ?? '', rt_ms: d.rtMs ?? '', first_answer_ms: tr.firstAnswerMs ?? '', answer_changes: tr.answerChanges ?? '' };
     for (const q of r.questions || Object.keys(d.answers || {})) row[`a_${q}`] = (d.answers || {})[q] ?? '';

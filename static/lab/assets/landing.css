@@ -35,10 +35,14 @@ header.site nav a:hover { color: var(--accent); }
 .lede { max-width: 38em; margin: 0; font-size: clamp(1.125rem, 1rem + 0.4vw, 1.3125rem); font-weight: 300; line-height: 1.5; color: var(--muted); }
 .cta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; margin: 36px 0 0; }
 .cta .btn { padding: 12px 22px; font-size: 1rem; }
-.more { font-weight: 400; color: var(--accent); text-decoration: none; }
-.more::after { content: " \203A"; }
+.more { font-weight: 400; color: var(--accent); text-decoration: none; text-wrap: balance; }
+/* The no-break space keeps the chevron on the same line as the last word; "balance" (above) then avoids "sign- / in". */
+.more::after { content: "\00a0\203A"; }
 .more:hover { text-decoration: underline; text-underline-offset: 3px; }
 .cta-note { margin: 14px 0 0; font-size: 0.875rem; color: var(--muted); }
+/* A label that wraps (large text on a phone) must not be cut by the pill's round ends. 1.6em is still a full pill on one
+   line. "a.btn" matches the weight of the focus rule in study.css, which would otherwise bring the pill back on focus. */
+.cta a.btn, .row a.btn { border-radius: 1.6em; }
 
 /* Showcase: the two real demo screens on a tinted stage */
 .stage {
@@ -116,6 +120,28 @@ footer a:hover { color: var(--accent); }
   .panel { border-radius: 20px; }
 }
 
+/* Enlarged text in a wider window. These measure in em, so they follow the text size; at the default size neither applies.
+   The header row lets the navigation drop under the name, and the recorded-signals list stacks term over description. */
+header.site { container-type: inline-size; }
+@media (min-width: 761px) {
+  @container (max-width: 30em) {
+    header.site .wrap { flex-wrap: wrap; row-gap: 6px; padding-top: 12px; padding-bottom: 10px; }
+    header.site nav { flex-wrap: wrap; row-gap: 4px; }
+  }
+}
+.specs { container-type: inline-size; }
+@container (max-width: 16em) {
+  .specs > div { grid-template-columns: 1fr; }
+}
+
+/* Enlarged text on a narrow phone: a word wider than the column breaks instead of widening the page. */
+.hero h1, .band h2 { overflow-wrap: break-word; }
+/* Hyphenate the main heading, but only when the text is large for its column (em here is the column's font size). */
+.hero .wrap:first-child { container-type: inline-size; }
+@container (max-width: 12em) {
+  .hero h1 { -webkit-hyphens: auto; hyphens: auto; }
+}
+
 @media (prefers-reduced-transparency: reduce) {
   header.site { background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
@@ -174,4 +200,31 @@ footer a:hover { color: var(--accent); }
 @media (max-width: 760px) {
   .scene { margin: 32px 0 36px; }
   .scene img { border-radius: 18px; }
+}
+
+/* Print / save as PDF. The scroll-driven "rise" animations and the pointer trace start invisible and only finish when
+   scrolled into view, so on paper most of the page came out blank. Screen styles are untouched. */
+@media print {
+  @page { margin: 0.5in; }
+  .hero h1, .hero .lede, .hero .cta, .hero .cta-note, .scene img, .stage .shot, .band .row, .specs > *, .facts > *, .trace-art { animation: none !important; }
+  .trace-armed .trace-line { animation: none !important; stroke-dasharray: none; stroke-dashoffset: 0; }
+  .trace-armed .trace-dot { animation: none !important; opacity: 1; transform: none; }
+
+  .skip, header.site nav { display: none; }
+  header.site, .split-head { position: static; }
+  header.site, .scene img, .shot img { box-shadow: none; }
+  body, h1, h2, h3, p, li, dt, dd, b, a, small, figcaption, .lede, .sub, footer, footer .wrap { color: #000 !important; }
+  .btn { background: none !important; border: 1px solid #000 !important; color: #000 !important; }
+
+  .hero { padding: 16px 0 8px; }
+  .scene { margin: 20px 0 24px; }
+  .stage { grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 0; padding: 0; background: none; }
+  .band { padding: 24px 0; }
+  #researchers { padding-top: 0; }
+  .panel { padding: 0; background: none; }
+  .facts { grid-template-columns: 1fr 1fr; gap: 20px 32px; margin-top: 20px; }
+  footer { padding: 16px 0 0; }
+
+  figure, .row, .specs > div, .facts > div, .panel { break-inside: avoid; }
+  h2, h3, .sub { break-after: avoid; }
 }

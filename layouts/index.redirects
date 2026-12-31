@@ -2,6 +2,13 @@
 # Netlify redirects
 # Automatically generated
 # Documentation: https://docs.netlify.com/routing/redirects/
+# Lab (2026-12-06). Rules in this file run before netlify.toml's, so the two lab rewrites that live there are repeated
+# here (forced with ! because the local Netlify dev server sent them to the 404 rule when unforced; only index.html lives
+# in those two folders), ahead of the not-found rule; without them /lab/s/<study> and /lab/admin/<study> would hit the 404 page.
+# The 404 rule is not forced: a real file or folder under /lab/ still wins. Keep it the last /lab/ rule.
+/lab/s/*  /lab/s/index.html  200!
+/lab/admin/*  /lab/admin/index.html  200!
+/lab/*  /lab/404.html  404
 {{- /* Note: code purposely un-indented to preserve required spacing in output. */ -}}
 {{- range $page := where site.Pages ".Aliases" "!=" nil -}}
 {{- range $page.Aliases }}

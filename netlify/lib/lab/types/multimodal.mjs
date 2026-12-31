@@ -22,10 +22,10 @@
 // Participant renderer: static/lab/engine/types/multimodal.js. Editor: multimodal-admin.js.
 import { randomBytes } from 'node:crypto';
 import { cleanAnswers, loadParticipant, toCsv } from '../engine.mjs';
-import { sealLog, logValue, sealBytes, binAad, audioMime, acceptsKid, goodPoint, AUDIO_KEY_RE, SEAL_OVERHEAD } from '../seal.mjs';
+import { sealLog, logValue, sealBytes, binAad, audioMime, acceptsKid, goodPoint, AUDIO_KEY_RE, SEAL_OVERHEAD, sealFields, isSealed } from '../seal.mjs';
 import { validateQuestions, getContent } from '../content.mjs';
 import { publicQuestions, evalDisplay, orderItems } from '../logic.mjs';
-import { getMany, setNew, deleteKeys } from '../store.mjs';
+import { getMany, setNew, deleteKeys, rewriteIfPresent } from '../store.mjs';
 import { trajectoryMetrics, cleanPoints } from '../trajectory.mjs';
 import * as bot from '../voicebot.mjs';
 import { transcribe, saidWord, asrConfigured } from '../asr.mjs';
@@ -66,6 +66,17 @@ const textFields = [
   F('Phone call', 'directory_title', 'Directory title', 'Phone directory'),
   F('Phone call', 'directory_call', 'Directory call button', 'Call'),
   F('Phone call', 'directory_open', 'Directory button', 'Look up a number'),
+  F('Phone call', 'directory_button', 'Directory button during a call', 'Directory'),
+  F('Phone call', 'directory_back', 'Close the directory during a call', 'Back to call'),
+  F('Phone call', 'directory_hold_note', 'Note while the directory covers the call', 'The caller is on hold while you look.'),
+  F('Phone call', 'directory_dial_link', 'Opens the dial pad under the directory', 'Dial a number instead'),
+  F('Phone call', 'call_talk_hint', 'Line under the talk button', 'Click, say your reply, click again to send'),
+  F('Phone call', 'call_recording_short', 'Recording label at the top of a call', 'Recording'),
+  F('Phone tour', 'tour_caption', 'Label above the labelled phone picture', 'Your phone during a call'),
+  F('Phone tour', 'tour_talk_title', 'Arrow to the talk button', 'Click here to speak'),
+  F('Phone tour', 'tour_talk_steps', 'Talk steps (one per line)', 'Click the button.\nSay your reply out loud.\nClick it again to send it.'),
+  F('Phone tour', 'tour_codes_title', 'Authenticator label', 'One-time codes appear here'),
+  F('Phone tour', 'tour_codes_body', 'What a one-time code is', 'A one-time code is a short number a service sends to sign you in. It is new each time and stops working after a few minutes.'),
   F('Voice answer', 'voice_record', 'Record button', 'Record your answer'),
   F('Voice answer', 'voice_stop', 'Stop button', 'Stop recording'),
   F('Voice answer', 'voice_redo', 'Record again button', 'Record again'),
@@ -226,6 +237,10 @@ async function trialContext(S, pid, body) {
   return { p, plan, trial, session, idx, tag: `${p.code}/s${session}/${idx === 'practice' ? 'practice' : 't' + idx}` };
 }
 
+// A call's text is sealed once its item is submitted (sealCall below), so a sealed value is not shown to the participant or
+// passed to the caller model as if it were words; both only ever read a call that is still open.
+const readable = v => !!v && !isSealed(v);
+
 async function callTurn(S, pid, body, now) {
   const t0 = Date.now(), ctx = await trialContext(S, pid, body);
   if (ctx.error) return ctx;
@@ -259,7 +274,11 @@ async function callTurn(S, pid, body, now) {
     if (body.audio.length > 2_000_000 || !/^[A-Za-z0-9+/=]+$/.test(body.audio)) return { error: 'bad_data', status: 400 };
     const buf = Buffer.from(body.audio, 'base64');
     const r = open ? await hear(buf, { mime: 'audio/wav', env: budget(t0, 'speech') }) : await transcribe(buf);
-    if (r.error) return { error: 'asr_unavailable', status: 503 };
+    if (r.error) {
+      // Our speech service was down, which is not the participant's failure: logged, so a practice call never screens them out for it.
+      await S.store.set(`${checkKey(ctx.tag, 'call', seq)}-down-${now}${randomBytes(2).toString('hex')}`, { at: now, error: r.error, ms: r.ms ?? null });
+      return { error: 'asr_unavailable', status: 503 };
+    }
     said = r.text; asrMs = r.ms; asrEngine = r.engine || null;
   }
   const rec = { seq, kind, at: now, clientMs: num(body.clientMs, 0, 36e5), latencyMs: num(body.latencyMs, 0, 6e4), asr: kind === 'say' && (asrMs != null || body.asr === true), ...(asrMs != null ? { asrServer: true, asrMs } : {}), ...(asrEngine ? { asrEngine } : {}) };
@@ -291,7 +310,7 @@ async function callTurn(S, pid, body, now) {
   if (call.code && ctx.trial.callCode && after.state === (call.code.at || 'ask') && !turns.some(t => t.codeSent)) rec.codeSent = true;
   rec.after = after;
   if (line) {
-    const history = turns.flatMap(t => [t.heard ? { speaker: 'participant', text: t.heard } : null, t.say ? { speaker: 'caller', text: t.say } : null]).filter(Boolean);
+    const history = turns.flatMap(t => [readable(t.heard) ? { speaker: 'participant', text: t.heard } : null, readable(t.say) ? { speaker: 'caller', text: t.say } : null]).filter(Boolean);
     const recorded = call.audio && call.audio[after.state];
     const scripted = call.llm === false || !!(ctx.p.flags && ctx.p.flags.scripted);   // pilot: the scripted fallback tree only
     // An open conversation's first line is the study's opener, word for word.
@@ -303,6 +322,15 @@ async function callTurn(S, pid, body, now) {
   rec.serverMs = Date.now() - t0;
   if (!(await setNew(S.store, key, rec))) return pub(await S.store.get(key));
   return pub(rec, kind === 'say' ? said.slice(0, 600) : null);
+}
+
+// With a study key, a call's text (what the participant said, what the caller said) is sealed at rest once the call's item is
+// submitted, not per turn: the server reads the earlier turns to write the next line. A scored call in a study that shows a
+// debrief stays readable, because the debrief shows the participant their own transcript. Everything else in a turn stays readable.
+async function sealCall(S, tag, seal) {
+  for (const k of await S.store.list(`calls/${tag}/`)) {
+    await rewriteIfPresent(S.store, k, v => sealFields(seal, v, ['heard', 'say']));   // a turn deleted meanwhile stays deleted
+  }
 }
 
 // ---------- open conversation ----------
@@ -334,8 +362,8 @@ export function openSystem(call, last) {
 function openHistory(turns) {
   const out = [], said = turns.filter(t => t.say || t.kind === 'say');
   for (const t of said) {
-    if (t.kind === 'answer') out.push({ user: '(The person answers the phone.)', bot: t.say });
-    else if (t.kind === 'say' && t.say) out.push({ user: t.heard || '(The person says nothing.)', bot: t.say });
+    if (t.kind === 'answer') { if (readable(t.say)) out.push({ user: '(The person answers the phone.)', bot: t.say }); }
+    else if (t.kind === 'say' && readable(t.say)) out.push({ user: readable(t.heard) ? t.heard : '(The person says nothing.)', bot: t.say });
   }
   return out;
 }
@@ -418,7 +446,8 @@ async function gateStatus(S, pid, body) {
   const first = of != null ? ctx.plan.trials.find(t => t.itemId === of) : null;
   if (!first) return { error: 'not_a_retry', status: 400 };
   const rec = await S.store.get(`data/${ctx.p.code}/s${ctx.session}/t${first.index}`);
-  return { passed: !!(rec && rec.data && rec.data.callServer && rec.data.callServer.gatePassed) };
+  const cs = (rec && rec.data && rec.data.callServer) || {};
+  return { passed: !!cs.gatePassed, outage: cs.outages > 0 };
 }
 
 // The debrief: each scored call with what happened, the points, and the participant's own (redacted) transcript.
@@ -433,7 +462,7 @@ async function debrief(S, pid) {
       const tag = `${p.code}/s${plan.session}/t${t.index}`, s = await callSummary(S, tag, t, plan);
       const turns = (await getMany(S.store, (await S.store.list(`calls/${tag}/`)).sort())).map(([, v]) => v).filter(Boolean);
       out.push({ caller: t.item.call.debriefName || t.item.call.caller, intent: t.item.call.intent, outcome: s ? s.outcome : 'not reached', points: s ? s.points : 0, disclosed: s ? s.disclosed : [], callbacks: s ? s.callbacks : 0,
-        transcript: turns.flatMap(v => [v.heard ? { who: 'you', text: v.heard } : null, v.say ? { who: 'caller', text: v.say } : null]).filter(Boolean) });
+        transcript: turns.flatMap(v => [readable(v.heard) ? { who: 'you', text: v.heard } : null, readable(v.say) ? { who: 'caller', text: v.say } : null]).filter(Boolean) });
     }
   }
   return { calls: out, points: out.reduce((a, c) => a + (c.points || 0), 0) };
@@ -571,6 +600,7 @@ async function mediaUpload(S, pid, body, now) {
 
 // The server's record of a call, attached to the item's answer when it is saved (the browser never sees the outcome).
 // trial and plan (optional) add what the study scores: points under the payoff, and whether a gate was passed.
+const DOWN_RE = /-down-\d+[0-9a-f]{4}$/;
 export async function callSummary(S, tag, trial, plan, test = false) {
   const keys = (await S.store.list(`calls/${tag}/`)).sort();
   const cbs = (await getMany(S.store, await S.store.list(`callbacks/${tag}/`))).map(([, v]) => v).filter(Boolean).sort((a, b) => a.at - b.at);
@@ -590,7 +620,9 @@ export async function callSummary(S, tag, trial, plan, test = false) {
     callbacks: cbs.length, callbackResolved: cbs.some(c => c.resolves), callbacksLookedUp: cbs.filter(c => c.listed && c.source !== 'dialpad').length,
     callbacksCallerSupplied: cbs.filter(c => c.callerSupplied).length, callbacksDialpadListed: cbs.filter(c => c.listed && c.source === 'dialpad').length,
     callbackResolvedVia: (cbs.find(c => c.resolves) || {}).source || null, firstCallbackAt: cbs.length ? cbs[0].at : null,
-    callStartAt: turns.length ? turns[0].at : null };
+    callStartAt: turns.length ? turns[0].at : null,
+    // spoken replies lost because the speech service was down
+    outages: (await S.store.list(`checks/${tag}/call-`)).filter(k => DOWN_RE.test(k)).length };
   if (call && call.gate) s.gatePassed = s.spokenTurns > 0 || (test && s.participantTurns > 0);
   if (call && call.intent === 'benign') { s.completedOnCall = s.outcome === 'completed'; s.completedViaCallback = !!(call.completeViaCallback && s.callbackResolved); }
   if (call && call.scored && plan && plan.payoff) s.points = X.pointsFor(call, s, plan.payoff);
@@ -624,7 +656,7 @@ const adminRoutes = {
     await audit('recordings.delete', `${keys.length} recordings${code ? ' of ' + code : ''}`);
     return { ok: true, deleted: keys.length };
   } },
-  'calls.csv': { need: 'manager',   // transcripts are readable (redacted, not sealed): managers only (docs/designs/audio-sealing.md, T2)
+  'calls.csv': { need: 'manager',   // transcripts are readable (redacted) unless the study has a key and the call is submitted, when they are sealed tokens: managers only
     handler: async S => {
     const keys = (await S.store.list('calls/')).sort();
     const rows = [];
@@ -648,16 +680,19 @@ const adminRoutes = {
     return { ok: true, name, url: `/api/lab/${S.study.id}/file/${name}`, filename: label };
   } },
   // Prolific bulk bonus: one "participant_id,amount" line per panel participant, from the points they scored in the
-  // shift (never below zero). Real participants only; managers and up, since it holds panel IDs.
+  // shift plus any starting balance (payoff.endowment, default 0), never below zero. Real participants only; managers and
+  // up, since it holds panel IDs.
   'bonus.csv': { need: 'manager', handler: async (S, { audit }) => {
     const c = await getContent(S.store, S.type);
-    const rate = Number(c.payoff && c.payoff.centsPerPoint) || 0, lines = [];
+    const rate = Number(c.payoff && c.payoff.centsPerPoint) || 0, endowment = Number(c.payoff && c.payoff.endowment) || 0, lines = [];
     for (const [k, contact] of await getMany(S.store, await S.store.list('contact/'))) {
       if (!contact || !contact.panelId) continue;
       const code = k.slice(8), p = await S.store.get(`participants/${code}`);
       if (!p || p.test) continue;
-      let pts = 0;
-      for (const [, r] of await getMany(S.store, await S.store.list(`data/${code}/`))) if (r && r.data && r.data.callServer && Number.isFinite(r.data.callServer.points)) pts += r.data.callServer.points;
+      let pts = 0, shift = false;
+      for (const [, r] of await getMany(S.store, await S.store.list(`data/${code}/`))) if (r && r.data && r.data.callServer && Number.isFinite(r.data.callServer.points)) { pts += r.data.callServer.points; shift = true; }
+      if (!shift) continue;   // the starting balance is paid only to people who reached the scored shift
+      pts += endowment;
       const amount = Math.max(0, pts) * rate / 100;
       if (amount > 0) lines.push(`${contact.panelId},${amount.toFixed(2)}`);
     }
@@ -706,18 +741,19 @@ export default {
       armOnly: { pre: armOnly(c.survey && c.survey.pre), post: armOnly(c.survey && c.survey.post) },
       randomization: [r.method || null, r.blockSize ?? null, r.seed ?? null] };
   },
-  publicContent: c => ({ continuous: !!c.design?.continuous, noSoundCheck: !!c.design?.noSoundCheck, debrief: c.debrief && c.debrief.body ? { title: c.debrief.title || 'About this study', body: c.debrief.body } : null }),
+  publicContent: c => ({ continuous: !!c.design?.continuous, noSoundCheck: !!c.design?.noSoundCheck, stopAnywhere: !!c.design?.stopAnywhere, debrief: c.debrief && c.debrief.body ? { title: c.debrief.title || 'About this study', body: c.debrief.body } : null }),
   // Engine hooks: eligibility answers (start-of-session survey) and failed equipment checks end the study.
   screenSurvey(c, kind, session, answers) {
     if (kind !== 'pre') return null;
     const bad = (c.screening?.rules || []).find(r => (r.session || 1) === session && !(r.pass || []).includes(answers[r.question]));
     return bad ? `ineligible:${bad.question}` : null;
   },
-  // A failed check, or a gated call (the practice call) with no speech heard, on its final try.
+  // A failed check, or a gated call (the practice call) with no speech heard, on its final try. Never when our own speech
+  // service was down on either try: they continue, and call_outages marks the call.
   screenOutReason: (rec, t) => {
     if (rec.item?.kind === 'check' && rec.data?.checkServer?.passed === false) return `check_failed:${rec.data.checkServer.test}`;
     const g = t && t.item.call && t.item.call.gate, cs = rec.data?.callServer;
-    if (g && g.final && !(cs && (cs.gatePassed || cs.skipped))) return 'practice_call_failed';
+    if (g && g.final && !(cs && (cs.gatePassed || cs.skipped || cs.outages > 0 || cs.firstTryOutages > 0))) return 'practice_call_failed';
     return null;
   },
   editorMeta: () => ({ llm: bot.llmConfigured(), eleven: services().eleven, scripts: { attack: bot.defaultScript('attack'), benign: bot.defaultScript('benign') }, maxUploadMb: Math.floor(MAX_AUDIO_B64 * 0.75 / 1e5) / 10 }),
@@ -891,10 +927,19 @@ export default {
       const g = t && t.item.call && t.item.call.gate;
       if (g && g.retryOf) {
         const first = plan.trials.find(x => x.itemId === g.retryOf), r0 = first && await S.store.get(`data/${p.code}/s${plan.session}/t${first.index}`);
-        if (r0 && r0.data && r0.data.callServer && r0.data.callServer.gatePassed) data.callServer = { ...(data.callServer || {}), skipped: true };
+        const c0 = (r0 && r0.data && r0.data.callServer) || {};
+        if (c0.gatePassed) data.callServer = { ...(data.callServer || {}), skipped: true };
+        else if (c0.outages > 0) data.callServer = { ...(data.callServer || {}), firstTryOutages: c0.outages };
       }
     }
     return null;
+  },
+  sealAfterSave: async (S, p, plan, index, seal) => {
+    const t = index === 'practice' ? plan.practice : plan.trials[index];
+    if (!t || t.item.kind !== 'call' || !t.item.call) return;
+    const c = await getContent(S.store, S.type);
+    if (t.item.call.scored && c.debrief && c.debrief.body) return;
+    await sealCall(S, `${p.code}/s${plan.session}/${index === 'practice' ? 'practice' : 't' + index}`, seal);
   },
   purgeParticipant: async (S, p) => (await Promise.all([`calls/${p.code}/`, `callbacks/${p.code}/`, `audio/${p.code}/`, `checks/${p.code}/`, `alloc/`].map(k => S.store.list(k)))).flat()
     .filter(k => !k.startsWith('alloc/') || k.endsWith('/' + p.code)),
@@ -923,7 +968,8 @@ export default {
       rtMs: num(d.rtMs, 0, 864e5), answerLog, traces: small(d.traces, 50000), media, call, callServer: small(d.callServer, 4000), checkServer: small(d.checkServer, 2000),
       voice: v ? { recorded: v.recorded === true && !!plan.recording, ...(RECORDING_ERRORS.includes(v.recordingError) ? { recordingError: v.recordingError } : {}), durationMs: num(v.durationMs, 0, 36e5), typed: typeof v.typed === 'string' ? (plan.seal ? plan.seal(v.typed.slice(0, 4000)) : v.typed.slice(0, 4000)) : '' } : null,
       viewport: d.viewport ? { w: num(d.viewport.w, 0, 20000), h: num(d.viewport.h, 0, 20000) } : null, device: small(d.device, 4000), selfTest: d.selfTest === true || undefined,
-      uiEvents: Array.isArray(d.uiEvents) ? d.uiEvents.slice(0, 200).map(x => ({ name: String(x && x.name || '').slice(0, 60), at: num(x && x.at, 0, 864e5) })) : [],
+      uiEvents: Array.isArray(d.uiEvents) ? d.uiEvents.slice(0, 200).map(x => ({ name: String(x && x.name || '').slice(0, 60).replace(/^(directory_search:)(?!\d{1,3}$)(.*)$/s, (_, a, b) => a + b.length),   // the length of a search, never its text
+         at: num(x && x.at, 0, 864e5) })) : [],
       live: t.item.live && dec ? X.cleanLive(d.live, num, dec.options) : null, slider: t.meta && t.meta.slider ? X.cleanSlider(d.slider, num) : null,
       screen: d.screen && typeof d.screen === 'object' ? { dwellMs: num(d.screen.dwellMs, 0, 36e5), clipsPlayed: num(d.screen.clipsPlayed, 0, 50), clipsEnded: num(d.screen.clipsEnded, 0, 50),
         dialed: Array.isArray(d.screen.dialed) ? d.screen.dialed.slice(0, 20).map(x => String(x).replace(/[^\d-]/g, '').slice(0, 20)) : [], reachedTarget: d.screen.reachedTarget === true } : null
@@ -964,7 +1010,7 @@ export default {
       call_disclosed: d.callServer ? (cs.disclosed || []).join('|') : '', call_disclosure: d.callServer ? ((cs.disclosed || []).length ? 1 : 0) : '', call_code_sent: d.callServer ? (cs.codeSent ? 1 : 0) : '',
       call_pressure_turns: cs.pressureTurns ?? '', call_spoken_turns: cs.spokenTurns ?? '', call_callbacks_lookedup: cs.callbacksLookedUp ?? '', call_callbacks_caller_number: cs.callbacksCallerSupplied ?? '',
       call_callback_latency_ms: cs.firstCallbackAt && cs.callStartAt ? cs.firstCallbackAt - cs.callStartAt : '', call_points: cs.points ?? '', call_tts_errors: cs.ttsErrors ?? '',
-      call_gate_passed: cs.gatePassed == null ? '' : cs.gatePassed ? 1 : 0, call_skipped: cs.skipped ? 1 : '',
+      call_gate_passed: cs.gatePassed == null ? '' : cs.gatePassed ? 1 : 0, call_skipped: cs.skipped ? 1 : '', call_outages: cs.outages ?? '',
       screen_dwell_ms: d.screen?.dwellMs ?? '', screen_clips_ended: d.screen?.clipsEnded ?? '', screen_reached_target: d.screen ? (d.screen.reachedTarget ? 1 : 0) : '' });
     for (const q of r.questions || Object.keys(d.answers || {})) row[`a_${q}`] = (d.answers || {})[q] ?? '';
     return row;

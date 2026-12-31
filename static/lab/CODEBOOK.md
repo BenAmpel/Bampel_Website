@@ -13,11 +13,11 @@ Trials CSV: one row per item (alert, scenario) answered. Surveys CSV: one row pe
 | Column | Meaning |
 |---|---|
 | `code` | Study ID (`P-…` for email sign-in, `VC-…` for pilot codes). Not the email. |
-| `condition` | `ai_first`, `evidence_first`, or `control` |
+| `condition` | `ai_first`, `evidence_first`, or `control` (smishing studies differ, see their table) |
 | `test` | 1 = test or pilot participant (exclude from analysis) |
 | `label` | Enrollment label (class, pilot, `self-signup`, `self-test`) |
 | `self_signup` | 1 = signed up themselves with an allowed email domain |
-| `session`, `trial_index` | Session number; position of the alert within the session (0 = first shown) |
+| `session`, `trial_index` | Session number; position of the alert within the session (0 = first shown; smishing studies differ, see their table) |
 | `alert_id`, `family`, `truth` | Alert, its type, and its correct answer as scored |
 | `mode` | What the participant saw: `ai_first`, `evidence_first`, or `none` (no AI on this trial) |
 | `content_version` | Version of the study content the session plan was built from |
@@ -77,9 +77,14 @@ Trials CSV: one row per item (alert, scenario) answered. Surveys CSV: one row pe
 | `key_interval_cv` | Variation of between-key times (standard deviation / mean). People type unevenly; near 0 means software typing at a fixed rate |
 | `scripted_events` | Input events made by a script during the trial: pointer, key or typing events the browser marks untrusted, and clicks with no real press or key in the second before. The lab's own pages never create these. Blank before TraceLab 0.3.0 |
 | `key_interval_ms`, `key_hold_ms`, `typing_pauses` | Median time between typing keys (pauses of 2 s or more left out), median time a key was held, and the number of such pauses |
-| `trace_version` | TraceLab version that recorded the measures; `0.1.0` = before the October 2026 revision; `0.3.0` added `scripted_events` and `key_interval_cv`; `0.3.1` added `save_retries` |
+| `trace_version` | TraceLab version that recorded the measures; `0.1.0` = before the October 2026 revision; `0.3.0` added `scripted_events` and `key_interval_cv`; `0.3.1` added `save_retries`; `0.4.0` changed four: a retried save no longer splits or drops hover, field, hidden and no-input time; leaving nested parts ends the hover on both; the page's own jump to the top is not scrolling or a first interaction; a key held when the window or item changes has no hold time |
 | `save_retries` | Times saving the trial failed and was tried again; the trial went on with everything recorded. Blank before TraceLab 0.3.1 |
-| `raw_events`, `raw_events_sent` | Raw events stored and sent. A very long log keeps every event but thins pointer moves; 0 stored means the log was too large to keep |
+| `first_submit_ms` | Time from the item screen starting to the first press of the button that submits the trial. When `save_retries` is above 0, `rt_ms` and `trial_ms` run to the last press and include the failed save and the wait; use this column for the response time (the answer may still have been changed after the error). Blank for trials saved before this was recorded |
+| `raw_events`, `raw_events_sent` | Raw events stored and sent. A very long log keeps every event but thins pointer moves |
+| `raw_status` | `complete`: every numbered event from the start to the end of the item arrived and was stored. `thinned`: the same, with pointer moves thinned to fit. `cut`: the end was cut off to fit. `gaps`: events missing, repeated or out of order. `lost`: the log could not be stored (the answers were). `unverified`: recorded before events were numbered. Blank: no log |
+| `traces_dropped` | 1 = this trial's behavior measures were too large to store (over 50 KB), so they are blank; 0 = stored |
+| `raw_missing` | Numbered raw events that never arrived. Blank when they were not numbered |
+| `item_started_at`, `clock_diff_ms` | When the item began on the participant's own clock (it can be wrong), and the item's duration on that clock minus its duration on the timer used for every measure (far from 0: the computer slept or its clock was changed) |
 | `views` | Times the trial screen was shown (more than 1 means the page was reloaded mid-trial) |
 | `viewport_w`, `viewport_h` | Browser window size at submission |
 | `received_at` | Server time the answer arrived |
@@ -87,6 +92,30 @@ Trials CSV: one row per item (alert, scenario) answered. Surveys CSV: one row pe
 | `days_since_prev_session` | Days between finishing the previous session and starting this one |
 
 Device details (touch, screen size, user agent) are in the full JSON export, on the first trial of each session (`records[].data.device`). Session start/completion times and per-trial view counts are on each participant (`participants[].sessions.{n}`).
+
+## Optional behavior measures
+
+Off unless a researcher turns them on for a study (Edit study → Behavior measures; `netlify/lib/lab/measures.mjs`). Their columns start with `m_` and are in the exports only while the measure is on. The codebook download of a study lists the columns it has. A blank cell means the measure was not made or could not be computed, never 0.
+
+| Measure | Columns | Studies | Made for |
+|---|---|---|---|
+| Changes of mind | `m_answer_changes`, `m_answers_changed`, `m_answers_returned`, `m_judgment_change` | alert triage, vignettes, chatbot, multimodal | everyone |
+| Order of evidence | `m_first_open_ms`, `m_first_conflict_ms`, `m_first_panel_right`, `m_last_panel_right`, `m_opens_before_ai` | alert triage | everyone |
+| Detection skill and calibration (wide CSV) | `m_sdt_*`, `m_cal_n`, `m_conf_mean`, `m_accuracy`, `m_overconfidence`, `m_brier` | alert triage, smishing | everyone |
+| Attention and careless answering | surveys: `m_page_ms`, `m_ms_per_question`, `m_longstring`, `m_longstring_of`; wide: `m_rte_n`, `m_rte` | all | page times: people who agreed; the rest: everyone |
+| Typing rhythm | `m_type_*` | all but reaction time and games | people who agreed |
+| Reading time by paragraph | `m_read`, `m_read_ms`, `m_read_blocks` | all but reaction time and games | people who agreed |
+| Mouse path to the answer | `m_mouse_*` | all but reaction time and games | people who agreed |
+| Signs of outside help | `m_help_*` | all but reaction time and games | people who agreed |
+| Consistency of response times (wide CSV) | `m_rt_*`, `m_post_error_slowing` | reaction time, smishing, alert triage | everyone |
+| Speed and accuracy model, EZ-diffusion (wide CSV) | `m_ez_*` | reaction time (flanker) | everyone |
+
+- **People who agreed** saw the measure's line on the lab's consent page while it was on. The consent record lists the measures. Participants who agreed before it was turned on, and studies that take consent elsewhere, have blanks.
+- **Computed at export** measures (made for everyone) use the current settings and cover earlier participants too.
+- `m_sdt_*`: a hit is a threat handled as a threat. Alert triage uses the final judgment; smishing uses the first action (ignore or open). Rates are (count + 0.5) / (n + 1); d' = z(hit rate) - z(false-alarm rate); c = -(z(hit rate) + z(false-alarm rate)) / 2.
+- `m_mouse_*` describe the approach to the first answer on an ordinary page, sampled about every 50 ms, not a start-button mouse-tracking task.
+- `m_help_*` counts have innocent causes. They are not combined into a verdict and never screen anyone out.
+- `m_ez_ter` below 0, or few errors, means the EZ model should not be trusted for that person.
 
 ## Surveys CSV
 
@@ -166,6 +195,8 @@ Trials CSV columns after `trial_index` (the generic identifier, behavior, and co
 | `chat_ended` | `user` = the participant ended it; `max` = the turn limit was reached; `error` = the chatbot stopped answering and the participant went on to the questions |
 | `chat_reached_min` | The conversation reached the minimum number of turns (1/0) |
 | `chat_safety_turns` | Turns answered with the fixed crisis message instead of the chatbot |
+| `chat_first_safety_turn`, `chat_turns_after_safety` | Turn number (from 1) that first got the crisis message; turns the participant took after it. Blank if no crisis message came; blank with `chat_safety_turns` above 0 means the row was submitted before these columns existed (as is `chat_median_since_ms` then) |
+| `chat_median_since_ms` | Median of `since_ms` in the transcript: time from the chatbot's message appearing to the participant sending theirs (reading plus writing or speaking) |
 | `chat_model` | The model that wrote the replies |
 | `chat_prompt_hash` | Short hash of the full instruction the chatbot was given (shared, condition, safety, format). Two values within one condition mean an instruction was edited during data collection |
 | `chat_median_llm_ms` | Median time the model took to reply |
@@ -183,7 +214,7 @@ Trials CSV columns after `trial_index` (the generic identifier, behavior, and co
 | `code`, `session`, `trial_index`, `turn` | Participant, session, trial (always 0), and turn number from 1 |
 | `condition` | The participant's condition |
 | `test` | 1 for a test participant or self-test run |
-| `at`, `since_ms` | Server time the turn was stored; time since the conversation started, on the participant's clock |
+| `at`, `since_ms` | Server time the turn was stored; time from the chatbot's previous message (the opening line for turn 1) appearing to the participant sending this one, on the participant's clock. In spoken studies it starts when the reply arrives, so it includes listening to it; after a page reload it starts again from the reload |
 | `input` | `text` (typed) or `voice` (spoken, then transcribed) |
 | `user_text` | What the participant sent, with emails, street addresses, and long numbers masked |
 | `heard_text`, `edited` | For spoken turns: the transcription before the participant touched it, and whether they changed it (1/0) |
@@ -192,6 +223,9 @@ Trials CSV columns after `trial_index` (the generic identifier, behavior, and co
 | `model`, `llm_ms` | The model and its reply time (blank and 0 for a safety turn) |
 | `prompt_hash` | Hash of the full instruction in force for this turn |
 | `user_words`, `bot_words` | Word counts |
+| `speech_ms`, `speech_wpm` | Spoken turns: length of the recording, and words heard per minute of it (blank for typed turns, recordings under half a second, and turns stored before this column existed) |
+| `user_thanks`, `user_please`, `user_greeting`, `user_goodbye`, `user_sorry` | Times the participant's message used thanks, please, a greeting at its start, a goodbye, or an apology (English word lists, counted from `user_text`) |
+| `user_you`, `user_i`, `user_question` | Second-person words (you, your), first-person singular words (I, me, my), and question marks in the participant's message. A spoken turn depends on the transcription's punctuation |
 
 No recording of the participant is kept. Failed replies store no turn, so the transcript has no gaps or placeholder lines; failures are counted in `chat_llm_errors`.
 
@@ -212,9 +246,11 @@ One row per message (4 practice + 72 main) and per warning-comprehension screen 
 | `att2_pass` | binary | ATT2 answered Disagree (2). |
 | `stimulus_id` | category | Message shown (bank ID). |
 | `true_label` | binary | 1 = smishing, 0 = legitimate (set by the researcher, never shown). |
-| `condition` | category | Warning condition for this message. Values: C1; C2; C3; C4; C5; C5p. |
+| `condition` | category | Warning condition of this message or comprehension screen; varies within participant. The participant's assigned cell is in `assigned_condition`. Values: C1; C2; C3; C4; C5; C5p. |
+| `assigned_condition` | category | Cell the participant was assigned to: age stratum (y = 18-44, o = 45+), stimulus block and Latin-square arm (for example `y-B2`). The same value as `condition` in the surveys and wide CSVs. |
 | `is_practice` | binary | 1 = one of the 4 practice messages (exclude from analysis). |
-| `trial_index` | integer | Position among the 72 main messages (1-72); blank for practice. |
+| `trial_index` | integer | Position among the 72 main messages (1-72), in the order shown; blank for practice messages and comprehension screens. Not the `trial_index` of the raw events CSV: join on `item_index`. |
+| `item_index` | integer | Stored item number within the session (0 = first item, practice and comprehension screens included). Joins to `trial_index` in the raw events CSV, with `code` and `session`. |
 | `age_stratum` | category | Age stratum from the Prolific listing. Values: 18-44; 45+. |
 | `stim_block` | category | Stimulus block (72 messages). Values: A; B. |
 | `arm` | integer | Latin-square arm (1-6). |
@@ -257,16 +293,18 @@ From the admin's **Raw events as CSV**. Every TraceLab event of every trial, in 
 
 | Column | Meaning |
 |---|---|
-| `code`, `session`, `trial_index` | Participant and trial |
+| `code`, `session`, `trial_index` | Participant and trial (the stored item number, 0 = first). Join to the trials CSV on these three; for smishing studies, match this `trial_index` to `item_index` in the trials CSV |
 | `t_ms` | Time from the start of the trial (its `item_begin` event), in ms |
 | `type` | The event: `move`, `down`, `click`, `hover_in`, `hover_out`, `scroll`, `wheel`, `key_down`, `key_up`, `input`, `focus_in`, `focus_out`, `paste`, `copy`, `cut`, `hidden`, `visible`, `window_blur`, `window_focus`, `resize`, `media_*`, `answer`, `scripted`, `item_begin`, `item_end`, `item_reopen` |
 | `target` | What the event was on: a `data-trace` name (`link:<url>`, a panel, a question) or an element id |
 | `x`, `y` | Pointer position in the participant's window (CSS pixels) |
 | `pointer` | `mouse`, `touch` or `pen` |
 | `key` | Key category only (`char`, `space`, `backspace`, `delete`, `enter`, `arrow`, `modifier`, `tab`, `other`); never the key |
-| `field`, `value` | For `answer` events: the answer and its value at that moment |
+| `field`, `value` | For `answer` events: the answer and its value at that moment. Typed answers have no value here, only their length (`len` in `details`) |
 | `ms` | A duration the event carries: hover dwell, key hold, or time in a form field |
 | `details` | Anything else the event carries, as JSON (for example the scroll position, the media position, the device at `start`) |
+| `seq` | The event's number. Numbers run without gaps within a trial, so a missing number is an event that never arrived. Blank for older logs |
+| `log_check` | `match`: the stored log is the one the trial record describes (SHA-256). `mismatch`: it is not (changed since, or two saves arrived at once). `unverified`: stored before digests. `orphan`: no trial record. A trial whose log is gone has one row of type `log_missing` or `log_lost` |
 
 ## Reaction-time studies (Stroop, flanker)
 

@@ -1,7 +1,7 @@
 {{/* Local override: the modal title is an h2 so the page h1 stays the only h1 (audit 2026-10-24); baseof.html includes this partial after <main>, so the page h1 is also the first heading. */}}
 {{ $search_provider := lower site.Params.features.search.provider }}
 {{ if in (slice "wowchemy" "algolia") $search_provider }}
-<aside class="search-modal" id="search">
+<aside class="search-modal" id="search" role="dialog" aria-modal="true" aria-label="{{ i18n "search" }}">
   <div class="container">
     <section class="search-header">
 
@@ -10,7 +10,7 @@
           <h2 class="h1">{{ i18n "search" }}</h2>
         </div>
         <div class="col-6 col-search-close">
-          <a class="js-search" href="#" aria-label="{{i18n "close" | default "Close"}}"><i class="fas fa-times-circle text-muted" aria-hidden="true"></i></a>
+          <button type="button" class="js-search" aria-label="{{i18n "close" | default "Close"}}"><i class="fas fa-times-circle text-muted" aria-hidden="true"></i></button>
         </div>
       </div>
 
@@ -46,6 +46,20 @@
 
     </section>
     <section class="section-search-results">
+      {{/* States written by js/wowchemy-search.js. #search-status is the only live region, and is here before its text changes. */}}
+      <div id="search-status" class="sr-only" role="status"></div>
+      <div id="search-failed" class="search-message" hidden>
+        <p id="search-failed-message" data-retrying="{{ i18n "search_retrying" }}">{{ i18n "search_failed" }}</p>
+        <button type="button" id="search-retry" class="btn btn-outline-primary btn-sm">{{ i18n "search_retry" }}</button>
+      </div>
+      <div id="search-none" class="search-message" hidden>
+        <p>{{ i18n "search_none" }}</p>
+        <ul>
+          {{ range where site.Menus.main "Name" "in" (slice "Research" "Publications" "Teaching" "CV") }}
+            <li><a href="{{ .URL | relLangURL }}">{{ .Name }}</a></li>
+          {{ end }}
+        </ul>
+      </div>
 
       <div id="search-hits">
         <!-- Search results will appear here -->
