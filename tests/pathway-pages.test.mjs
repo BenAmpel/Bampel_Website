@@ -153,3 +153,63 @@ test('the guards catch broken fixtures', () => {
   assert.equal(imageExists('https://bampel.com/ccair/no-such-card.png'), false);
   assert.equal(imageExists(''), false);
 });
+
+// Script failures, run on the built files. .js .reveal starts invisible and pathways-motion.js adds .js, and the hub's
+// quiz box is empty until pathways.js fills it.
+const built = (rel) => fs.readFileSync(path.join(SITE, rel), 'utf8');
+
+function scripted(file, { break: broken, edit = (h) => h } = {}) {
+  const w = new JSDOM(edit(built(file)), { url: `https://bampel.test/${file.replace(/index\.html$/, '')}`, runScripts: 'outside-only', pretendToBeVisual: true }).window;
+  w.matchMedia = (q) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} });
+  w.IntersectionObserver = class { observe() {} unobserve() {} };
+  if (broken) broken(w);
+  return w;
+}
+const run = (w, name) => w.eval(built(`ccair/assets/pathways/${name}`));
+const SAMPLES = ['ccair/pathways/index.html', 'ccair/pathways/soc-analyst/index.html', 'ccair/students/skills/index.html'];
+
+test('an error while setting up the reveals never leaves the page marked as scripted', () => {
+  const breaks = {
+    matchMedia: (w) => { w.matchMedia = () => { throw new Error('boom'); }; },
+    IntersectionObserver: (w) => { w.IntersectionObserver = class { constructor() { throw new Error('boom'); } }; }
+  };
+  for (const file of SAMPLES) {
+    const ok = scripted(file);
+    run(ok, 'pathways-motion.js');
+    assert.ok(ok.document.documentElement.classList.contains('js'), `${file}: a normal run adds .js`);
+    for (const [name, broken] of Object.entries(breaks)) {
+      const w = scripted(file, { break: broken });
+      assert.throws(() => run(w, 'pathways-motion.js'), /boom/);
+      assert.ok(!w.document.documentElement.classList.contains('js'), `${file}: ${name} threw, so .reveal must not be hidden`);
+    }
+  }
+});
+
+test('the hub quiz box says the quiz has not loaded until pathways.js takes it over', () => {
+  const file = 'ccair/pathways/index.html';
+  const note = (w) => w.document.querySelector('#quiz .pf-wait');
+  const before = scripted(file);
+  assert.ok(note(before), 'server-rendered note inside #quiz');
+  assert.equal(note(before).querySelector('a').getAttribute('href'), '#roles');
+  assert.ok(before.document.getElementById('roles'));
+
+  run(before, 'pathways.js');
+  assert.equal(note(before), null, 'a working quiz removes the note');
+  assert.ok(before.document.querySelector('#quiz #pf-start'));
+
+  const broken = scripted(file, { edit: (h) => h.replace(/(id="?pf-data"?>)[\s\S]*?(<\/script>)/, '$1{$2') });
+  assert.throws(() => run(broken, 'pathways.js'));
+  assert.ok(note(broken), 'broken quiz data leaves the note in place');
+
+});
+
+test('the quiz note waits before showing, and is not shown without JavaScript', () => {
+  const css = built('ccair/assets/pathways/pathways.css');
+  assert.match(css, /\.pf-wait\{[^}]*animation:[^;}]*3s[^;}]*!important/);
+  assert.match(css, /scripting:\s*none\)\{\.pf-wait\{display:none\}/);
+});
+
+test('the hub prints the role list when the quiz never ran', () => {
+  const css = built('ccair/assets/pathways/pathways.css');
+  assert.match(css, /:has\(\.pf-wait\)\) #roles\{display:block!important\}/);
+});

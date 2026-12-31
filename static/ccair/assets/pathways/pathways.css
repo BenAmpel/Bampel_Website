@@ -203,6 +203,12 @@ h3 { font-size: 20px; line-height: 1.3; font-weight: 700; }
 .intro-card { text-align: center; padding: 24px 0; }
 .intro-card p { color: var(--text2); max-width: 52ch; margin: 14px auto 0; }
 .intro-card .qtext { min-height: 0; }
+/* Stays only if pathways.js never takes over #quiz (blocked, stalled or broken data): it replaces the box's contents when it
+   runs. The delay keeps it unseen on a normal load; !important so the reduced-motion rule below does not remove the delay.
+   Without JavaScript the <noscript> line says this instead. */
+.pf-wait { text-align: center; padding: 24px 0; animation: pfWait 0s linear 3s both !important; }
+@keyframes pfWait { from { visibility: hidden; } to { visibility: visible; } }
+@media (scripting: none) { .pf-wait { display: none; } }
 .privacy-note { display: inline-flex; gap: 8px; align-items: center; font-size: 13px; color: var(--muted); margin-top: 18px; }
 
 /* Results */
@@ -434,13 +440,14 @@ footer .photo-credits p { margin-top: 6px; }
   a { color: #111; text-decoration: underline; }
   .match .go::after { content: ' (' attr(href) ')'; font-weight: 400; font-size: 9pt; }
   .badge { border: 1px solid #999 !important; color: #111 !important; background: none !important; }
-  /* Without JavaScript there is no quiz result to print, so the hub prints the role list instead. */
-  html:not(.js) #roles { display: block !important; }
-  html:not(.js) #roles .roles { display: block; margin-top: 8pt; }
-  html:not(.js) .role-card { display: block; background: none !important; border: 1px solid #bbb !important; border-radius: 0; padding: 8pt 10pt; margin: 0 0 8pt; break-inside: avoid; }
-  html:not(.js) .role-card::after { content: 'https://bampel.com' attr(href); position: static; display: block; inset: auto; z-index: auto; opacity: 1; background: none; border: 0; font-size: 9pt; overflow-wrap: anywhere; }
-  html:not(.js) .role-card h3, html:not(.js) .role-card p { color: #111 !important; margin: 0 0 3pt; font-size: 11pt; }
-  html:not(.js) .role-card .go { color: #111 !important; font-weight: 400; font-size: 9pt; }
+  /* Without JavaScript, or when the quiz script never ran (.pf-wait is still there), there is no quiz result to print, so
+     the hub prints the role list instead. */
+  html:is(:not(.js), :has(.pf-wait)) #roles { display: block !important; }
+  html:is(:not(.js), :has(.pf-wait)) #roles .roles { display: block; margin-top: 8pt; }
+  html:is(:not(.js), :has(.pf-wait)) .role-card { display: block; background: none !important; border: 1px solid #bbb !important; border-radius: 0; padding: 8pt 10pt; margin: 0 0 8pt; break-inside: avoid; }
+  html:is(:not(.js), :has(.pf-wait)) .role-card::after { content: 'https://bampel.com' attr(href); position: static; display: block; inset: auto; z-index: auto; opacity: 1; background: none; border: 0; font-size: 9pt; overflow-wrap: anywhere; }
+  html:is(:not(.js), :has(.pf-wait)) .role-card h3, html:is(:not(.js), :has(.pf-wait)) .role-card p { color: #111 !important; margin: 0 0 3pt; font-size: 11pt; }
+  html:is(:not(.js), :has(.pf-wait)) .role-card .go { color: #111 !important; font-weight: 400; font-size: 9pt; }
 }
 
 /* ---------- GSU restyle: overrides for colours that were written for the old dark-only theme ---------- */
