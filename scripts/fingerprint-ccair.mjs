@@ -3,7 +3,7 @@
 //   node scripts/fingerprint-ccair.mjs public
 // For each file below it writes a copy whose name carries the first 10 hex digits of its SHA-256 next to the original
 // (public/ccair/assets/ccair.<hash>.css, public/ccair/dist/ccair.<hash>.js, public/ccair/assets/boot.<hash>.js) and points
-// every CCAIR page shell (public/ccair/index.html and public/ccair/<page>/index.html) at the copies. netlify.toml caches
+// every CCAIR page shell (public/ccair/index.html, public/ccair/<page>/index.html and public/ccair/404.html) at the copies. netlify.toml caches
 // only these hashed names for a year; the HTML, the data JSON and the unhashed originals keep "must-revalidate".
 // It works on the build output, not on static/ccair/index.html, so the tracked shell does not change with every edit.
 // The copies stay in the same folder as the originals, so relative url()s in the CSS (fonts/...) still resolve.
@@ -34,6 +34,11 @@ for (const e of fs.readdirSync(ccair, { withFileTypes: true })) {
   const f = path.join(ccair, e.name, 'index.html');
   if (e.isDirectory() && fs.existsSync(f) && fs.readFileSync(f, 'utf8').includes('/ccair/dist/ccair.js')) shells.push(f);
 }
+
+// The not-found shell for unknown /ccair/ addresses (netlify.toml serves it with status 404).
+const notFound = path.join(ccair, '404.html');
+if (!fs.existsSync(notFound)) throw new Error(`fingerprint-ccair: ${notFound} is missing (run npm run build:ccair first)`);
+shells.push(notFound);
 
 for (const file of shells) {
   let html = fs.readFileSync(file, 'utf8');

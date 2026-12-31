@@ -130,6 +130,40 @@
   box-shadow: 0 0 0 0.2rem $sta-primary-light;
 }
 
+// Failed-load and no-results messages
+
+.search-message {
+  margin-top: 1rem;
+}
+
+// Beats the light theme's "body:not(.dark) p { text-align: justify }", which leaves wide gaps on a phone.
+.search-modal .search-message p {
+  text-align: left;
+}
+
+.search-message ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  list-style: none;
+  padding-left: 0;
+}
+
+.search-message .btn:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.dark .search-message .btn:focus-visible {
+  outline-color: #00e5ff; /* The site's focus ring colour. */
+}
+
+.search-message a {
+  display: inline-block;
+  padding: 0.25rem 0;
+  text-decoration: underline;
+}
+
 // Search result items
 
 .search-hit em {

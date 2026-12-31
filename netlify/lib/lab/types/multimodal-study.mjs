@@ -27,12 +27,21 @@ export function allocationList(c, nBlocks = 200) {
   for (let b = 0; b < nBlocks; b++) out.push(...shuffle(arms.flatMap(a => Array(per).fill(a)), seeded(`${r.seed || 'blocks'}|${b}`)));
   return out;
 }
+// Where this instance last found a slot taken, per store and list. A listing can lag by a few seconds, so a batch of
+// sign-ups in one request (or one warm instance) would otherwise probe the same taken slots again and again. Every
+// slot below the hint was seen taken, so starting there claims the same lowest free slot, with fewer calls.
+const slotHint = new Map();
 export async function allocate(S, p, c) {
   const list = allocationList(c);
   if (!list) return null;
-  const prefix = p.test ? 'alloc-arm-test/' : 'alloc-arm/';
-  for (let k = (await S.store.list(prefix)).length; k < list.length; k++) {
-    if (await setNew(S.store, `${prefix}${String(k).padStart(6, '0')}`, { code: p.code, arm: list[k], at: Date.now() })) return list[k];
+  const prefix = p.test ? 'alloc-arm-test/' : 'alloc-arm/', hk = `${S.store.name || ''}|${prefix}`;
+  const hint = process.env.LAB_SLOT_HINT === 'off' ? 0 : slotHint.get(hk) || 0;   // off: as if every request ran on a fresh instance
+  for (let k = Math.max((await S.store.list(prefix)).length, hint); k < list.length; k++) {
+    const key = `${prefix}${String(k).padStart(6, '0')}`;
+    // Read the slot back: where conditional writes are not atomic (seen on live Netlify), two people can both
+    // "win" the same slot; only the one whose code is stored keeps it, the other moves on to the next slot.
+    if (await setNew(S.store, key, { code: p.code, arm: list[k], at: Date.now() })) { const got = await S.store.get(key); if (!got || got.code === p.code) { slotHint.set(hk, k + 1); return list[k]; } }
+    slotHint.set(hk, k + 1);
   }
   return null;   // the list is used up: fall back to the platform's own assignment
 }

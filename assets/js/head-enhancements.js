@@ -586,40 +586,89 @@ function runEnhancements() {
     try { return decodeURIComponent(raw); } catch (e) { return raw; }
   };
 
+  // Screen readers hear the result from one polite region that exists before anything is copied.
+  const copyStatus = document.createElement('div');
+  copyStatus.className = 'sr-only copy-status';
+  copyStatus.setAttribute('role', 'status');
+  document.body.appendChild(copyStatus);
+  let announceTimer;
+  const announce = (message) => {
+    // Emptied first, so the same message twice in a row is read twice.
+    copyStatus.textContent = '';
+    clearTimeout(announceTimer);
+    announceTimer = setTimeout(() => { copyStatus.textContent = message; }, 100);
+  };
+
+  // True only when the browser says the text was copied. Selecting the textarea takes focus, so it is given back.
   const fallbackCopy = (text) => {
+    const focused = document.activeElement;
     const textarea = document.createElement('textarea');
     textarea.value = text;
     textarea.setAttribute('readonly', '');
-    textarea.style.position = 'absolute';
-    textarea.style.left = '-9999px';
+    textarea.className = 'sr-only';
     document.body.appendChild(textarea);
     textarea.select();
-    try { document.execCommand('copy'); } catch (e) {}
+    let copied = false;
+    try { copied = document.execCommand('copy') === true; } catch (e) {}
     document.body.removeChild(textarea);
+    if (focused && focused.focus) focused.focus({ preventScroll: true });
+    return copied;
+  };
+
+  const removeCopyFallback = () => {
+    document.querySelectorAll('.copy-fallback').forEach((box) => box.remove());
+  };
+
+  // Copying was refused: show the exact text, selected, under the buttons so it can be copied by hand.
+  const showCopyFallback = (text, button, label) => {
+    removeCopyFallback();
+    const box = document.createElement('div');
+    box.className = 'copy-fallback';
+    const note = document.createElement('div'); // not a <p>: the light theme gives paragraphs a drop cap
+    note.textContent = 'Could not copy. The citation is selected below so you can copy it yourself.';
+    const field = document.createElement('textarea');
+    field.readOnly = true;
+    field.value = text;
+    field.rows = Math.min(10, Math.max(4, text.split('\n').length));
+    field.setAttribute('aria-label', `${label} citation`);
+    field.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape') return;
+      event.stopPropagation(); // the research map also closes its panel on Escape
+      box.remove();
+      button.focus();
+    });
+    box.append(note, field);
+    button.parentElement.insertAdjacentElement('afterend', box);
+    field.focus();
+    field.select();
+    announce(note.textContent);
   };
 
   const copyTextToClipboard = (text, button) => {
-    if (!text) return;
-    const applyFeedback = () => {
-      if (!button) return;
+    if (!text || !button) return;
+    const label = button.dataset.copyLabel || 'BibTeX';
+    const succeeded = () => {
+      removeCopyFallback();
       const original = button.dataset.copyOriginalHtml || button.innerHTML;
-      if (!button.dataset.copyOriginalHtml) button.dataset.copyOriginalHtml = original;
+      button.dataset.copyOriginalHtml = original;
       button.classList.add('copied');
       button.innerHTML = 'Copied';
-      setTimeout(() => {
+      clearTimeout(button.copyTimer);
+      button.copyTimer = setTimeout(() => {
         button.classList.remove('copied');
         button.innerHTML = original;
       }, 1500);
+      announce(`${label} citation copied.`);
+    };
+    const fallBack = () => {
+      if (fallbackCopy(text)) succeeded();
+      else showCopyFallback(text, button, label);
     };
 
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(applyFeedback).catch(() => {
-        fallbackCopy(text);
-        applyFeedback();
-      });
+      navigator.clipboard.writeText(text).then(succeeded, fallBack);
     } else {
-      fallbackCopy(text);
-      applyFeedback();
+      fallBack();
     }
   };
 
@@ -628,46 +677,63 @@ function runEnhancements() {
     copyTextToClipboard(decodeCopyText(raw), button);
   };
 
+  // Citations for the research map, which knows a paper's title, authors, year, short venue and type, not its volume,
+  // pages or DOI. Names and BibTeX follow layouts/shortcodes/publication_extras.html, which builds the paper pages' entry.
   window.buildCitationFormats = function(meta) {
     const info = meta || {};
-    const title = (info.title || '').toString().trim() || 'Untitled';
-    const year = info.year || new Date().getFullYear();
-    const venue = (info.venue || '').toString().trim();
-    const doi = (info.doi || '').toString().trim();
-    const type = (info.type || '').toString().trim();
+    const clean = (value) => (value || '').toString().replace(/\s+/g, ' ').trim();
+    const title = clean(info.title) || 'Untitled';
+    const year = clean(info.year);
+    const venue = clean(info.venue);
+    const doi = clean(info.doi);
+    const type = clean(info.type);
+    const authors = (Array.isArray(info.authors) ? info.authors : clean(info.authors).split(',')).map(clean).filter(Boolean);
 
-    const normalizeAuthors = (authors) => {
-      if (!authors) return [];
-      if (Array.isArray(authors)) return authors.filter(Boolean);
-      if (typeof authors === 'string') {
-        return authors.split(',').map(a => a.trim()).filter(Boolean);
-      }
-      return [];
-    };
-
-    const joinAuthors = (list, conj) => {
-      if (!list.length) return '';
-      if (list.length === 1) return list[0];
-      if (list.length === 2) return `${list[0]} ${conj} ${list[1]}`;
-      return `${list.slice(0, -1).join(', ')}, ${conj} ${list[list.length - 1]}`;
-    };
-
-    const authors = normalizeAuthors(info.authors);
-    const apaAuthors = joinAuthors(authors, '&') || 'Unknown';
-    const chicagoAuthors = joinAuthors(authors, 'and') || 'Unknown';
-
-    const apa = `${apaAuthors} (${year}). ${title}.${venue ? ' ' + venue : ''}${doi ? ' https://doi.org/' + doi : ''}`;
-    const chicago = `${chicagoAuthors}. ${year}. "${title}."${venue ? ' ' + venue : ''}${doi ? ' https://doi.org/' + doi : ''}`;
+    // "Jay F. Nunamaker Jr." -> last "Nunamaker", given ["Jay", "F."], suffix "Jr."
+    const names = authors.map((full) => {
+      const match = full.match(/,?\s+(jr|sr|ii|iii|iv)\.?$/i);
+      const parts = (match ? full.slice(0, match.index) : full).split(' ');
+      const suffix = !match ? '' : /^(jr|sr)$/i.test(match[1])
+        ? `${match[1][0].toUpperCase()}r.`
+        : match[1].toUpperCase();
+      return { last: parts.pop(), given: parts, suffix };
+    });
+    const inverted = (n, given) => [n.last, given, n.suffix].filter(Boolean).join(', ');
+    const apaNames = names.map((n) => inverted(n, n.given
+      .map((g) => g.split('-').filter(Boolean).map((piece) => `${piece[0]}.`).join('-'))
+      .join(' ')));
+    const chicagoNames = names.map((n, i) => (i === 0
+      ? inverted(n, n.given.join(' '))
+      : [...n.given, n.last, n.suffix].filter(Boolean).join(' ')));
+    const apaAuthors = apaNames.length > 1
+      ? `${apaNames.slice(0, -1).join(', ')}, & ${apaNames[apaNames.length - 1]}`
+      : apaNames[0] || 'Unknown';
+    const chicagoAuthors = chicagoNames.length > 1
+      ? `${chicagoNames.slice(0, -1).join(', ')}, and ${chicagoNames[chicagoNames.length - 1]}`
+      : chicagoNames[0] || 'Unknown';
 
     const bibType = type === 'journal' ? 'article' : (type === 'conference' || type === 'workshop') ? 'inproceedings' : 'misc';
-    const venueField = bibType === 'article' ? 'journal' : 'booktitle';
-    const authorKeyBase = (authors[0] || 'ampel').split(' ').slice(-1)[0].replace(/[^a-zA-Z]/g, '').toLowerCase() || 'cite';
-    const firstWord = title.split(/\s+/)[0] || '';
-    const titleKey = firstWord.replace(/[^a-zA-Z0-9]/g, '').toLowerCase() || 'work';
-    const citationKey = `${authorKeyBase}${year}${titleKey}`;
-    const venueLine = venue ? `  ${venueField}={${venue}},\n` : '';
-    const doiLine = doi ? `,\n  doi={${doi}}` : '';
-    const bibtex = `@${bibType}{${citationKey},\n  title={${title}},\n  author={${authors.join(' and ')}},\n${venueLine}  year={${year}}${doiLine}\n}`;
+    const stop = (text) => (/[.?!]$/.test(text) ? text : `${text}.`);
+    const source = venue ? stop(bibType === 'inproceedings' ? `In ${venue}` : venue) : '';
+    const link = doi ? `https://doi.org/${doi}` : '';
+    const apa = [`${apaAuthors} (${year || 'n.d.'}).`, stop(title), source, link].filter(Boolean).join(' ');
+    const chicago = [stop(chicagoAuthors), `${year || 'n.d.'}.`, `"${stop(title)}"`, source, link && `${link}.`]
+      .filter(Boolean).join(' ');
+
+    // The backslash is in the same pass, so the ones this adds are not escaped again.
+    const tex = (text) => text.replace(/[\\&%$#_]/g, (c) => (c === '\\' ? '\\textbackslash{}' : `\\${c}`));
+    // Words with a capital after the first character (CVE, GitHub, ATT&CK) are braced so styles keep them.
+    const braced = title.replace(/[\p{L}\p{N}&]+\p{Lu}[\p{L}\p{N}&]*/gu, '{$&}');
+    const keyName = (names.length ? names[0].last : 'ampel').toLowerCase().replace(/[^a-z]/g, '');
+    const keyWord = title.split(' ')[0].toLowerCase().replace(/[^a-z0-9]/g, '');
+    const fields = [
+      ['title', tex(braced)],
+      ['author', tex(names.map((n) => [n.last, n.suffix, n.given.join(' ')].filter(Boolean).join(', ')).join(' and '))],
+      [bibType === 'article' ? 'journal' : 'booktitle', tex(venue)],
+      ['year', year],
+      ['doi', doi],
+    ].filter(([, value]) => value).map(([name, value]) => `  ${name}={${value}}`);
+    const bibtex = `@${bibType}{${keyName}${year}${keyWord},\n${fields.join(',\n')}\n}`;
 
     return { apa, chicago, bibtex };
   };
@@ -679,85 +745,6 @@ function runEnhancements() {
     const text = decodeCopyText(button.dataset.copyText || '');
     copyTextToClipboard(text, button);
   });
-  
-  // Add cite buttons to publication pages
-  function addCiteButtons() {
-    // Check if we're on a publication page
-    const isPublicationPage = window.location.pathname.includes('/publication/') ||
-                               window.location.pathname.includes('/journal_publication/') ||
-                               window.location.pathname.includes('/conference_publication/') ||
-                               window.location.pathname.includes('/workshop_publication/');
-    
-    if (!isPublicationPage) return;
-    if (document.querySelector('.pub-extras')) return;
-    
-    // Find the publication title
-    const titleEl = document.querySelector('article h1') || document.querySelector('.article-title');
-    if (!titleEl) return;
-    
-    const title = titleEl.textContent.trim();
-    
-    // Find authors (look for author links or text)
-    const authorEls = document.querySelectorAll('.author-card a, .author-notes a, [rel="author"]');
-    let authors = [];
-    authorEls.forEach(el => {
-      const name = el.textContent.trim();
-      if (name && !authors.includes(name)) authors.push(name);
-    });
-    if (authors.length === 0) authors = ['Ampel, Benjamin M.'];
-    
-    // Get year from URL or page content
-    const yearMatch = window.location.pathname.match(/20\d{2}/) || 
-                      document.body.textContent.match(/\b(20\d{2})\b/);
-    const year = yearMatch ? yearMatch[0] : new Date().getFullYear();
-    
-    // Find DOI if present
-    const doiLink = document.querySelector('a[href*="doi.org"]');
-    const doi = doiLink ? doiLink.href.replace('https://doi.org/', '') : '';
-    
-    // Find venue
-    const venueEl = document.querySelector('.pub-publication, .article-metadata');
-    const venue = venueEl ? venueEl.textContent.trim().split(',')[0] : '';
-    
-    const citations = window.buildCitationFormats({
-      title,
-      authors,
-      year,
-      venue,
-      doi
-    });
-    
-    // Find the button area (near PDF/links)
-    const buttonArea = document.querySelector('.btn-links') || 
-                       document.querySelector('.article-header-caption') ||
-                       document.querySelector('.article-container');
-    
-    if (buttonArea) {
-      if (buttonArea.querySelector('.cite-actions')) return;
-      const wrapper = document.createElement('div');
-      wrapper.className = 'cite-actions';
-      const makeBtn = (label, text) => {
-        const btn = document.createElement('button');
-        btn.className = 'cite-button';
-        btn.type = 'button';
-        btn.dataset.copyText = encodeURIComponent(text || '');
-        btn.dataset.copyLabel = label;
-        btn.textContent = `Copy ${label}`;
-        return btn;
-      };
-      wrapper.appendChild(makeBtn('APA', citations.apa));
-      wrapper.appendChild(makeBtn('Chicago', citations.chicago));
-      wrapper.appendChild(makeBtn('BibTeX', citations.bibtex));
-
-      if (buttonArea.classList.contains('btn-links')) {
-        buttonArea.insertBefore(wrapper, buttonArea.firstChild);
-      } else {
-        buttonArea.appendChild(wrapper);
-      }
-    }
-  }
-  
-  addCiteButtons();
   
   // Altmetric badges come only from the altmetric shortcode (layouts/shortcodes/altmetric.html), which loads embed.js on
   // its own page. A copy injected here on the other publication pages showed an empty "?" donut.

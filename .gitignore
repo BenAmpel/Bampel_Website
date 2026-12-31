@@ -27,6 +27,8 @@ static/ccair/resources/
 static/ccair/materials/
 static/ccair/about/
 static/ccair/contact/
+# Not-found shell for unknown /ccair/ addresses (same script)
+static/ccair/404.html
 static/ccair/data/paper-pages.json
 # Cleaned copy of data/ccair/materials-source.json (placeholders and internal notes removed); edit the source instead
 static/ccair/data/materials.json

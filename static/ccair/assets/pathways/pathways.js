@@ -1,104 +1,18 @@
-/* CCAIR Cyber Career Pathway Finder.
-   Scroll reveals and role filters on every page; the quiz only on the hub (needs #pf-data).
+/* CCAIR Cyber Career Pathway Finder: role filters (hub) and the quiz (only on the hub, needs #pf-data).
+   Loaded after pathways-motion.js, which adds the scroll reveals and the other page motion.
    Nothing is stored or sent: answers live in memory and, if the student copies a link, in the URL hash
    (never sent to the server). Analytics records only anonymous quiz_started and quiz_finished counts, with no answers
    or results attached. */
 (function () {
   'use strict';
-  var doc = document.documentElement;
-  doc.classList.add('js');
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  /* ---------- Scroll reveal ---------- */
-  function initReveal(root) {
-    var els = (root || document).querySelectorAll('.reveal:not(.in)');
-    if (reduce || !('IntersectionObserver' in window)) { els.forEach(function (e) { e.classList.add('in'); }); return; }
-    var heard = false;
-    var io = new IntersectionObserver(function (entries) {
-      heard = true;
-      entries.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } });
-      // The root reaches far above the viewport, so anything scrolled past in one jump (End key, a #fragment link,
-      // a scrollbar drag) also counts; an observer reports only changes, so a viewport root would never report those.
-    }, { rootMargin: '100000px 0px -6% 0px', threshold: 0 });
-    els.forEach(function (e) { io.observe(e); });
-    // Same failsafe as the CCAIR site: the observer reports every target as soon as it is observed, so if nothing has
-    // arrived after 1.5 s it never will; show everything rather than leave content hidden.
-    setTimeout(function () { if (!heard) els.forEach(function (e) { e.classList.add('in'); }); }, 1500);
-  }
-  initReveal();
-
-  /* ---------- Motion layer (all skipped under reduced motion) ---------- */
-  // Headlines rise word by word.
-  function splitWords(el) {
-    var i = 0;
-    (function walk(node) {
-      Array.prototype.slice.call(node.childNodes).forEach(function (ch) {
-        if (ch.nodeType === 3) {
-          var frag = document.createDocumentFragment();
-          ch.textContent.split(/(\s+)/).forEach(function (part) {
-            if (!part) return;
-            if (/^\s+$/.test(part)) { frag.appendChild(document.createTextNode(part)); return; }
-            var o = document.createElement('span'); o.className = 'w';
-            var inner = document.createElement('span'); inner.textContent = part; inner.style.setProperty('--i', i++);
-            o.appendChild(inner); frag.appendChild(o);
-          });
-          ch.parentNode.replaceChild(frag, ch);
-        } else if (ch.nodeType === 1) walk(ch);
-      });
-    })(el);
-    el.classList.add('split');
-  }
-  if (!reduce) document.querySelectorAll('[data-split]').forEach(splitWords);
-
-  // Stats count up when they come into view.
-  function countUp(el) {
-    var target = parseFloat(el.getAttribute('data-count')), pre = el.getAttribute('data-pre') || '', suf = el.getAttribute('data-suf') || '';
-    if (reduce) { el.textContent = pre + target + suf; return; }
-    var t0 = null, dur = 1200;
-    (function tick(ts) {
-      if (!t0) t0 = ts;
-      var p = Math.min(1, (ts - t0) / dur), e = 1 - Math.pow(1 - p, 3);
-      el.textContent = pre + Math.round(target * e) + suf;
-      if (p < 1) requestAnimationFrame(tick);
-    })(performance.now());
-  }
-  var counters = document.querySelectorAll('[data-count]');
-  if (counters.length && 'IntersectionObserver' in window) {
-    var cio = new IntersectionObserver(function (es) { es.forEach(function (en) { if (en.isIntersecting) { countUp(en.target); cio.unobserve(en.target); } }); }, { threshold: 0.6 });
-    counters.forEach(function (c) { cio.observe(c); });
-  } else counters.forEach(countUp);
-
-  // Scroll progress bar, background glow parallax and step-timeline drawing, on one rAF.
-  var bar = document.createElement('div'); bar.className = 'scroll-progress'; bar.setAttribute('aria-hidden', 'true'); document.body.appendChild(bar);
-  var glows = document.querySelectorAll('.glow'), timelines = document.querySelectorAll('.guide ol.list');
-  var ticking = false;
-  function onScroll() {
-    ticking = false;
-    var y = window.scrollY, h = document.documentElement.scrollHeight - innerHeight;
-    bar.style.transform = 'scaleX(' + (h > 0 ? y / h : 0).toFixed(4) + ')';
-    if (reduce) return;
-    glows.forEach(function (g, i) { g.style.translate = '0 ' + (y * (i ? -0.12 : 0.18)).toFixed(1) + 'px'; });
-    timelines.forEach(function (ol) {
-      var r = ol.getBoundingClientRect(), p = (innerHeight * 0.75 - r.top) / (r.height || 1);
-      ol.style.setProperty('--p', Math.max(0, Math.min(1, p)).toFixed(3));
-    });
-  }
-  window.addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
-  onScroll();
-
-  // Cards follow the pointer with a soft spotlight.
-  if (!reduce && window.matchMedia('(hover: hover)').matches) {
-    document.addEventListener('pointermove', function (e) {
-      var c = e.target.closest && e.target.closest('.role-card, .card, .res a, .match');
-      if (!c) return;
-      var r = c.getBoundingClientRect();
-      c.style.setProperty('--mx', (e.clientX - r.left) + 'px'); c.style.setProperty('--my', (e.clientY - r.top) + 'px');
-    }, { passive: true });
-  }
 
   /* ---------- Role filters (hub) ---------- */
   // The new count goes to a visually hidden status line, so screen reader users hear what the filter did.
   var chips = document.querySelectorAll('.chip[data-filter]'), filterStatus = document.getElementById('pf-filter-status');
+  // The chips are server-rendered hidden: without JavaScript they would do nothing, and every role card is already listed.
+  var filterBar = document.querySelector('.filters[hidden]');
+  if (filterBar) filterBar.hidden = false;
   chips.forEach(function (c) {
     c.addEventListener('click', function () {
       var f = c.getAttribute('data-filter'), cards = document.querySelectorAll('.role-card[data-hiring]'), shown = 0;
@@ -178,10 +92,11 @@
     ansA = a; ansB = b; ansC = c; return true;
   }
   // The #r= code in the address, or null when there is none. '' (also for a code that cannot be URL-decoded, such as a
-  // link cut off inside a %-escape) means a link that is there but cannot be read.
+  // link cut off inside a %-escape) means a link that is there but cannot be read. Punctuation or space left on the end
+  // by mail and chat ("...012." or "...012>") is dropped; the digits are never changed, and decode() checks their count.
   function linkCode() {
     var h = /#r=([^&]*)/.exec(location.hash); if (!h) return null;
-    try { return decodeURIComponent(h[1]); } catch (e) { return ''; }
+    try { return decodeURIComponent(h[1]).replace(/[\s.,;:!?)\]}>"'\u2019\u201d]+$/, ''); } catch (e) { return ''; }
   }
   // A results link that is garbled, cut short or from an older version of the quiz: show the start screen with a short
   // note, and take the bad code out of the address (replaceState, so a reload or Back does not show the note again).
@@ -211,6 +126,9 @@
     var soon = C.filter(function (c) { return c.ctx.id === 'soon'; })[0];
     var boost = soon && soon.ctx.options[ansC[soon.key]] && soon.ctx.options[ansC[soon.key]].entryBoost;
     if (boost) ROLES.forEach(function (r) { if (r.hiring === 'entry' && s[r.slug] > 0) s[r.slug] *= boost; });
+    // Equal answers can differ in the last binary digit, so scores are rounded: a true tie is then exactly equal. Tied
+    // roles are listed in the order of the role file, and the results say they are tied.
+    ROLES.forEach(function (r) { s[r.slug] = Math.round(s[r.slug] * 1e9) / 1e9; });
     var order = ROLES.map(function (r) { return r.slug; }).sort(function (x, y) { return s[y] - s[x] || ROLES.indexOf(BY[x]) - ROLES.indexOf(BY[y]); });
     return { s: s, order: order };
   }
@@ -348,8 +266,9 @@
     if (!mount.querySelector('.qcard [data-v]') || e.metaKey || e.ctrlKey || e.altKey) return;
     // Shortcuts belong to the quiz: act only while focus is inside it (each question moves focus to its heading), so
     // digits, Backspace and the arrow keys keep their normal job everywhere else on the page (WCAG 2.1.4).
-    if (!mount.contains(document.activeElement)) return;
-    var t = e.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
+    var t = e.target;
+    if (!mount.contains(document.activeElement) || !(t instanceof Node) || !mount.contains(t)) return;
+    if (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable || (t.closest && t.closest('[contenteditable]:not([contenteditable="false"])'))) return;
     var n = parseInt(e.key, 10);
     if (n >= 1 && n <= 9) {
       var b = mount.querySelector('.answers [data-v="' + (n - 1) + '"]');
@@ -377,7 +296,7 @@
   }
 
   /* ---------- Results ---------- */
-  function whyFor(slug) {
+  function whyFor(slug, r) {
     var yes = [], maybe = [];
     A.forEach(function (it, i) { if (it.role === slug) { if (ansA[i] === 2) yes.push(it.text); else if (ansA[i] === 1) maybe.push(it.text); } });
     B.forEach(function (it, i) {
@@ -388,8 +307,27 @@
       if (ansB[i] === 1 && it.pair.b[1] === slug) yes.push(why[1] || it.pair.b[0]);
     });
     var list = (yes.length ? yes : maybe).filter(function (t, i, all) { return all.indexOf(t) === i; });
-    if (!list.length) return '<b>Why it fits:</b> your answers about background, work setting and pace pointed here more than to other roles.';
+    if (!list.length) {
+      // Context is the reason only if it added to this role and put it above the fourth place. A role tied there is
+      // listed by the order of the role file, so the card must not say the answers chose it.
+      var added = C.reduce(function (n, c, i) { var o = c.ctx.options[ansC[i]]; return n + ((o && o.w && o.w[slug]) || 0); }, 0);
+      if (added > 0 && r.s[slug] - r.s[r.order[3]] > 1e-9) return '<b>Why it fits:</b> your answers about background, work setting and pace pointed here more than to other roles.';
+      return '<b>Why it is listed:</b> your answers did not single out this role. Read its guide before you count it as a match.';
+    }
     return '<b>Why it fits:</b> you said ' + (yes.length ? 'you would enjoy' : 'you might enjoy') + '<ul>' + list.slice(0, 3).map(function (t) { return '<li>' + esc(t.charAt(0).toLowerCase() + t.slice(1)) + '</li>'; }).join('') + '</ul>';
+  }
+  // Tied roles share a place: two roles tied for first are both 1 and the next one is 3.
+  function place(slug, r) { return 1 + r.order.filter(function (x) { return r.s[x] > r.s[slug]; }).length; }
+  function tiedWith(slug, r) { return r.order.filter(function (x) { return x !== slug && r.s[x] === r.s[slug]; }); }
+  function names(list, link) {
+    var n = list.map(function (x) { return link ? '<a href="' + x + '/">' + esc(BY[x].name) + '</a>' : esc(BY[x].name); });
+    return n.length < 3 ? n.join(' and ') : n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1];
+  }
+  var PLACE = ['', 'first', 'second', 'third'];
+  function tieLine(slug, r) {
+    var t = tiedWith(slug, r);
+    if (!t.length) return '';
+    return '<p class="tie">Tied for ' + PLACE[place(slug, r)] + ' with ' + (t.length > 3 ? t.length + ' other roles' : names(t)) + '</p>';
   }
   function radar(r) {
     var vals = FAMILIES.map(function (f) { return f[1].reduce(function (a, s) { return a + r.s[s]; }, 0) / f[1].length; });
@@ -415,9 +353,9 @@
     top.forEach(function (slug, i) {
       var ro = BY[slug], pay = ro.bls && D.bls[ro.bls];
       var route = ro.hiring === 'entry' ? 'You can often start here straight from school.' : 'Usual first job: ' + ro.feeder;
-      html += '<article class="match' + (i === 0 ? ' first' : '') + '"><div class="rank">0' + (i + 1) + '</div><div>' +
+      html += '<article class="match' + (place(slug, r) === 1 ? ' first' : '') + '"><div class="rank">0' + place(slug, r) + '</div><div>' +
         '<h3>' + esc(ro.name) + ' <span class="badge ' + ro.hiring + '">' + HIRING[ro.hiring] + '</span></h3>' +
-        '<p class="tag">' + esc(ro.tagline) + '</p><div class="why">' + whyFor(slug) + '</div><dl class="facts">' +
+        tieLine(slug, r) + '<p class="tag">' + esc(ro.tagline) + '</p><div class="why">' + whyFor(slug, r) + '</div><dl class="facts">' +
         '<div><dt>Getting in</dt><dd>' + esc(route) + '</dd></div>' +
         (ro.certsStart.length ? '<div><dt>Start with</dt><dd>' + esc(ro.certsStart.join(', ')) + '</dd></div>' : '<div><dt>Certifications</dt><dd>' + esc(ro.certsNote || '') + '</dd></div>') +
         '<div><dt>Practice free</dt><dd>' + ro.resources.slice(0, 2).map(function (x) { return '<a href="' + esc(x.url) + '" rel="noopener" target="_blank">' + esc(x.name) + '<span class="sr-only"> (opens in a new tab)</span></a>'; }).join(', ') + '</dd></div>' +
@@ -428,15 +366,20 @@
     var notes = [];
     var s1 = r.s[top[0]], s2 = r.s[top[1]];
     if (Math.abs(s1 - s2) <= 1) {
-      var c = BY[top[0]].close && BY[top[0]].close.role === top[1] ? BY[top[0]].close.note : null;
-      notes.push('<b>Your top two are close.</b> ' + (c ? esc(c) : 'Read both guides; the "day in the life" section usually decides it.'));
+      var three = s1 === r.s[top[2]];
+      var c = !three && BY[top[0]].close && BY[top[0]].close.role === top[1] ? BY[top[0]].close.note : null;
+      notes.push('<b>Your top ' + (three ? 'three are tied' : s1 === s2 ? 'two are tied' : 'two are close') + '.</b> ' +
+        (c ? esc(c) : 'Read ' + (three ? 'all three' : 'both') + ' guides; the "day in the life" section usually decides it.'));
     }
+    // Only three cards are shown, so name the roles that scored the same as the last one.
+    var cut = r.order.slice(3).filter(function (x) { return r.s[x] === r.s[top[2]]; });
+    if (cut.length) notes.push('<b>' + (cut.length > 1 ? 'More roles are' : 'Another role is') + ' tied with ' + esc(BY[top[2]].name) + '.</b> ' + (cut.length > 4 ? cut.length + ' more roles have the same score. Open the full ranking below to see them.' : names(cut, true) + (cut.length > 1 ? ' have' : ' has') + ' the same score, so read ' + (cut.length > 1 ? 'those guides' : 'that guide') + ' too.'));
     if (soon && BY[top[0]].hiring !== 'entry') notes.push('<b>You want a job soon.</b> ' + esc(BY[top[0]].name) + ' is usually a second job. The fastest route in: ' + esc(BY[top[0]].feeder));
     if (code === 2 && top.some(function (s) { return BY[s].code === 'lots'; })) notes.push('<b>About coding.</b> One of your matches usually involves regular programming. Plenty of cyber roles need little or none, such as GRC, IT audit, privacy and security awareness.');
     if (setting === 0) notes.push('<b>Government work.</b> Many government and law enforcement cyber jobs need a security clearance, which usually requires US citizenship and a background check. Agencies sponsor the clearance after hiring.');
     notes.forEach(function (n) { html += '<div class="note">' + n + '</div>'; });
     html += '<div class="shape"><div>' + radar(r) + '</div><div><h3>Your cyber shape</h3><p class="sub">How your answers spread across six areas of the field. Most people lean toward two or three.</p>' +
-      '<details class="all"><summary>See all ' + ROLES.length + ' roles ranked</summary><ul class="bars">';
+      '<details class="all"><summary>See all ' + ROLES.length + ' roles ranked</summary>' + (r.order.some(function (x) { return tiedWith(x, r).length; }) ? '<p class="sub">Roles with the same score are tied, and their order here means nothing.</p>' : '') + '<ul class="bars">';
     var vals = r.order.map(function (s) { return r.s[s]; }), lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals), span = hi - lo || 1;
     r.order.forEach(function (s, i) {
       var w = Math.max(4, Math.round(100 * (r.s[s] - lo) / span));
@@ -461,7 +404,9 @@
       // Move focus to the results heading (the questions' DOM was replaced, so focus would fall to <body>) and say what
       // is there. Only the status line is a live region; the results themselves are not.
       if (rh) rh.focus({ preventScroll: true });
-      setStatus('Your results are ready. Top match: ' + BY[top[0]].name + '. Then ' + BY[top[1]].name + ' and ' + BY[top[2]].name + '.');
+      setStatus('Your results are ready. ' + (s1 !== s2 ? 'Top match: ' + BY[top[0]].name + '. Then ' + BY[top[1]].name + ' and ' + BY[top[2]].name + '.' :
+        s1 === r.s[top[2]] ? 'Tied for first: ' + BY[top[0]].name + ', ' + BY[top[1]].name + ' and ' + BY[top[2]].name + '.' :
+          'Tied for first: ' + BY[top[0]].name + ' and ' + BY[top[1]].name + '. Then ' + BY[top[2]].name + '.'));
     }
     document.getElementById('pf-copy').addEventListener('click', function () {
       var url = location.origin + location.pathname + '#r=' + encode();
@@ -486,10 +431,13 @@
   // short exit animation, the matching moment) see gen change and stop. show() and results() move focus as usual.
   window.addEventListener('popstate', function (e) {
     var st = e.state, code = linkCode();
-    if (!(st && st.pf) && code === null) return; // an in-page anchor such as the skip link: leave the screen as it is
+    // An entry with no state and no code is an in-page anchor such as the skip link: leave the screen as it is. A bare
+    // address under the results is the start screen's own entry (a results link was put in the address bar there).
+    if (!(st && st.pf) && code === null && (location.hash || !mount.querySelector('.results'))) return;
     gen++; busy = false;
     if (ours(st) && st.pf === 'q') { show(st.i, st.i < pos || mount.querySelector('.results') ? -1 : 1, true); return; }
-    if (code !== null && ours(st)) { results(score(), true); return; }
+    // Answers changed after Back show here too, so the address is rewritten to match what is on screen.
+    if (code !== null && ours(st)) { mark('replaceState', st, '#r=' + encode()); results(score(), true); return; }
     if (code !== null) {
       if (!decode(code)) return badLink();
       // Results read back from a link replace the answers in memory, so this run's quiz entries can no longer be
@@ -503,7 +451,15 @@
   /* Entry: shared results link, a "start" button elsewhere on the page, or the intro card. */
   var code0 = linkCode();
   if (code0 === null) intro();
-  else if (decode(code0)) results(score(), false);
+  else if (decode(code0)) {
+    results(score(), false);
+    // Back from a role page and a reload both rebuild the results from their #r= link. The browser restores the scroll
+    // position but not focus, so without this the next Tab jumps to the skip link at the top of the page. A link opened
+    // fresh keeps focus where the browser puts it, and no status line is spoken: this is not a new result.
+    var nav = window.performance && performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+    var again = mount.querySelector('.results h2');
+    if (again && nav && (nav.type === 'back_forward' || nav.type === 'reload')) again.focus({ preventScroll: true });
+  }
   else badLink();
   document.querySelectorAll('[data-start-quiz]').forEach(function (a) {
     a.addEventListener('click', function (e) {

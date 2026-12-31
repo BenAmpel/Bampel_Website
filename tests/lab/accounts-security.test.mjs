@@ -2,6 +2,7 @@
 // parallel requests, removed-and-reinvited accounts, recovery-code hashing, and password-check limits.
 import { handle } from '../../netlify/lib/lab/router.mjs';
 import * as acc from '../../netlify/lib/lab/accounts.mjs';
+import { openTotp } from '../../netlify/lib/lab/atrest.mjs';
 import { runBackup, REGISTRY_PREFIXES, REGISTRY_MUTABLE } from '../../netlify/lib/lab/backup.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -201,3 +202,41 @@ console.log('6: recovery codes are keyed hashes and generated without modulo bia
 }
 console.log('7: password re-checks are limited per account; the registry is in the backup');
 console.log('accounts-security: all checks passed');
+
+// Turning on an authenticator activates only the secret the code was checked against, and only with a code not used before.
+{
+  const now = 1_800_000_000_000, mk = async id => { const r = memStore({ latency: 0, name: 'totp-' + id }); const a = { id, email: id + '@x.edu', name: id }; await r.set(`accounts/${id}`, a); return { r, a }; };
+  const codeFor = (secret, t = now) => acc.totpAt(acc.base32Decode(secret), t, 6);
+  // the setup is restarted between the check and the write: refused, nothing turned on
+  {
+    const { r, a } = await mk('t1'), s1 = (await acc.totpSetup(r, a)).secret;
+    let swapped = false;
+    const racing = { ...r, get: async k => { const v = await r.get(k); if (k === `accounts/${a.id}` && !swapped) { swapped = true; await acc.totpSetup(r, a); } return v; } };
+    const out = await acc.totpEnable(racing, a, codeFor(s1), now);
+    assert.equal(out.error, 'setup_changed', JSON.stringify(out)); assert.equal(out.status, 409);
+    assert(!(await r.get(`accounts/${a.id}`)).totp, 'no authenticator was turned on');
+  }
+  // the setup is cleared between the check and the write: refused, no empty secret stored
+  {
+    const { r, a } = await mk('t2'), s1 = (await acc.totpSetup(r, a)).secret;
+    let cleared = false;
+    const racing = { ...r, get: async k => { const v = await r.get(k); if (k === `accounts/${a.id}` && !cleared) { cleared = true; const d = await r.get(k); await r.set(k, { ...d, totpPending: null }); } return v; } };
+    assert.equal((await acc.totpEnable(racing, a, codeFor(s1), now)).error, 'setup_changed');
+    assert(!(await r.get(`accounts/${a.id}`)).totp);
+  }
+  // a code already used is refused
+  {
+    const { r, a } = await mk('t3'), s1 = (await acc.totpSetup(r, a)).secret, step = acc.totpMatch(s1, codeFor(s1), now);
+    await r.set(`totp-used/${a.id}/${step}`, { at: now, nonce: 'other' });
+    const out = await acc.totpEnable(r, a, codeFor(s1), now);
+    assert.equal(out.error, 'bad_code'); assert(/already used/.test(out.hint)); assert(!(await r.get(`accounts/${a.id}`)).totp);
+  }
+  // the ordinary case still works, and the active secret is the one checked
+  {
+    const { r, a } = await mk('t4'), s1 = (await acc.totpSetup(r, a)).secret;
+    const out = await acc.totpEnable(r, a, codeFor(s1), now); assert(out.ok && out.recoveryCodes.length, JSON.stringify(out));
+    const d = await r.get(`accounts/${a.id}`); assert(d.totp.enabledAt && !d.totpPending);
+    assert.equal(acc.totpMatch(openTotp(a.id, d.totp), codeFor(s1, now + 30e3), now + 30e3) != null, true, 'the code app keeps working');
+  }
+  console.log('authenticator setup: only the checked secret is turned on, a used code is refused');
+}

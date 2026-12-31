@@ -22,7 +22,7 @@
   }
   function titled(node, text) { var t = document.createElementNS(NS, 'title'); t.textContent = text; node.appendChild(t); return node; }
   function secs(ms) { return (ms / 1000).toFixed(ms < 10000 ? 2 : 1) + ' s'; }
-  function itemName(r) { return r.item_id || r.alert_id || r.item_title || (r.target ? r.target + (r.distractor ? ' / ' + r.distractor : '') : '') || ''; }
+  function itemName(r) { return r.item_id || r.alert_id || r.stimulus_id || r.item_title || (r.target ? r.target + (r.distractor ? ' / ' + r.distractor : '') : '') || ''; }
 
   // Pair begin/end events into spans: [start, end, label]. An open span ends at the end of the trial.
   function spans(ev, open, close, keyOf, end) {
@@ -63,7 +63,8 @@
 
   function open(box, opts) {
     var esc = opts.esc, raw = (opts.raw || []).slice().sort(function (a, b) { return (a.session - b.session) || (a.index - b.index); });
-    var rows = {}; (opts.rows || []).forEach(function (r) { rows[r.session + ':' + r.trial_index] = r; });
+    // item_index: the stored number, on rows whose trial_index is a presentation order (smishing).
+    var rows = {}; (opts.rows || []).forEach(function (r) { rows[r.session + ':' + (r.item_index != null && r.item_index !== '' ? r.item_index : r.trial_index)] = r; });
     if (!raw.length) { box.innerHTML = '<div class="rp-head"><h2>Replay: <code>' + esc(opts.code) + '</code></h2><button type="button" class="secondary small" data-rp="close">Close</button></div><p class="muted">No behavior traces are stored for this participant yet (traces are saved with each finished trial).</p>'; wireClose(); return; }
     box.innerHTML = '<div class="rp-head"><h2>Replay: <code>' + esc(opts.code) + '</code></h2><div class="row">' +
         (opts.save ? '<button type="button" class="secondary small" data-rp="png">Save image</button><button type="button" class="secondary small" data-rp="video">Save video</button>' : '') +
@@ -102,7 +103,7 @@
         ['No input', has(row.no_input_ms) ? secs(Number(row.no_input_ms)) : '—'],
         ['Clicks', cur.clicks.length], ['Keys', cur.keys.length], ['Pointer', row.pointer_type || '—'],
         ['Hidden', has(row.hidden_ms) ? secs(Number(row.hidden_ms)) : '0 s'],
-        ['Events', cur.ev.length + (Number(row.raw_events_sent) > cur.ev.length ? ' of ' + row.raw_events_sent + ' (thinned)' : '')]
+        ['Events', cur.ev.length + (Number(row.raw_events_sent) > cur.ev.length ? ' of ' + row.raw_events_sent + (row.raw_status === 'cut' ? ' (cut)' : ' (thinned)') : '')]
       ];
       if (cur.scripted.length) chips.push(['Scripted input', cur.scripted.length, 'bad']);
       if (cur.reopened) chips.push(['Save retried', 'yes', 'warn']);
@@ -155,7 +156,7 @@
       cur.hovers.forEach(function (h) { bar(5, h[0], h[1], 'rp-m-hover', 'Over ' + h[2] + ' for ' + secs(h[1] - h[0])); });
       cur.away.forEach(function (a) { bar(6, a[0], a[1], 'rp-m-away', a[2] + ' for ' + secs(a[1] - a[0])); });
       cur.media.forEach(function (m) { dot(7, m.rt, 'rp-m-media', m.type.replace('media_', '') + (m.at != null ? ' at ' + m.at + ' s of the clip' : '') + ' (' + secs(m.rt) + ')'); });
-      cur.answers.forEach(function (a) { titled(el('path', { d: 'M' + x(a.rt) + ' ' + (lane(8) - 6) + ' l6 6 l-6 6 l-6 -6 z', class: 'rp-m-answer' }, tl), a.field + ' = ' + JSON.stringify(a.value) + ' at ' + secs(a.rt)); });
+      cur.answers.forEach(function (a) { titled(el('path', { d: 'M' + x(a.rt) + ' ' + (lane(8) - 6) + ' l6 6 l-6 6 l-6 -6 z', class: 'rp-m-answer' }, tl), a.field + (a.value === undefined ? ' (typed, ' + (a.len || 0) + ' characters)' : ' = ' + JSON.stringify(a.value)) + ' at ' + secs(a.rt)); });
       cur.scripted.forEach(function (s) { dot(9, s.rt, 'rp-m-scripted', 'Scripted ' + s.event + ' at ' + secs(s.rt)); });
       parts.head = el('line', { y1: 4, y2: H - 12, class: 'rp-head-line' }, tl);
     }

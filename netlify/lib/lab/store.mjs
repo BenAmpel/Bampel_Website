@@ -46,6 +46,22 @@ export async function update(store, key, fn, tries = 30) {
   return { error: 'busy', status: 503 };
 }
 
+// Rewrites a record only while it still exists and has not changed since it was read: fn(value) returns the new value, or
+// null to leave it. A record deleted in the meantime (a withdrawal, a purge) stays deleted. Adds no fields of its own.
+// Returns false only when the record is gone.
+export async function rewriteIfPresent(store, key, fn, tries = 30) {
+  for (let i = 0; i < tries; i++) {
+    const cur = store.getMeta ? await store.getMeta(key) : { data: await store.get(key) };
+    if (!cur || cur.data == null) return false;
+    const next = fn(cur.data);
+    if (!next) return true;
+    if (!store.setIf) { await store.set(key, next); return true; }
+    if (await store.setIf(key, next, { etag: cur.etag })) return true;
+    await sleep(5 + Math.random() * 25 * Math.min(i + 1, 6));
+  }
+  throw new Error(`busy: ${key}`);
+}
+
 // Reads many keys in parallel batches; returns [key, value] pairs.
 export async function getMany(store, keys, batch = 40) {
   const out = [];

@@ -129,8 +129,14 @@
       '<label class="check"><input type="radio" name="intent" data-intent="' + base + '" value="benign"' + (c.intent === 'benign' ? ' checked' : '') + '> A legitimate caller</label></div></div>' +
       '<div class="grid3">' + field('Rings for (seconds)', A.num(base + '.call.ringSeconds', c.ringSeconds || 30, 5, 120)) + field('Most turns before the caller ends the call', A.num(base + '.call.maxTurns', c.maxTurns || 8, 3, 20)) + '</div>' +
       field('Who the caller is (for the AI voice; one or two sentences)', area3(A, base + '.call.persona', c.persona || '')) +
-      '<p class="muted">' + (meta.llm ? 'Claude rephrases each line below so it answers what the participant said, keeping its meaning. If it is slow or unavailable, the line is spoken as written.' : 'The caller speaks these lines as written. To have them rephrased naturally by Claude, add ANTHROPIC_API_KEY (see the researcher guide).') +
-      ' The caller moves through the lines in order; asking to verify or call back gets the "verify" line; refusing twice, or doing what was asked, ends the call. Blank lines use the default shown in grey.</p>';
+      '<div class="grid3">' + field('How the caller talks', '<select data-path="' + base + '.call.mode"><option value=""' + (c.mode === 'open' ? '' : ' selected') + '>Scripted: the lines below, in order</option><option value="open"' + (c.mode === 'open' ? ' selected' : '') + '>Open conversation: Claude answers freely</option></select>') +
+      (c.mode === 'open' ? field('ElevenLabs voice ID (blank uses the site default)', inp(base + '.call.elevenVoice', c.elevenVoice || '')) : '') + '</div>' +
+      (c.mode === 'open' ? '<p class="muted">Open conversation is for legitimate callers only. The caller opens with the first line below, word for word, then Claude writes every reply from the caller description and the pretext and request lines, and ElevenLabs speaks it.' +
+        (meta.llm ? '' : ' This site has no ANTHROPIC_API_KEY, so the call runs scripted until it is added.') +
+        (meta.eleven ? '' : ' This site has no ELEVENLABS_API_KEY, so the lab\'s own voice speaks instead.') +
+        ' Participants\' spoken answers are sent to ElevenLabs to be transcribed and their words (with numbers and addresses removed) to Anthropic, so the consent form must say so.</p>' : '') +
+      (c.mode === 'open' ? '' : '<p class="muted">' + (meta.llm ? 'Claude rephrases each line below so it answers what the participant said, keeping its meaning. If it is slow or unavailable, the line is spoken as written.' : 'The caller speaks these lines as written. To have them rephrased naturally by Claude, add ANTHROPIC_API_KEY (see the researcher guide).') +
+      ' The caller moves through the lines in order; asking to verify or call back gets the "verify" line; refusing twice, or doing what was asked, ends the call. Blank lines use the default shown in grey.</p>');
     STATES.forEach(function (s) {
       h += field(s[1], '<textarea rows="2" data-script="' + base + '|' + s[0] + '" placeholder="' + esc(defs[s[0]] || '') + '">' + esc((c.script || {})[s[0]] || '') + '</textarea>');
     });
@@ -176,7 +182,7 @@
   function recordingsTab(sec, api) {
     var esc = api.esc, mgr = api.can('manager'), owner = api.can('owner');
     sec.innerHTML = '<h2>Call transcripts</h2><p class="muted">One row per turn of every call: what the participant said (with numbers, emails, and addresses removed before saving), what the caller said, the caller\'s state, and timing. Column definitions are in the codebook.</p>' +
-      (mgr ? '<div class="row"><button type="button" class="secondary" id="rc-csv">Download call transcripts (CSV)</button></div>' : '<p class="muted">Managers and owners can download the transcripts.</p>') +
+      (mgr ? '<div class="row"><button type="button" class="secondary" id="rc-csv">Download call transcripts (CSV)</button>' + '<button type="button" class="secondary" id="rc-bonus" title="For studies that pay a bonus per call point">Prolific bonus file (participant_id,amount)</button>' + '</div>' : '<p class="muted">Managers and owners can download the transcripts.</p>') +
       '<p class="muted" id="rc-key" role="status"></p>' +
       '<h2 style="margin-top:28px">Participant recordings</h2>' + (mgr ? '<p class="muted">Recorded only from participants who agreed to recording. Recordings identify people by voice: keep downloads on approved storage, and delete them on your IRB\'s schedule.</p><div class="row"><button type="button" class="secondary" id="rc-load">Show recordings</button><button type="button" class="secondary" id="rc-zip" disabled>Download all (.zip)</button>' +
         (owner ? '<button type="button" class="danger secondary" id="rc-del">Delete all recordings…</button>' : '') + '</div><p class="muted" id="rc-prog" role="status"></p><div class="table-wrap"><table id="rc-tbl"></table></div>' : '<p class="muted">Managers and owners can listen to and download recordings.</p>');
@@ -185,12 +191,17 @@
     sec.querySelector('#rc-csv').addEventListener('click', function () {
       api.err(); api.call('calls.csv').then(function (r) { return r.text(); }).then(function (t) { api.saveFile(t, api.studyId + '_call_turns_' + api.day() + '.csv', 'text/csv'); }).catch(function (e) { api.err(e.message); });
     });
+    var bonusBtn = sec.querySelector('#rc-bonus');
+    // Panel IDs are stored sealed when the study has a key: the file is saved only with the real IDs, so load the key file first.
+    if (bonusBtn) bonusBtn.addEventListener('click', function () {
+      api.err(); api.call('bonus.csv').then(function (r) { return r.text(); }).then(function (t) { api.saveFile(t, api.studyId + '_prolific_bonus_' + api.day() + '.csv', 'text/csv'); }).catch(function (e) { api.err(e.message); });
+    });
     // Recordings are sealed with the study key (docs/designs/audio-sealing.md): they open here only while this tab holds the key
     // file (Encryption tab), else they are saved sealed for node scripts/lab/seal.mjs open-audio. Without a study key the
     // server refuses new recordings, so say so.
     api.getJSON('seal').then(function (k) {
-      sec.querySelector('#rc-key').innerHTML = k.enabled ? 'New recordings are sealed with study key <span class="mono">' + esc(k.kid) + '</span>.' + (window.LabSeal && LabSeal.loaded() && LabSeal.loaded().kid === k.kid ? ' This tab holds that key: recordings open here.' : ' Load the key file on the Encryption tab to listen here.')
-        : '<strong>This study has no study key: new recordings are refused until one is set on the Encryption tab.</strong>';
+      sec.querySelector('#rc-key').innerHTML = k.enabled ? 'New recordings are sealed with study key <span class="mono">' + esc(k.kid) + '</span>.' + (window.LabSeal && LabSeal.loaded() && LabSeal.loaded().kid === k.kid ? ' This tab holds that key: recordings open here.' : ' Load the key file under More → Encryption to listen here.')
+        : '<strong>This study has no study key: new recordings are refused until one is set under More → Encryption.</strong>';
     }).catch(function () {});
     function fname(row, mime) { return row.code + '_s' + row.session + '_' + row.item + '_' + row.kind + '.' + (EXT[mime] || 'webm'); }
     // A recording as fetched -> { bytes, opened } (opened: readable audio) or a rejection saying why it stays sealed. The
@@ -225,7 +236,7 @@
             else api.saveFile(new Blob([o.bytes], { type: 'application/octet-stream' }), fname(row, r.mime) + '.sealed');
             out.innerHTML = (o.opened ? 'Saved.' : 'Saved sealed (key ' + esc(o.kid) + ').') + note;
           } else if (o.opened) out.innerHTML = '<audio controls autoplay src="' + URL.createObjectURL(new Blob([o.bytes], { type: r.mime })) + '"></audio>' + note;
-          else out.innerHTML = 'Sealed with key <span class="mono">' + esc(o.kid) + '</span>. Load that key file on the Encryption tab to listen.';
+          else out.innerHTML = 'Sealed with key <span class="mono">' + esc(o.kid) + '</span>. Load that key file under More → Encryption to listen.';
         });
       }).catch(function (x) { api.err(x.message); });
     });
@@ -257,13 +268,39 @@
     });
   }
 
+  // The Builder tab (builder.js) is offered for a builder study only when the canvas can draw it exactly; otherwise the
+  // study opens in the form tabs with a note, and the paths that differ go to the console for whoever debugs it.
+  var FORM_TABS = [['design', 'Arms & blocks'], ['items', 'Items'], ['decision', 'Decision & directory'], ['questions', 'Item questions']];
+  function canvasFits(c) { return !!(c && c.builder && window.LabBuilderModel && window.LabBuilderModel.roundTrips(c).ok); }
+  var warned = null;
+  function builderNote(A) {
+    var c = A.draft; if (!c.builder || !window.LabBuilderModel) return '';
+    var rt = window.LabBuilderModel.roundTrips(c); if (rt.ok) return '';
+    if (warned !== rt.paths.join()) { warned = rt.paths.join(); if (window.console) console.warn('Study builder: the canvas cannot show this study exactly; it differs at', rt.paths); }
+    return '<div class="warn">This study opened in the form editor because the canvas cannot show it exactly.</div>';
+  }
+  function mountBuilder(A) {
+    var host = document.getElementById('builder'); if (!host) return;
+    if (!document.querySelector('link[href="/lab/engine/builder.css"]')) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/lab/engine/builder.css'; document.head.appendChild(l); }
+    (window.LabBuilder ? Promise.resolve(true) : A.loadScript('/lab/engine/builder.js')).then(function (ok) {
+      if (!host.isConnected) return;
+      if (!ok || !window.LabBuilder) { host.innerHTML = '<p class="error">The builder could not be loaded. Use the Arms & blocks tab.</p>'; return; }
+      window.LabBuilder.mount(host, { draft: A.draft, esc: A.esc, readOnly: !A.can('editor'), locked: A.locked, kinds: KINDS,
+        onChange: A.markDirty, newItem: blankItem, newQuestion: A.newQuestion,
+        editItem: function (id) { itemSel = id; A.goto('items'); } });
+    });
+  }
+
   LabAdmin.registerType('multimodal', {
-    subtabs: [['design', 'Arms & blocks'], ['items', 'Items'], ['decision', 'Decision & directory'], ['questions', 'Item questions']],
+    scripts: ['/lab/engine/builder-model.js'],
+    subtabs: function (c) { return canvasFits(c) ? [['builder', 'Builder']].concat(FORM_TABS) : FORM_TABS; },
     conditions: conds,
     tabs: [{ id: 'recordings', label: 'Recordings & calls', role: 'viewer', render: recordingsTab }],
+    afterRender: function (sub, A) { if (sub === 'builder') mountBuilder(A); },
     onLoad: function (A) { if (!itemById(A, itemSel)) itemSel = (items(A)[0] || { id: 'practice' }).id; },
     render: function (sub, A) {
-      if (sub === 'design') return renderDesign(A);
+      if (sub === 'builder') return '<div id="builder"><p class="muted">Loading the builder…</p></div>';
+      if (sub === 'design') return builderNote(A) + renderDesign(A);
       if (sub === 'items') return renderItems(A);
       if (sub === 'decision') return renderDecision(A);
       return '<p class="muted">Questions an item can ask after its stimulus (choose which on the Items tab). Tick arms to ask a question only in those arms. The variable name becomes the column <code>a_&lt;name&gt;</code>.</p>' +

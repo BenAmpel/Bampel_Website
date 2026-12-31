@@ -76,7 +76,7 @@ function Arrow() {
 /* ---------- Motion ----------
    Content is visible by default. The hidden pre-state of a reveal applies only under html.motion-ok, set here once
    JavaScript has confirmed IntersectionObserver exists, so the page reads fully without JavaScript, in print, and for
-   crawlers that never scroll. Under reduced motion the reveals are short opacity fades and nothing moves (see CSS). */
+   crawlers that never scroll. Under reduced motion nothing is hidden first: reveals show at once (see CSS). */
 const CAN_OBSERVE = typeof window !== 'undefined' && 'IntersectionObserver' in window;
 if (CAN_OBSERVE) document.documentElement.classList.add('motion-ok');
 // Scroll-driven CSS animations (progress bar, hero parallax) run on the compositor; older browsers get a rAF fallback.
@@ -127,7 +127,7 @@ function useInView() {
   return [ref, state.visible, state.delay];
 }
 
-// Sweeps its content up once it scrolls into view (an opacity fade only under reduced motion, see CSS).
+// Sweeps its content up once it scrolls into view (no motion at all under reduced motion, see CSS).
 function Reveal({ children, as = 'div', className = '', style, ...rest }) {
   const [ref, visible, delay] = useInView();
   const Tag = as;
@@ -192,34 +192,60 @@ function CCAIRNav({ currentPage }) {
 
   // The nav material fades in and the bar condenses once the page moves. The reading-progress bar is a scroll-driven
   // CSS animation where supported; elsewhere it is set here, one write per frame, after the reads.
-  useScrollFrame((y) => {
-    setScrolled(y > 4);
+  const drawProgress = (y) => {
     if (SCROLL_TIMELINE || !barRef.current) return;
     const max = document.documentElement.scrollHeight - window.innerHeight;
     barRef.current.style.transform = 'scaleX(' + (max > 0 ? Math.min(1, y / max) : 0).toFixed(4) + ')';
+  };
+  useScrollFrame((y) => {
+    setScrolled(y > 4);
+    drawProgress(y);
   });
+
+  // A search, a filter, late data or Try again changes the page height with no scroll or resize event. The CSS
+  // animation follows that by itself; the fallback watches the height of the document.
+  useEffect(() => {
+    if (SCROLL_TIMELINE || typeof ResizeObserver === 'undefined') return;
+    const watcher = new ResizeObserver(() => drawProgress(window.scrollY));
+    watcher.observe(document.documentElement);
+    return () => watcher.disconnect();
+  }, []);
 
   useEffect(() => { setOpen(false); }, [currentPage]);
 
   // While the sheet is open: Escape closes it, Tab stays inside it (the toggle and the sheet's links),
-  // focus moves into it, and the page behind does not scroll.
+  // focus moves into it, and the page behind does not scroll. The lock is the .menu-open class on <html> (ccair.css:
+  // overflow hidden on html and body) plus a touchmove guard, because iOS Safari before 16 ignores overflow: hidden
+  // on body. Every focus() here passes preventScroll: the toggle and the sheet sit inside the scroll-padding-top band,
+  // so a plain focus() scrolls the page behind them (it jumped to the top on Escape).
   useEffect(() => {
     if (!open) return;
+    const focusNoScroll = (el) => el && el.focus({ preventScroll: true });
     const onKey = (e) => {
-      if (e.key === 'Escape') { setOpen(false); btnRef.current && btnRef.current.focus(); return; }
+      if (e.key === 'Escape') { setOpen(false); focusNoScroll(btnRef.current); return; }
       if (e.key !== 'Tab' || !sheetRef.current) return;
       const items = [btnRef.current, ...sheetRef.current.querySelectorAll('a[href], button')].filter(Boolean);
       const first = items[0], last = items[items.length - 1];
       const inside = items.includes(document.activeElement);
-      if (e.shiftKey && (document.activeElement === first || !inside)) { e.preventDefault(); last.focus(); }
-      else if (!e.shiftKey && (document.activeElement === last || !inside)) { e.preventDefault(); first.focus(); }
+      if (e.shiftKey && (document.activeElement === first || !inside)) { e.preventDefault(); focusNoScroll(last); }
+      else if (!e.shiftKey && (document.activeElement === last || !inside)) { e.preventDefault(); focusNoScroll(first); }
+    };
+    // A drag may scroll only the sheet itself, and only when it overflows; everywhere else (scrim, bar) it is ignored.
+    const onTouchMove = (e) => {
+      if (e.touches && e.touches.length > 1) return; // pinch zoom
+      const sheet = sheetRef.current;
+      if (sheet && sheet.contains(e.target) && sheet.scrollHeight > sheet.clientHeight) return;
+      if (e.cancelable) e.preventDefault();
     };
     document.addEventListener('keydown', onKey);
-    const first = sheetRef.current && sheetRef.current.querySelector('a');
-    first && first.focus();
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = prev; };
+    document.addEventListener('touchmove', onTouchMove, { passive: false });
+    focusNoScroll(sheetRef.current && sheetRef.current.querySelector('a'));
+    document.documentElement.classList.add('menu-open');
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('touchmove', onTouchMove);
+      document.documentElement.classList.remove('menu-open');
+    };
   }, [open]);
 
   return (
@@ -242,7 +268,14 @@ function CCAIRNav({ currentPage }) {
       <div className="scroll-progress" ref={barRef} aria-hidden="true"></div>
       {open && <div className="sheet-scrim" onClick={() => setOpen(false)} aria-hidden="true"></div>}
       {open && (
-        <div id="ccair-menu" className="sheet" ref={sheetRef} onClick={(e) => { if (e.target.closest('a')) setOpen(false); }}>
+        <div id="ccair-menu" className="sheet" ref={sheetRef} onClick={(e) => {
+          const a = e.target.closest('a');
+          if (!a) return;
+          setOpen(false);
+          // A link to the page already showing changes no route, so nothing else moves focus; without this the focused
+          // link unmounts and focus falls to the document. Other pages get the h1 focus from the route change.
+          if (new URL(a.href, window.location.href).pathname === window.location.pathname && btnRef.current) btnRef.current.focus({ preventScroll: true });
+        }}>
           <ul>
             <li><a href="/ccair/" aria-current={currentPage === 'home' ? 'page' : undefined}>Home</a></li>
             {NAV_PAGES.map((p) => (

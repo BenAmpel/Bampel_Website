@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { handle } from '../../netlify/lib/lab/router.mjs';
 import * as Q from '../../netlify/lib/lab/quota.mjs';
 import { blobsFactory } from './import-helpers.mjs';
+import { allowUnsealedHttp } from './seal-helpers.mjs';
 
 const getStore = blobsFactory(), OWNER = 'owner-key-0123456789abcdef', env = { LAB_ADMIN_KEY: OWNER };
 const call = async (path, { body, key } = {}) => {
@@ -21,6 +22,7 @@ assert(errs({ perCondition: { a: -1 } }).some(x => /cap for "a"/.test(x)));
 
 assert((await call('/api/lab/_lab/create', { key: OWNER, body: { id: 'quota-test', name: 'Quota', template: 'ab-test' } })).json.ok);
 const P = '/api/lab/quota-test/', A = P + 'admin/';
+await allowUnsealedHttp(call, A, OWNER);   // sign-ups need a key or the owner's choice to go without
 const c = (await call(A + 'content', { key: OWNER })).json; for (const k of Object.keys(c)) if (k[0] === '_') delete c[k];
 const [ca, cb] = c.design.conditions.map(x => x.id);
 c.enrollment.quota = { total: 3, perCondition: { [ca]: 1 } };

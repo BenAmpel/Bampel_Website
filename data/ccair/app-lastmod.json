@@ -1,37 +1,37 @@
 {
-  "note": "Written by scripts/build-ccair.js. lastmod is the date the hash of the page's function in ccair-pages.jsx and the data files it reads last changed. Commit this file after a build that changes it.",
+  "note": "Written by scripts/build-ccair.js. lastmod is the date the hash of the page's function in ccair-pages.jsx and the data files it reads last changed. Dates come from git history (scripts/ccair-lastmod.js), not the clock, so a rebuild of the same commit rewrites this file identically; committing it keeps shallow clones accurate.",
   "pages": {
     "/ccair/": {
-      "hash": "f3b792f2469b3b6e727b59194d318cd5029f2a489e6b747d331be5e54ba1e98d",
-      "lastmod": "2026-11-13"
+      "hash": "6c20482f937369fd94080f40d32eb1473ad0e47f51acdd6f925b7a10cf1a03e5",
+      "lastmod": "2026-11-12"
     },
     "/ccair/research/": {
-      "hash": "034c6e7fb9794a683319004409ec033509ab2821c8914b490ab22d93e6cd9032",
-      "lastmod": "2026-11-13"
+      "hash": "e3cb82c9be1c18311c926e6e7dc3ed51ebe108d34340c2984f32cfd5574f52e5",
+      "lastmod": "2026-11-12"
     },
     "/ccair/publications/": {
-      "hash": "6f1262ed5ebb638c0090f8d090b43315e03736aee36893f1067ca68fd4671fd6",
-      "lastmod": "2026-11-06"
+      "hash": "9fc8791cf7a78262f43f302d5127f794372e88f8b70327fd2bab4c8b1b3f6fc8",
+      "lastmod": "2026-11-12"
     },
     "/ccair/people/": {
-      "hash": "e53bdf720f426cf2bce918e10950e73c02935da101d20662620827d79ba3d83a",
-      "lastmod": "2026-11-06"
+      "hash": "1fff18e6a205a8d6b7fd790e09e9389a8af3988c3fdbf7bf875607e6d5cdbc1f",
+      "lastmod": "2026-11-12"
     },
     "/ccair/resources/": {
       "hash": "2df0f7a40c5554babd22b6f2e2b2fbe9ea211b8fd2ca96bc66548dd3e19c2180",
       "lastmod": "2026-10-30"
     },
     "/ccair/materials/": {
-      "hash": "120e63be5f6a832c74d1483bb0f608e496b06e38b990dba92a795e9313f0dc19",
-      "lastmod": "2026-10-28"
+      "hash": "a6d7ca5444e2caa87c9495f2242264f64890b3264037e198401cd8afbcd4983b",
+      "lastmod": "2026-11-12"
     },
     "/ccair/about/": {
       "hash": "3a740bc23903f987e124e735b77c46e0167a422ef5095aa703943ea9d68f0dce",
       "lastmod": "2026-11-06"
     },
     "/ccair/contact/": {
-      "hash": "40bf0a6afd0db013d7d7adc0f0f87c94e625a74ef6cdd1c23850bfbdffdd79fd",
-      "lastmod": "2026-11-06"
+      "hash": "60e4c5cd38151ed5fe2f2b2b8658e11b9da07b03ed7abacd2ce31f503066dabc",
+      "lastmod": "2026-11-08"
     }
   }
 }

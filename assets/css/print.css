@@ -1,0 +1,70 @@
+/* Printing and save-as-PDF (2026-12-29): black on white, without the controls that only work on screen.
+   Loaded with media="print" (layouts/partials/hooks/print.html), so nothing here reaches the screen.
+   Only for the publication list, the teaching page and article pages (papers, research topics, privacy notices),
+   each recognised by what it holds. The home, research and CV pages are left as they were; the CV page has its own
+   print rules in assets/scss/custom.scss. */
+@media print {
+  /* The theme's print sheet asks for A3 paper; use whatever the visitor's printer holds. */
+  @page { size: auto; }
+
+  /* The repeated :root outranks the dark theme's colour rules. */
+  :root:root:root:has(:is(#pub-filter, .article-container, .teach-outcomes)) {
+    background: #fff !important;
+    color-scheme: light;
+  }
+
+  :root:root:root body:has(:is(#pub-filter, .article-container, .teach-outcomes)),
+  :root:root:root body:has(:is(#pub-filter, .article-container, .teach-outcomes)) *:not(.bar-track, .bar-fill) {
+    background: transparent !important;
+    color: #000 !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    border-color: #999 !important;
+    animation: none !important;
+    transition: none !important;
+    opacity: 1 !important;
+  }
+
+  :root:root:root body:has(:is(#pub-filter, .article-container, .teach-outcomes)) a {
+    text-decoration: underline;
+  }
+
+  /* Screen-only: page furniture, buttons, filters, copy and share controls, the video and the paper comparison tool. */
+  body:has(:is(#pub-filter, .article-container, .teach-outcomes))::before,
+  body:has(:is(#pub-filter, .article-container, .teach-outcomes))::after,
+  body:has(:is(#pub-filter, .article-container, .teach-outcomes)) :is(
+    .skip-link,
+    .page-header,
+    .scroll-progress,
+    .search-modal,
+    .home-section-bg,
+    .visitor-stats,
+    .cc-window,
+    .back-to-top,
+    button,
+    .share-box,
+    .pub-citation-actions,
+    .pub-plain-video,
+    .pub-bibtex,
+    .pub-filter-panel,
+    .pub-filter-title,
+    .pub-filter-spoiler > summary,
+    details:has(.paper-diff)
+  ) {
+    display: none !important;
+  }
+
+  /* Collapsed sections, such as the course lists on /teaching/, print open. */
+  body:has(:is(#pub-filter, .article-container, .teach-outcomes)) main details.spoiler:not([open])::details-content {
+    content-visibility: visible;
+    display: block;
+  }
+
+  body:has(:is(#pub-filter, .article-container, .teach-outcomes)) main :is(h1, h2, h3, h4, summary) {
+    break-after: avoid;
+  }
+
+  body:has(:is(#pub-filter, .article-container, .teach-outcomes)) main :is(.pub-item, .pub-extras-card, .teach-card) {
+    break-inside: avoid;
+  }
+}

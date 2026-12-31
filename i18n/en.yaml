@@ -169,6 +169,14 @@
   translation: results found
 - id: search_no_results
   translation: No results found
+- id: search_none
+  translation: No results found. Try a different word, or go to one of these pages.
+- id: search_failed
+  translation: Search did not load. Check your connection and try again.
+- id: search_retrying
+  translation: "Trying again…"
+- id: search_retry
+  translation: Try again
 - id: search_common_queries
   translation: Common searches
 

@@ -38,12 +38,26 @@ if "dq_flags" in wide:
     if len(flagged):
         print(wide.loc[wide["code"].isin(flagged), ["code"] + [c for c in wide if c.startswith("dq_")]].to_string(index=False))
     trials = trials[~trials["code"].isin(flagged)]
-if "practice" in trials:  # reaction-time practice trials
-    trials = trials[trials["practice"].fillna(0) == 0]
+# Not data: practice trials (practice in reaction-time and game studies, is_practice in smishing studies)
+# and a smishing study's comprehension screens.
+for col in ["practice", "is_practice"]:
+    if col in trials:
+        trials = trials[trials[col].fillna(0) == 0]
+if "row_kind" in trials:
+    trials = trials[trials["row_kind"] != "comprehension"]
+# A study can assign the condition at a later session; people who have not reached it have none yet.
+blank = trials["condition"].isna()
+has_condition = not blank.all()
+if blank.any() and has_condition:
+    print(f"Leaving out {blank.sum()} trials from {trials.loc[blank, 'code'].nunique()} participants with no condition yet")
+    trials = trials[~blank]
 print(f"Analysing {len(trials)} trials from {trials['code'].nunique()} participants")
 if trials.empty:
     sys.exit("No trials left. For pilot data, set include_test = True.")
-print(trials["condition"].value_counts().to_string())
+if has_condition:
+    print(trials["condition"].value_counts().to_string())
+else:
+    print("No trial has a condition (the condition column is blank in every row).")
 
 # ---- 2. Which TraceLab version recorded the behavior measures --------------------------------
 # 0.1.0 (before October 2026) counted leaving a form field as a window blur, counted skipped seconds of a clip as
@@ -56,15 +70,18 @@ if "trace_version" in trials:
 # The response-time column depends on the study type: rt_ms (vignettes, multimodal, reaction), final_rt_ms
 # (alert triage), otherwise the time on the trial screen.
 outcome = next(c for c in ["rt_ms", "final_rt_ms", "trial_ms"] if c in trials)
-item = next((c for c in ["item_id", "alert_id", "target"] if c in trials), None)
+item = next((c for c in ["item_id", "alert_id", "stimulus_id", "target"] if c in trials), None)
 print(f"Response time: {outcome}  Item: {item or '(none)'}")
 trials = trials.assign(rt=pd.to_numeric(trials[outcome], errors="coerce"))
 trials = trials[trials["rt"] > 0].copy()
 trials["log_rt"] = np.log(trials["rt"])
 
 # Response times are right-skewed: describe with medians, model on the log scale.
-print("\nMedian response time (ms) by condition:")
-print(trials.groupby("condition")["rt"].median().to_string())
+if has_condition:
+    print("\nMedian response time (ms) by condition:")
+    print(trials.groupby("condition")["rt"].median().to_string())
+else:
+    print(f"\nMedian response time (ms), all trials: {trials['rt'].median()}")
 print("\nTrials per participant:")
 print(trials.groupby("code").size().describe().to_string())
 
@@ -72,7 +89,9 @@ print(trials.groupby("code").size().describe().to_string())
 # Each participant answers several items, and each item is seen by several participants, so neither trials nor
 # participants are independent (Baayen, Davidson & Bates 2008). statsmodels fits crossed random effects as variance
 # components inside one all-encompassing group.
-if trials["condition"].nunique() < 2:
+if not has_condition:
+    print("\nNo trial has a condition: no condition model.")
+elif trials["condition"].nunique() < 2:
     print("\nOnly one condition in the data: no condition model.")
 else:
     try:
@@ -83,7 +102,13 @@ else:
     vc = {"code": "0 + C(code)"}
     if item and trials[item].nunique() > 1:
         vc["item"] = f"0 + C({item})"
-    fit = lambda formula: smf.mixedlm(formula, trials, groups="all", vc_formula=vc, re_formula="0").fit(reml=False)
+    def fit(formula):
+        model = smf.mixedlm(formula, trials, groups="all", vc_formula=vc, re_formula="0")
+        # The default optimizer can stop short of the maximum and report success, which gives a wrong
+        # likelihood-ratio test. Fit with L-BFGS, then search on from there and keep the better fit.
+        first = model.fit(reml=False, method=["lbfgs"])
+        second = model.fit(reml=False, method=["powell"], start_params=first.params_object)
+        return max(first, second, key=lambda r: r.llf)
     m = fit("log_rt ~ C(condition)")
     print("\nModel: log(rt) ~ condition + participant + item (random)")
     print(m.summary().tables[1].to_string())

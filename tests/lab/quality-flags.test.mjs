@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { handle } from '../../netlify/lib/lab/router.mjs';
 import * as Q from '../../netlify/lib/lab/quality.mjs';
 import { blobsFactory } from './import-helpers.mjs';
+import { allowUnsealedHttp } from './seal-helpers.mjs';
 const here = p => fileURLToPath(new URL(p, import.meta.url));
 
 // ---------- the browser side ----------
@@ -52,6 +53,19 @@ handlers.paste({ target: box, clipboardData: { getData: () => 'abc' } });
 I.dqFlush(2);
 assert.deepEqual([posted[1][1].session, posted[1][1].data.pastes, posted[1][1].data.pasteChars, posted[1][1].data.keys, posted[1][1].data.load], [2, 1, 3, 0, load], 'session 2 does not repeat session 1');
 assert(!JSON.stringify(posted[0][1]).includes('hello'), 'never the text itself');
+// a key held down repeats every few ms: one key, not fast typing
+{
+  const k0 = I.DQ.keys, f0 = I.DQ.fastKeys, j0 = I.DQ.injectedChars; key('z', 90000); input(box.value + 'z');
+  for (let i = 1; i <= 30; i++) { clock = 90500 + i * 15; handlers.keydown({ target: box, key: 'z', repeat: true }); input(box.value + 'z'); }
+  assert.deepEqual([I.DQ.keys - k0, I.DQ.fastKeys - f0, I.DQ.injectedChars - j0], [1, 0, 0]);
+}
+// a report that did not arrive is sent again; one that did is not
+{
+  const real = sandbox.fetch, n = posted.length, settle = () => new Promise(r => setTimeout(r, 5));
+  sandbox.fetch = (url, o) => { posted.push([url, JSON.parse(o.body)]); return Promise.reject(new Error('offline')); };
+  I.dqFlush(2); await settle(); sandbox.fetch = real; I.dqFlush(2); await settle(); I.dqFlush(2);
+  assert.equal(posted.length - n, 2, 'once lost, once sent');
+}
 console.log('browser: key timing, pastes, injected text, hidden box, webdriver; totals sent once');
 
 // ---------- server: merged running totals, wide columns, codebook ----------
@@ -62,6 +76,7 @@ const call = async (path, { body, key: k } = {}) => {
 };
 assert((await call('/api/lab/_lab/create', { key: OWNER, body: { id: 'dq-study', name: 'DQ', template: 'survey' } })).json.ok);
 const P = '/api/lab/dq-study/', A = P + 'admin/';
+await allowUnsealedHttp(call, A, OWNER);   // sign-ups need a key or the owner's choice to go without
 const c = (await call(A + 'content', { key: OWNER })).json; for (const k of Object.keys(c)) if (k[0] === '_') delete c[k];
 c.enrollment.panel = { ...c.enrollment.panel, enabled: true, preset: 'prolific', studyParam: 'STUDY_ID', sessionParam: 'SESSION_ID' };
 assert.equal((await call(A + 'content-save', { key: OWNER, body: { content: c, baseVersion: c.version } })).status, 200);
@@ -88,6 +103,7 @@ assert.equal(wb.dq_flags, 5, 'honeypot, fast typing, duplicate panel, pastes, in
 assert.deepEqual([wh.dq_flags, wh.dq_fast_typing, wh.dq_duplicate_panel], [0, 0, 0], 'the careful human raises nothing');
 // fast completion: a session done in under a quarter of the promised minutes
 const p = { sessions: { 1: { startedAt: 1792700000000, completedAt: 1792700060000 } } };
+{ const none = Q.dqColumns([], {}, null); for (const k of ['dq_honeypot', 'dq_webdriver', 'dq_paste_count', 'dq_paste_chars', 'dq_injected_chars', 'dq_fast_typing']) assert.equal(none[k], '', k + ': no report is blank, not clean'); }
 assert.equal(Q.dqColumns([], p, { minutesPerSession: 10 }).dq_fast_completion, 1, '1 minute for a 10-minute session');
 assert.equal(Q.dqColumns([], p, { minutesPerSession: 4 }).dq_fast_completion, 0, '1 minute for a 4-minute session is fine');
 assert.equal(Q.dqColumns([{ keys: 10, fastKeys: 10 }], {}, null).dq_fast_typing, 0, 'too few keys to judge');
