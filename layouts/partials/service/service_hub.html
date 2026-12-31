@@ -1,30 +1,48 @@
+{{- /* The numbers below are computed at build time from static/data/service.json with the same rules as
+     assets/js/site/service_hub.js, so the cards show real counts without JavaScript (they read 0 until 2026-12-20).
+     The script recomputes them in the browser. */ -}}
+{{- $items := slice }}
+{{- with os.ReadFile "static/data/service.json" }}{{ $items = . | transform.Unmarshal }}{{ end }}
+{{- $year := now.Year }}
+{{- $cats := slice }}{{ $active := 0 }}{{ $editorial := 0 }}{{ $community := 0 }}{{ $minYear := 0 }}
+{{- range $items }}
+  {{- $c := .category | default "Other" }}
+  {{- $cats = $cats | append $c }}
+  {{- $end := int (.endYear | default 0) }}
+  {{- if or (eq $end 0) (ge $end $year) }}{{ $active = add $active 1 }}{{ end }}
+  {{- if eq $c "Editorial" }}{{ $editorial = add $editorial 1 }}{{ end }}
+  {{- if in (slice "Program Committee" "Reviewing") $c }}{{ $community = add $community 1 }}{{ end }}
+  {{- $start := int (.startYear | default 0) }}
+  {{- if and (gt $start 0) (or (eq $minYear 0) (lt $start $minYear)) }}{{ $minYear = $start }}{{ end }}
+{{- end }}
+{{- $nCats := len ($cats | uniq) }}
 <div class="service-hub" id="service-hub">
   <div class="service-header">
     <div>
       <div class="service-title">Service Impact</div>
       <div class="service-subtitle">Editorial, leadership, and community contributions</div>
     </div>
-    <div class="service-span" id="service-span"></div>
+    <div class="service-span" id="service-span">{{ if $minYear }}Service span: {{ $minYear }}-{{ $year }}{{ end }}</div>
   </div>
   <div class="service-metrics">
     <div class="service-card">
       <div class="label">Total Roles</div>
-      <div class="value" id="service-total">0</div>
-      <div class="meta" id="service-total-meta"></div>
+      <div class="value" id="service-total">{{ len $items }}</div>
+      <div class="meta" id="service-total-meta">{{ $nCats }} categories</div>
     </div>
     <div class="service-card">
       <div class="label">Active Commitments</div>
-      <div class="value" id="service-active">0</div>
-      <div class="meta" id="service-active-meta"></div>
+      <div class="value" id="service-active">{{ $active }}</div>
+      <div class="meta" id="service-active-meta">{{ $active }} active roles</div>
     </div>
     <div class="service-card">
       <div class="label">Editorial Appointments</div>
-      <div class="value" id="service-editorial">0</div>
-      <div class="meta" id="service-editorial-meta"></div>
+      <div class="value" id="service-editorial">{{ $editorial }}</div>
+      <div class="meta" id="service-editorial-meta">{{ $editorial }} appointments</div>
     </div>
     <div class="service-card">
       <div class="label">Community Service</div>
-      <div class="value" id="service-community">0</div>
+      <div class="value" id="service-community">{{ $community }}</div>
       <div class="meta">Committees + reviewing</div>
     </div>
   </div>

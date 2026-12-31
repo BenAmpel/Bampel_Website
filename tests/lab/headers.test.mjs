@@ -62,6 +62,10 @@ for (const p of ['/', '/cv/', '/ccair/', '/ccair/pathways/', '/lab/', '/lab/stud
 const params = readFileSync(new URL('../../config/_default/params.yaml', import.meta.url), 'utf8');
 assert.equal((params.match(/^\s+policy:\s*'([^']+)'/m) || [])[1], pp('/lab/s/x'), 'params.yaml security.permissions.policy = the lab policy in netlify.toml');
 
+// Participant study pages are never cached; the engine assets keep their own caching rules.
+for (const p of ['/lab/s/some-study', '/lab/s/', '/lab/s/some-study/x']) assert.equal(headersFor(prod, p)['Cache-Control'], 'no-store', `${p}: study page is not cached`);
+for (const p of ['/lab/engine/participant.js', '/lab/engine/admin.js']) assert.notEqual(headersFor(prod, p)['Cache-Control'], 'no-store', `${p}: asset caching unchanged by the study page rule`);
+
 // ---------- the local server sends them ----------
 const server = labServer({ getStore: memBlobs(), env: { LAB_ADMIN_KEY: 'local-owner-key-0123456789' } });
 await new Promise(r => server.listen(0, '127.0.0.1', r));

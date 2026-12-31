@@ -13,7 +13,7 @@ date: '2019-07-01T00:00:00Z'
 doi: '10.1109/ISI.2019.8823238'
 
 # Schedule page publish date (NOT publication's date).
-publishDate: '2017-01-01T00:00:00Z'
+publishDate: '2019-07-01T00:00:00Z'
 url: "/conference_publication/sawtooth-19-isi/"
 
 # Publication type.

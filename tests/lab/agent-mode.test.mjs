@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { handle } from '../../netlify/lib/lab/router.mjs';
 import { memBlobs } from './memstore.mjs';
 import multimodal from '../../netlify/lib/lab/types/multimodal.mjs';
+import { allowUnsealed, allowUnsealedHttp } from './seal-helpers.mjs';
 
 const getStore = memBlobs(), OWNER = 'owner-key-0123456789abcdef';
 const call = async (path, { body, key } = {}) => {
@@ -17,6 +18,7 @@ const call = async (path, { body, key } = {}) => {
 let r = await call('/api/lab/_lab/create', { key: OWNER, body: { id: 'vs2', name: 'Vishing Study 2', template: 'vishing-study2' } });
 assert(r.json.ok, r.text);
 const P = '/api/lab/vs2/';
+await allowUnsealedHttp(call, P + 'admin/', OWNER);
 assert(!(await call(P + 'content')).text.includes('agentText'), 'the public study content never carries the agent text');
 
 async function begin(creds) {

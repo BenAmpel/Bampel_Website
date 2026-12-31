@@ -8,6 +8,7 @@
 import { EXTRA_TYPES, simulateExtra } from './questiontypes.mjs';
 import * as E from './engine.mjs';
 import { getContent } from './content.mjs';
+import { enabledMeasures } from './measures.mjs';
 import { evalDisplay, orderItems } from './logic.mjs';
 
 function parseCsv(text) {
@@ -60,14 +61,14 @@ export async function runSelfTest(S, { condition, code, keep = false, budgetMs =
   const progress = () => ({ done: false, code, condition, session: st.session, sessions: nS, passed: st.checks.filter(x => x.pass).length, failed: st.checks.filter(x => !x.pass).length });
   const save = () => store.set(`selftest/${code}`, st);
   try {
-    if (st.contentVersion !== (c.version || 0)) { ok(false, 'Study content changed during the self-test; run it again'); st.stage = 'cleanup'; }
+    if (st.contentVersion !== (c.version || 0)) { ok(false, 'The study changed during the self-test; run it again'); st.stage = 'cleanup'; }
     if (st.stage === 'start') {
       const cas = await casProbe(store);
       ok(cas.etag && cas.stale === false && cas.fresh === true && cas.final === 4 && cas.created === false, `Storage honors conditional writes ${JSON.stringify(cas)}`);
       const lg = await E.login(S, { code });
       ok(lg.token && await E.verifyToken(S, lg.token) === code, 'Sign-in token issued and accepted');
       ok((await E.startSession(S, code)).error === 'no_consent', 'Sessions are blocked before consent');
-      await E.consent(S, code, true);
+      await E.consent(S, code, true, Date.now(), { measures: enabledMeasures(c, S.type.id) });
       st.stage = 'sessions';
     }
     while (st.stage === 'sessions') {
@@ -131,15 +132,15 @@ async function verify(S, c, st, ok) {
   for (let s = 1; s <= nS; s++) plans[s] = await S.store.get(`plans/${code}/s${s}`);
   // One read of this participant's records; both CSVs are built from it exactly as the exports are.
   const full = await E.exportRecords(S, [code]), person = full.participants[0];
-  const trialsText = E.toCsv(full.records.filter(x => /\/t\d+$/.test(x.key)).map(x => E.trialRow(S, x, person)), E.FIRST_COLUMNS);
-  const surveysText = E.toCsv(full.records.filter(x => /\/survey-(pre|post)$/.test(x.key)).map(x => E.surveyRow(x, person)), E.FIRST_COLUMNS.slice(0, 6));
+  const trialsText = E.toCsv(full.records.filter(x => /\/t\d+$/.test(x.key)).map(x => E.trialRow(S, x, person, c)), E.FIRST_COLUMNS);
+  const surveysText = E.toCsv(full.records.filter(x => /\/survey-(pre|post)$/.test(x.key)).map(x => E.surveyRow(x, person, S, c)), E.FIRST_COLUMNS.slice(0, 6));
   const trialsCsv = parseCsv(trialsText), surveysCsv = parseCsv(surveysText);
   const nTrials = Object.values(plans).reduce((n, p) => n + (p ? p.trials.length : 0), 0);
   ok(trialsCsv.length === nTrials, `Trials CSV has ${nTrials} rows (got ${trialsCsv.length})`);
   if (S.type.checkSession) for (let s = 1; s <= nS; s++) for (const [pass, what] of S.type.checkSession(trialsCsv.filter(x => +x.session === s), s, condition, c)) ok(pass, what);
   let bad = [];
   for (const e of expect.filter(x => x.kind === 'trial')) {
-    const row = trialsCsv.find(x => +x.session === e.session && +x.trial_index === e.index);
+    const row = trialsCsv.find(x => +x.session === e.session && +(x.item_index ?? x.trial_index) === e.index);   // item_index: types whose trial_index is not the stored number
     if (!row) { bad.push(`s${e.session}i${e.index + 1}: missing`); continue; }
     const problems = S.type.checkRow(row, e.sent, plans[e.session].trials[e.index], c);
     if (problems.length) bad.push(`s${e.session}i${e.index + 1}: ${problems.join(', ')}`);

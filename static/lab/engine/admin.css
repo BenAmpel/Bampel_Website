@@ -11,6 +11,7 @@
 .f { margin-bottom: 10px; }
 input[type=text], input[type=password], input[type=number], select, textarea { font: inherit; padding: 9px 12px; border: 1.5px solid var(--line-strong); border-radius: 10px; background: var(--card); color: var(--text); transition: border-color 120ms var(--ease), box-shadow 120ms var(--ease); }
 input[type=text]:focus, input[type=password]:focus, input[type=number]:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent); outline: none; }
+input[type=text]:focus-visible, input[type=password]:focus-visible, input[type=number]:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .f input[type=text], .f textarea, .f select { width: 100%; }
 textarea { min-height: 70px; }
 .mono { font-family: ui-monospace, Menlo, monospace; font-size: 13px; }
@@ -35,6 +36,43 @@ nav.tabs button { background: transparent; color: var(--muted); border: 0; borde
 nav.tabs button:hover:not([disabled]) { background: color-mix(in srgb, var(--card) 70%, transparent); color: var(--text); border: 0; }
 nav.tabs button[aria-current=true], nav.tabs button[aria-current=true]:hover { background: var(--card); color: var(--text); box-shadow: 0 1px 2px rgba(0, 25, 75, .12), 0 2px 8px rgba(0, 25, 75, .08); }
 nav.sub button { font-size: 14px; }
+/* The tab row: section tabs, then Preview as participant on the same line (wraps on narrow screens). */
+.tabrow { display: flex; align-items: center; gap: 4px 12px; flex-wrap: wrap; margin: 18px 0 4px; }
+.tabrow nav.tabs { margin: 0; }
+nav.tabs button.tab-main { box-shadow: inset 0 -2px 0 var(--accent); }
+nav.tabs button.tab-main[aria-current=true] { box-shadow: inset 0 -2px 0 var(--accent), 0 1px 2px rgba(0, 25, 75, .12), 0 2px 8px rgba(0, 25, 75, .08); }
+#studystate { margin: 2px 0 0; font-size: 14px; }
+.testing-tools > summary { cursor: pointer; font-size: 1.375rem; font-weight: 700; letter-spacing: -.015em; padding: 4px 0; }
+.testing-tools[open] > summary { margin-bottom: 8px; }
+/* Stage 2: More at the row's end, a Results view switch, and the Edit study side list. */
+#tabs { align-items: center; }
+#tabs .more-menu { margin-left: auto; }
+#tabs .more-menu > summary { border: 0; background: transparent; color: var(--muted); padding: 7px 16px; min-height: 38px; font-size: inherit; }
+#tabs .more-menu > summary::after { content: '▾'; font-size: .85em; }
+#tabs .more-menu > summary[aria-current=true] { background: var(--card); color: var(--text); box-shadow: 0 1px 2px rgba(0, 25, 75, .12), 0 2px 8px rgba(0, 25, 75, .08); }
+#tabs .more-menu .pt-pop { width: 220px; left: auto; right: 0; }
+nav.tabs .pt-pop button, nav.tabs .pt-pop button:hover:not([disabled]) { all: unset; box-sizing: border-box; display: block; padding: 8px 12px; border-radius: 9px; cursor: pointer; font-size: 14px; font-weight: 600; color: var(--text); }
+nav.tabs .pt-pop button:hover, nav.tabs .pt-pop button:focus-visible { background: var(--accent-soft); }
+.resultsbar { margin: 12px 0 4px; }
+.resultsbar[hidden] { display: none; }
+.rs-seg { display: inline-flex; gap: 2px; padding: 3px; background: var(--bg-2); border-radius: 999px; }
+.rs-seg button { background: transparent; color: var(--muted); border: 0; border-radius: 999px; padding: 5px 14px; min-height: 32px; font-size: 14px; font-weight: 600; }
+.rs-seg button[aria-pressed=true] { background: var(--card); color: var(--text); box-shadow: 0 1px 2px rgba(0, 25, 75, .12); }
+.resultsbar p { margin: 6px 0 0; font-size: 14px; }
+.editgrid { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 24px; align-items: start; }
+.editpane, .editpane > fieldset { min-width: 0; }
+.editgrid #subtabs { display: block; width: auto; margin: 0; padding: 0; background: none; border-radius: 0; position: sticky; top: 12px; }
+.editgrid #subtabs h3 { margin: 14px 0 4px; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.editgrid #subtabs h3:first-child { margin-top: 0; }
+.editgrid #subtabs button { display: block; width: 100%; text-align: left; border-radius: 0 8px 8px 0; border-left: 3px solid transparent; padding: 6px 10px; min-height: 34px; }
+.editgrid #subtabs button[aria-current=true] { border-left-color: var(--accent); box-shadow: none; background: var(--card); }
+@media (max-width: 760px) {
+  .editgrid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .editgrid #subtabs { position: static; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+  .editgrid #subtabs h3 { flex-basis: 100%; margin: 6px 0 0; font-size: 11px; font-variant: small-caps; text-transform: none; letter-spacing: .02em; }
+  .editgrid #subtabs button { display: inline-block; width: auto; border-left: 0; border-bottom: 2px solid transparent; border-radius: 8px; }
+  .editgrid #subtabs button[aria-current=true] { border-bottom-color: var(--accent); }
+}
 .who { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .pill { font-size: 12px; font-weight: 600; padding: 2px 10px; border-radius: 999px; background: var(--bg-2); color: var(--muted); }
 .qcard { border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin: 12px 0; background: var(--card); }
@@ -114,10 +152,11 @@ a.btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .done-card h3 { margin: 0 0 6px; font-size: 1.25rem; }
 
 /* ---------- study admin: preview bar ---------- */
-.preview-bar { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin: 14px 0 4px; padding: 16px 18px; border-radius: 14px;
-  background: linear-gradient(135deg, var(--accent-soft), color-mix(in srgb, var(--accent-2-soft) 70%, var(--card))); border: 1px solid var(--line); }
-.preview-bar > div:first-child { display: grid; gap: 2px; max-width: 520px; }
-.preview-bar #pvout { flex-basis: 100%; margin: 0; }
+.preview-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14px; }
+.preview-bar[hidden] { display: none; }
+.preview-bar select { min-height: 32px; padding: 2px 8px; font-size: 13px; }
+#pvout:empty { display: none; }
+#pvout { margin: 4px 0 0; }
 button.primary { box-shadow: 0 6px 16px color-mix(in srgb, var(--accent) 28%, transparent); }
 
 /* ---------- multimodal editor ---------- */
@@ -288,3 +327,38 @@ tr.is-test code { color: var(--muted); }
 .int-reasons { margin: 6px 0 8px; padding-left: 20px; }
 .int-reasons li { margin: 2px 0; }
 .int-strong .pill { border-color: var(--warn); color: var(--warn); }
+
+/* Skip link: same rule as assets/pages.css and assets/landing.css. */
+.skip { position: absolute; left: -9999px; top: 8px; z-index: 100; background: var(--accent); color: var(--accent-text); padding: 8px 14px; border-radius: 8px; font-weight: 700; }
+.skip:focus { left: 16px; }
+
+/* Spacing and sizing helpers that replace inline style="" attributes in admin.js (specificity matches an inline value). */
+#admin .mt8 { margin-top: 8px; }
+#admin .mt12 { margin-top: 12px; }
+#admin .h-flush { margin: 0; }
+#admin .ta110 { width: 100%; min-height: 110px; }
+#admin .ta90 { width: 100%; min-height: 90px; }
+#admin .w90 { width: 90px; }
+#admin .w160 { width: 160px; }
+#admin .w180 { width: 180px; }
+#admin .w200 { width: 200px; }
+#admin .w220 { width: 220px; }
+#admin .w100 { width: 100%; }
+#admin .flex1 { flex: 1; }
+#admin .fs-plain { border: 0; padding: 0; margin: 0; min-width: 0; }
+#admin .st-details { margin: 8px 0; }
+#admin .st-list { margin: 6px 0; font-size: 13px; }
+
+/* Ready to launch (Edit study): a pass or fail mark, the item, a one-line detail, and a Fix button. The word Done or To do carries the state, not the color. */
+.launch { border: 1px solid var(--line); border-radius: 14px; background: var(--card); padding: 12px 16px; margin: 12px 0; }
+.launch h2 { margin: 0 0 4px; font-size: 18px; }
+.launch-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.launch-item { display: flex; gap: 12px; align-items: flex-start; padding: 8px 0; border-top: 1px solid var(--line); }
+.launch-mark { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--muted); display: inline-flex; align-items: center; justify-content: center; font-size: 13px; line-height: 1; color: var(--muted); }
+.launch-item[data-ok="1"] .launch-mark { background: var(--accent-2); border-color: var(--accent-2); color: #fff; }
+.launch-body { flex: 1; min-width: 0; }
+.launch-body p { margin: 0; }
+.launch-title { font-size: 14px; }
+.launch-state { font-weight: 700; margin: 0 4px; }
+.launch-detail { font-size: 13px; margin-top: 2px; }
+.launch-item button { flex: none; align-self: center; }

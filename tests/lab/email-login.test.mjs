@@ -2,8 +2,10 @@ import { core } from './compat.mjs';
 import { content } from './compat.mjs';
 import assert from 'node:assert/strict';
 import { memStore } from './memstore.mjs';
+import { allowUnsealed, allowUnsealedHttp } from './seal-helpers.mjs';
 const store=memStore({latency:0}), m={get:k=>store.m.has(k)?store.m.get(k).v:undefined, entries:()=>[...store.m.entries()].map(([k,x])=>[k,x.v]), values:()=>[...store.m.values()].map(x=>x.v)};
 
+await allowUnsealed(store);
 let now=Date.UTC(2026,9,5,15);
 // non-GSU and look-alike domains refused
 for (const e of ['someone@gmail.com','x@notgsu.edu','x@gsu.edu.evil.com','not-an-email']) assert.equal((await core.login(store,{email:e},now)).error,'not_enrolled', e);

@@ -5,109 +5,139 @@
      simply no-op — they are covered by the dedicated Topic Evolution, Publication Trajectory,
      and Authorship & Collaboration widgets elsewhere on the Research page. -->
 
-<div id="dashboard-wrapper" data-baseurl="{{ "/" | relURL }}" style="margin:30px 0;">
-<div style="display:grid; grid-template-columns:minmax(0,1fr); gap:0; border:1px solid var(--card-border, #333); border-radius:12px; overflow:hidden; background:var(--card-bg, rgba(255,255,255,0.02)); box-shadow:0 4px 20px rgba(0,0,0,0.1);">
+<div id="dashboard-wrapper" data-baseurl="{{ "/" | relURL }}" class="dash-wrap">
+<div class="dash-card">
 
-  <!-- Impact at a glance: metrics + citation velocity -->
-  <div style="padding:25px; border-bottom:1px solid var(--card-border, #333); display:flex; flex-direction:column;">
-    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:18px; margin-bottom:20px;">
-      <div><div style="font-size:0.75rem; opacity:0.6;">Primary Focus</div><div id="dash-metric-focus" style="font-size:1rem; font-weight:800; color:var(--clr-green); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">...</div></div>
-      <div><div style="font-size:0.75rem; opacity:0.6;">Emerging Focus</div><div id="dash-metric-trend" style="font-size:1rem; font-weight:800; color:var(--clr-cyan); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">...</div></div>
-      <div><div style="font-size:0.75rem; opacity:0.6;">Total Citations</div><div id="dash-metric-cites" style="font-size:1.4rem; font-weight:800; color:var(--clr-magenta);">0</div></div>
-      <div><div style="font-size:0.75rem; opacity:0.6;">h-index</div><div id="dash-metric-hindex" style="font-size:1.4rem; font-weight:800; opacity:0.9;">0</div></div>
-    </div>
-    <div style="border-top:1px solid var(--card-border, #333); padding-top:15px; position:relative;">
-      <h2 class="dash-label" style="margin:0 0 5px; font-size:0.75rem; opacity:0.7; text-transform:uppercase;">Citation Velocity</h2>
-      <div id="dashboard-timeline" style="width:100%; height:180px;" role="img" aria-label="Citation velocity by year chart" tabindex="0"></div>
-    </div>
-  </div>
-
-  <!-- Impact Map -->
-  <div class="rd-impact" style="position:relative; height:520px;">
-    <div class="rd-impact-title" style="position:absolute; top:20px; left:20px; z-index:10; pointer-events:none;">
-      <h2 class="dash-label" style="margin:0; font-size:0.8rem; opacity:0.7; text-transform:uppercase;">Impact Map</h2>
-      <p style="margin:0; font-size:0.75rem; opacity:0.7;">Connections by Topic, Venue &amp; Co-authors</p>
-    </div>
-    <div class="impact-map-controls" aria-label="Impact map controls">
-      <div class="impact-control-group" role="group" aria-label="Color mode">
-        <button class="impact-toggle is-active" data-impact-color="topic" type="button">Color: Topic</button>
-        <button class="impact-toggle" data-impact-color="year" type="button">Color: Year</button>
-      </div>
-      <div class="impact-control-group" role="group" aria-label="Connection types">
-        <label class="impact-check"><input type="checkbox" data-impact-link="topic" checked> Topics</label>
-        <label class="impact-check"><input type="checkbox" data-impact-link="venue" checked> Venues</label>
-        <label class="impact-check"><input type="checkbox" data-impact-link="author" checked> Co-authors</label>
+  <!-- Impact at a glance: headline metrics and citations per year (payload.metrics, payload.scholar). -->
+  <section class="rd-glance rdm" aria-labelledby="glance-heading">
+    <div class="rdm-head">
+      <div>
+        <h2 class="rdm-title" id="glance-heading">Impact at a glance</h2>
+        <p class="rdm-sub">Citation counts come from Google Scholar and refresh with each site build.</p>
       </div>
     </div>
-    <div class="impact-map-legend" id="impact-map-legend"></div>
-    <div class="impact-map-inspector" id="impact-map-inspector" aria-live="polite">
-      <div class="impact-inspector-title">Focus lens</div>
-      <div class="impact-inspector-body">Click a node to reveal context, then pin highlights you want to keep.</div>
-      <div class="impact-inspector-actions">
-        <button class="impact-action" type="button" data-impact-action="pin" disabled>Pin highlight</button>
-        <button class="impact-action" type="button" data-impact-action="clear" disabled>Clear focus</button>
-      </div>
-      <div class="impact-inspector-pins" id="impact-map-pins"></div>
+    <dl class="rdm-stats">
+      <div class="rdm-stat"><dt>Primary focus</dt><dd id="dash-metric-focus">...</dd></div>
+      <div class="rdm-stat"><dt>Emerging focus</dt><dd id="dash-metric-trend">...</dd></div>
+      <div class="rdm-stat"><dt>Total citations</dt><dd class="rdm-stat-num" id="dash-metric-cites">0</dd></div>
+      <div class="rdm-stat"><dt>h-index</dt><dd class="rdm-stat-num" id="dash-metric-hindex">0</dd></div>
+    </dl>
+    <div class="rg-chart-head">
+      <h3 class="rg-chart-title">Citations per year</h3>
+      <p class="rg-chart-note" id="dashboard-timeline-note">Hover a bar for the year-on-year change.</p>
     </div>
-    <div id="dashboard-impact-map" style="width:100%; height:100%;" role="img" aria-label="Impact map connecting papers by topic, venue, and co-authorship" tabindex="0"></div>
-  </div>
+    <div id="dashboard-timeline" class="rg-chart" role="img" aria-label="Citations per year" tabindex="0"></div>
+  </section>
 
-  <!-- Collaboration Network: interactive co-author graph (payload.network.collaboration,
+  <!-- Impact Map: every publication placed by year and topic (Timeline) or on a topic-grouped circle (Network).
+       Data: payload.impactGraph. Logic: renderImpactMap() in assets/js/research_dashboard.js. -->
+  <section class="rd-impact rdm" aria-labelledby="impact-map-heading">
+    <div class="rdm-head">
+      <div>
+        <h2 class="rdm-title" id="impact-map-heading">Impact Map</h2>
+        <p class="rdm-sub">Each dot is a paper, sized by citations. Select one to see the papers it shares a topic, venue or co-author with.</p>
+      </div>
+      <div class="rdm-toolbar">
+        <div class="rdm-seg" role="group" aria-label="Layout">
+          <button class="rdm-btn" type="button" data-impact-view="timeline" aria-pressed="true">Timeline</button>
+          <button class="rdm-btn" type="button" data-impact-view="network" aria-pressed="false">Network</button>
+        </div>
+        <div class="rdm-seg" role="group" aria-label="Color by">
+          <button class="rdm-btn" type="button" data-impact-color="topic" aria-pressed="true">Topic</button>
+          <button class="rdm-btn" type="button" data-impact-color="type" aria-pressed="false">Venue type</button>
+        </div>
+      </div>
+    </div>
+    <div class="rdm-toolbar rdm-toolbar-2">
+      <div class="rdm-search">
+        <label class="rdm-search-label" for="impact-search">Find a paper</label>
+        <input class="rdm-input" id="impact-search" type="search" list="impact-paper-list" placeholder="Search titles" autocomplete="off">
+        <datalist id="impact-paper-list"></datalist>
+        <span class="rdm-status" id="impact-search-status" role="status"></span>
+      </div>
+      <fieldset class="rdm-checks">
+        <legend class="rdm-checks-label">Link papers by</legend>
+        <label class="rdm-check"><input type="checkbox" data-impact-link="topic" checked> Topic</label>
+        <label class="rdm-check"><input type="checkbox" data-impact-link="venue" checked> Venue</label>
+        <label class="rdm-check"><input type="checkbox" data-impact-link="author" checked> Co-author</label>
+      </fieldset>
+    </div>
+    <div class="im-legend" id="impact-map-legend" role="group" aria-label="Topics; select one to hide or show it"></div>
+    <div class="im-body">
+      <div id="dashboard-impact-map" class="im-canvas" role="img" aria-label="Impact map of publications by year and topic" tabindex="0"></div>
+      <div class="im-panel" id="impact-map-inspector" role="group" aria-live="polite" aria-label="Paper details"></div>
+    </div>
+  </section>
+
+  <!-- Collaboration Network: co-authors in rings around Ben by papers together (payload.network.collaboration,
        built from the publication record by generate_network.py / build_dashboard_payload.py). -->
-  <div class="rd-collab">
-    <div>
-      <div style="display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:10px;">
-        <div>
-          <h2 class="dash-label" style="margin:0; font-size:0.8rem; opacity:0.7; text-transform:uppercase;">Collaboration Network</h2>
-          <p style="margin:0 0 10px; font-size:0.75rem; opacity:0.7;">Co-authorship graph from the publication record — click a node for details</p>
-        </div>
-        <div class="collab-chip-row" role="group" aria-label="Time range" style="display:flex; gap:6px;">
-          <button class="collab-chip impact-toggle is-active" data-collab-range="all" type="button">All time</button>
-          <button class="collab-chip impact-toggle" data-collab-range="5" type="button">5 yrs</button>
-          <button class="collab-chip impact-toggle" data-collab-range="3" type="button">3 yrs</button>
-          <button class="collab-chip impact-toggle" data-collab-range="2" type="button">2 yrs</button>
+  <section class="rd-collab rdm" aria-labelledby="collab-heading">
+    <div class="rdm-head">
+      <div>
+        <h2 class="rdm-title" id="collab-heading">Collaboration Network</h2>
+        <p class="rdm-sub">Co-authors arranged by how often and how recently we have written together.</p>
+      </div>
+      <div class="rdm-toolbar">
+        <div class="rdm-seg" role="group" aria-label="Time range">
+          <button class="rdm-btn" data-collab-range="all" type="button" aria-pressed="true">All time</button>
+          <button class="rdm-btn" data-collab-range="5" type="button" aria-pressed="false">5 yrs</button>
+          <button class="rdm-btn" data-collab-range="3" type="button" aria-pressed="false">3 yrs</button>
+          <button class="rdm-btn" data-collab-range="2" type="button" aria-pressed="false">2 yrs</button>
         </div>
       </div>
-      <div id="dashboard-collab-network" style="width:100%; height:420px;" role="img" aria-label="Interactive co-author collaboration network" tabindex="0"></div>
     </div>
-    <aside class="rd-collab-aside">
-      <div class="collab-spotlight-title" style="font-weight:800; font-size:0.85rem; margin-bottom:6px;">Collaborator spotlight</div>
-      <div class="collab-spotlight-body" style="font-size:0.75rem; opacity:0.75; margin-bottom:10px;">Select a node to see their co-authorship footprint, top venues, and key connections.</div>
-      <div id="collab-spotlight-meta" style="font-size:0.75rem; display:flex; flex-direction:column; gap:6px;"></div>
-    </aside>
-  </div>
+    <div class="im-body cn-body">
+      <div class="cn-main">
+        <div id="dashboard-collab-network" class="cn-canvas" role="img" aria-label="Co-author network" tabindex="0"></div>
+        <div class="im-legend cn-legend" id="collab-legend"></div>
+      </div>
+      <div class="im-panel cn-panel" role="group" aria-label="Collaborators">
+        <div id="collab-spotlight" aria-live="polite"></div>
+        <label class="rdm-search-label" for="collab-filter">Filter co-authors</label>
+        <input class="rdm-input" id="collab-filter" type="search" placeholder="Name" autocomplete="off">
+        <ol class="cn-list" id="collab-list"></ol>
+      </div>
+    </div>
+  </section>
 
   <!-- Research Footprint: interactive world map, auto-derived from publications.json
        via data/venue_locations.yaml (see build_dashboard_payload.py). -->
-  <div class="rd-footprint" style="position:relative; height:520px; border-top:1px solid var(--card-border, #333);">
-    <div class="rd-footprint-title" style="position:absolute; top:20px; left:20px; z-index:1000; pointer-events:none;">
-      <h2 class="dash-label" style="margin:0; font-size:0.8rem; opacity:0.7; text-transform:uppercase;">Research Footprint</h2>
-      <p style="margin:0; font-size:0.75rem; opacity:0.7;">Conference presentations &amp; collaborating institutions, generated from the publication record</p>
-    </div>
-    <div class="rd-footprint-controls" style="position:absolute; top:20px; right:20px; z-index:1000; display:flex; flex-direction:column; gap:8px; background:var(--card-bg, rgba(0,0,0,0.55)); border:1px solid var(--card-border, #333); border-radius:8px; padding:10px 12px; font-size:0.75rem;">
-      <div role="group" aria-label="Point categories" style="display:flex; gap:10px;">
-        <label class="footprint-toggle"><input type="checkbox" data-footprint-cat="Conference" checked> Conferences</label>
-        <label class="footprint-toggle"><input type="checkbox" data-footprint-cat="Collaboration" checked> Collaborations</label>
-        <label class="footprint-toggle"><input type="checkbox" data-footprint-cat="Institution" checked> Institutions</label>
-      </div>
-      <div role="group" aria-label="Map layers" style="display:flex; gap:10px;">
-        <label class="footprint-toggle"><input type="checkbox" data-footprint-layer="routes" checked> Timeline arcs</label>
-        <label class="footprint-toggle"><input type="checkbox" data-footprint-layer="clusters" checked> Cluster markers</label>
-      </div>
-      <div style="display:flex; align-items:center; gap:8px;">
-        <label for="footprint-year-range" style="white-space:nowrap;">Through <span id="footprint-year-label">2026</span></label>
-        <input type="range" id="footprint-year-range" min="2019" max="2026" step="1" value="2026" style="flex:1; accent-color:var(--clr-green, #4ade80);" aria-label="Show activity through year">
+  <section class="rd-footprint rdm" aria-labelledby="footprint-heading">
+    <div class="rdm-head">
+      <div>
+        <h2 class="rdm-title" id="footprint-heading">Research Footprint</h2>
+        <p class="rdm-sub">Where the work has been presented and who it was written with, generated from the publication record.</p>
       </div>
     </div>
-    <div id="footprint-legend" class="impact-map-legend rd-footprint-legend" style="position:absolute; bottom:20px; left:20px; z-index:1000;"></div>
-    <div id="dashboard-footprint-map" style="width:100%; height:100%;" role="application" aria-label="Interactive world map of conference presentations and collaborating institutions" tabindex="0"></div>
-  </div>
+    <div class="rf-controls">
+      <fieldset class="rdm-checks">
+        <legend class="rdm-checks-label">Show</legend>
+        <label class="rdm-check footprint-toggle"><input type="checkbox" data-footprint-cat="Conference" checked> Conferences</label>
+        <label class="rdm-check footprint-toggle"><input type="checkbox" data-footprint-cat="Collaboration" checked> Collaborations</label>
+        <label class="rdm-check footprint-toggle"><input type="checkbox" data-footprint-cat="Institution" checked> Institutions</label>
+      </fieldset>
+      <fieldset class="rdm-checks">
+        <legend class="rdm-checks-label">Layers</legend>
+        <label class="rdm-check footprint-toggle"><input type="checkbox" data-footprint-layer="routes" checked> Travel arcs</label>
+        <label class="rdm-check footprint-toggle"><input type="checkbox" data-footprint-layer="clusters" checked> Group nearby points</label>
+      </fieldset>
+      <div class="rf-year">
+        <label for="footprint-year-range">Through</label>
+        <input type="range" id="footprint-year-range" min="2019" max="2026" step="1" value="2026" aria-describedby="footprint-year-label">
+        <output id="footprint-year-label" for="footprint-year-range">2026</output>
+      </div>
+    </div>
+    <div class="rf-map">
+      <div id="dashboard-footprint-map" role="application" aria-label="Interactive world map of conference presentations and collaborating institutions" tabindex="0"></div>
+    </div>
+    <div id="footprint-legend" class="rf-legend"></div>
+  </section>
 
 </div>
 </div>
 
-
-{{- $dashboardCSS := resources.Get "scss/research_dashboard.scss" | css.Sass (dict "targetPath" "css/research_dashboard.css" "transpiler" "dartsass" "silenceDeprecations" (slice "import" "global-builtin" "color-functions" "if-function" "abs-percent")) -}}
+{{ partial "rdm_css" .Page }}
+{{- $dashboardCSS :=resources.Get "scss/research_dashboard.scss" | css.Sass (dict "targetPath" "css/research_dashboard.css" "transpiler" "dartsass" "silenceDeprecations" (slice "import" "global-builtin" "color-functions" "if-function" "abs-percent")) -}}
 {{- if hugo.IsProduction -}}
   {{- $dashboardCSS = $dashboardCSS | minify | fingerprint "md5" -}}
 {{- end -}}

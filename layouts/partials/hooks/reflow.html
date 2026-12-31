@@ -1,0 +1,6 @@
+<!--
+  reflow.html — small overrides so text wraps instead of being clipped at 320 px and under WCAG 1.4.12 text spacing.
+  See assets/css/reflow.css.
+-->
+{{ $rf := resources.Get "css/reflow.css" | minify | fingerprint }}
+<link rel="stylesheet" href="{{ $rf.RelPermalink }}" integrity="{{ $rf.Data.Integrity }}">

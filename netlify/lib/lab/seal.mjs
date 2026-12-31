@@ -46,7 +46,9 @@ const TOKEN_RE = /^sealed:v1:([0-9a-f]{16}):[A-Za-z0-9_-]{80,}$/;
 // A sealer for one public key: value -> token. Empty values stay empty (nothing to protect, and "" stays "answered nothing").
 // It also counts, for the record being saved, how many values arrived sealed from the browser and how many it had to seal
 // itself (fromBrowser, sealedHere), and checks tokens sent by a browser (accepts: right form, this study's current key).
-export function sealer(pub, { requireBrowser = false } = {}) {
+// previous: { kid, until } for the key this one replaced; tokens sealed with it are accepted until `until` (ms), so a participant
+// tab opened before a key change still saves its text. It is only ever checked for acceptance: new values are sealed with the current key.
+export function sealer(pub, { requireBrowser = false, previous = null } = {}) {
   const k = checkPublicKey(pub);
   if (!k) return null;
   const recipient = createPublicKey({ key: { kty: 'OKP', crv: 'X25519', x: k.publicKey }, format: 'jwk' }), rpk = raw(k.publicKey);
@@ -62,7 +64,12 @@ export function sealer(pub, { requireBrowser = false } = {}) {
     return `${head}:${Buffer.concat([epk, iv, ct]).toString('base64url')}`;
   };
   Object.assign(fn, { kid: k.kid, publicKey: k.publicKey, requireBrowser: !!requireBrowser, fromBrowser: 0, sealedHere: 0,
-    accepts: (tok, max = MAX_TOKEN) => typeof tok === 'string' && tok.length <= max && (tok.match(TOKEN_RE) || [])[1] === k.kid,
+    previous: previous && typeof previous.kid === 'string' && Number.isFinite(previous.until) ? { kid: previous.kid, until: previous.until } : null,
+    accepts: (tok, max = MAX_TOKEN, now = Date.now()) => {
+      if (typeof tok !== 'string' || tok.length > max) return false;
+      const kid = (tok.match(TOKEN_RE) || [])[1];
+      return !!kid && (kid === k.kid || !!(fn.previous && kid === fn.previous.kid && now < fn.previous.until));
+    },
     counts: () => ({ browser: fn.fromBrowser, server: fn.sealedHere }) });
   return fn;
 }
@@ -154,8 +161,16 @@ export const KEY_GRACE_MS = 24 * 3600 * 1000;
 export function acceptsKid(meta, kid, now = Date.now()) {
   if (!meta || !meta.publicKey || typeof kid !== 'string') return false;
   if (kid === meta.kid) return true;
-  const last = (meta.previous || [])[(meta.previous || []).length - 1];
-  return !!(last && last.kid === kid && Number.isFinite(last.replacedAt) && now - last.replacedAt < KEY_GRACE_MS);
+  const g = graceOf(meta);
+  return !!(g && g.kid === kid && now < g.until);
+}
+// The key this one replaced, with the time its values stop being accepted: { kid, until } (ms), or null. `until` is stored when the
+// key is replaced (setSealKey); an older entry without it falls back to replacedAt + KEY_GRACE_MS.
+export function graceOf(meta) {
+  const last = meta && Array.isArray(meta.previous) ? meta.previous[meta.previous.length - 1] : null;
+  if (!last || typeof last.kid !== 'string') return null;
+  const until = Number.isFinite(last.until) ? last.until : Number.isFinite(last.replacedAt) ? last.replacedAt + KEY_GRACE_MS : NaN;
+  return Number.isFinite(until) ? { kid: last.kid, until } : null;
 }
 
 // ---------- a key file kept under a passphrase ----------
@@ -201,7 +216,7 @@ export async function setSealKey(store, publicKey, who, now = Date.now()) {
   const k = checkPublicKey(publicKey);
   if (!k) return { error: 'bad_key', status: 400, hint: 'That is not an X25519 public key (32 bytes, base64url).' };
   if (k.kid === cur.kid) return { ok: true, enabled: true, kid: k.kid, requireBrowser: !!cur.requireBrowser };
-  if (cur.publicKey) previous.push({ kid: cur.kid, publicKey: cur.publicKey, setAt: cur.setAt, replacedAt: now });
+  if (cur.publicKey) previous.push({ kid: cur.kid, publicKey: cur.publicKey, setAt: cur.setAt, replacedAt: now, until: now + KEY_GRACE_MS });
   await store.set('meta/seal', { publicKey: k.publicKey, kid: k.kid, setAt: now, setBy: who.name, requireBrowser: !!cur.requireBrowser, previous });
   return { ok: true, enabled: true, kid: k.kid, requireBrowser: !!cur.requireBrowser };
 }
@@ -257,8 +272,17 @@ export function logValue(v, seal, max = 300) {
 export async function sealerFor(S) {
   if (S._sealer !== undefined) return S._sealer;
   const m = await S.store.get('meta/seal');
-  S._sealer = m && m.publicKey ? sealer(m.publicKey, { requireBrowser: m.requireBrowser }) : null;
+  S._sealer = m && m.publicKey ? sealer(m.publicKey, { requireBrowser: m.requireBrowser, previous: graceOf(m) }) : null;
   return S._sealer;
+}
+
+// Seals the named text fields of a stored record (a transcript turn) with the study's key. Returns a copy to store, or null when
+// nothing needed sealing. Values that are already sealed, empty, or not text stay as they are, so running it twice changes nothing.
+export function sealFields(seal, rec, fields) {
+  if (!seal || !rec || typeof rec !== 'object') return null;
+  let out = null;
+  for (const f of fields) if (typeof rec[f] === 'string' && rec[f] !== '' && !isSealed(rec[f])) { out = out || { ...rec }; out[f] = seal(rec[f]); }
+  return out;
 }
 
 // Embedded data from the study link that identifies a person: declared sensitive, the panel's ID parameter, or a name that

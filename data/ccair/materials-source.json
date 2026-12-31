@@ -3,7 +3,7 @@
     "title": "HackerSignal",
     "kind": "dataset",
     "description": "A benchmark of 7.45 million deduplicated documents from 64 public forum and source identifiers over a 36-year window (1990–2026). Shared CVE identifiers link hacker community discourse to exploit databases, vulnerability advisories and software fix commits.",
-    "cite": "Ampel, B. M., & Samtani, S. (2026). HackerSignal: A large-scale multi-source dataset linking hacker community discourse to the CVE vulnerability lifecycle. Conference on Neural Information Processing Systems (NeurIPS 2026), Evaluations & Datasets Track.",
+    "cite": "Ampel, B. M., & Samtani, S. (2026). HackerSignal: A multi-source, CVE-linked corpus and prospective benchmark for cyber threat intelligence. Conference on Neural Information Processing Systems (NeurIPS 2026), Evaluations & Datasets Track.",
     "doi": "10.48550/arXiv.2605.03158",
     "links": [
       { "label": "Code and data release", "href": "https://github.com/BenAmpel/hackersignal" },
