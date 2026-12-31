@@ -4,7 +4,6 @@
 (function () {
   'use strict';
   var doc = document.documentElement;
-  doc.classList.add('js');
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* ---------- Scroll reveal ---------- */
@@ -24,6 +23,8 @@
     setTimeout(function () { if (!heard) els.forEach(function (e) { e.classList.add('in'); }); }, 1500);
   }
   initReveal();
+  // Added only once the reveals are wired up: .js .reveal starts invisible, so an error above must leave the page without it.
+  doc.classList.add('js');
 
   /* ---------- Motion layer (all skipped under reduced motion) ---------- */
   // Headlines rise word by word.

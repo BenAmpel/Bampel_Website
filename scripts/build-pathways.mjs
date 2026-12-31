@@ -142,6 +142,7 @@ ${top('hub')}
       <p class="sr-only" id="pf-status" role="status"></p>
       <div class="quiz" id="quiz">
         <noscript><p>The quiz needs JavaScript. You can still browse every role guide below.</p></noscript>
+        <p class="pf-wait no-print">The quiz has not loaded yet. Reload the page to try again, or <a href="#roles">browse all ${NR} roles</a>.</p>
       </div>
     </div>
   </div></section>
