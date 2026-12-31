@@ -432,14 +432,20 @@ footer .photo-credits p { margin-top: 6px; }
   body { background: #fff; color: #111; font-size: 11pt; }
   .backdrop, .top, .no-print, footer, .crumbs, .res-actions, .quiz-head, .all, #how, #roles, #faq, .hero, .shape { display: none !important; }
   .print-only { display: block !important; }
-  .quiz { border: 0; box-shadow: none; background: none; padding: 0; min-height: 0; }
+  span.print-only { display: inline !important; }
+  /* No rounded clip on paper: with the padding gone, the corners cut into the results heading and the last note. */
+  .quiz { border: 0; box-shadow: none; background: none; padding: 0; min-height: 0; border-radius: 0; overflow: visible; }
   section.block { padding: 0; }
   .match, .note { background: none !important; border: 1px solid #bbb !important; break-inside: avoid; opacity: 1 !important; transform: none !important; animation: none !important; }
   .match h3, h2, .rank, .facts dd, .why b, .note b { color: #111 !important; }
   .why, .match .tag, .facts dt, .note, .sub { color: #333 !important; }
   .grad { color: #111 !important; }
   a { color: #111; text-decoration: underline; }
-  .match .go::after { content: ' (' attr(href) ')'; font-weight: 400; font-size: 9pt; }
+  /* Addresses a student can type from paper: links to role guides are relative, practice links are full addresses. */
+  .match .go::after, .results .note a::after { content: ' (https://bampel.com/ccair/pathways/' attr(href) ')'; font-weight: 400; font-size: 9pt; overflow-wrap: anywhere; }
+  /* Inline on paper (the screen's inline-block is a tap target), so the comma stays after the address. */
+  .match .facts dd a { display: inline; }
+  .match .facts dd a::after { content: ' (' attr(href) ')'; font-size: 9pt; overflow-wrap: anywhere; }
   .badge { border: 1px solid #999 !important; color: #111 !important; background: none !important; }
   /* Without JavaScript, or when the quiz script never ran (.pf-wait is still there), there is no quiz result to print, so
      the hub prints the role list instead. */
@@ -449,6 +455,8 @@ footer .photo-credits p { margin-top: 6px; }
   html:is(:not(.js), :has(.pf-wait)) .role-card::after { content: 'https://bampel.com' attr(href); position: static; display: block; inset: auto; z-index: auto; opacity: 1; background: none; border: 0; font-size: 9pt; overflow-wrap: anywhere; }
   html:is(:not(.js), :has(.pf-wait)) .role-card h3, html:is(:not(.js), :has(.pf-wait)) .role-card p { color: #111 !important; margin: 0 0 3pt; font-size: 11pt; }
   html:is(:not(.js), :has(.pf-wait)) .role-card .go { color: #111 !important; font-weight: 400; font-size: 9pt; }
+  /* The quiz can finish without .js (pathways-motion.js adds it): results on the page mean no role list on paper. */
+  html:has(#quiz .results) #roles { display: none !important; }
 }
 
 /* ---------- GSU restyle: overrides for colours that were written for the old dark-only theme ---------- */

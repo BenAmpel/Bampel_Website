@@ -222,3 +222,61 @@ test('tied roles are shown as ties', async () => {
   assert.equal(text(w2, '.tie').length, 0);
   assert.doesNotMatch(q(w2, '#quiz').textContent, /tied/i);
 });
+
+// Paper. jsdom does not lay out or apply @media print, so these read the print rules out of pathways.css and run their
+// selectors against the results page.
+const CSS_TEXT = readFileSync(new URL('../static/ccair/assets/pathways/pathways.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+const PRINT_RULES = Array.from(CSS_TEXT.split('@media print {').slice(1).join('\n').matchAll(/^ *([^{}@\n][^{}\n]*?) *\{([^{}]*)\}/gm), (m) => ({ selector: m[1], body: m[2] }));
+const rulesWith = (test) => PRINT_RULES.filter((r) => test(r.body));
+// The hub without pathways-motion.js (blocked, or it threw), so <html> never gets the .js class.
+async function resultsWithoutMotion(hash) {
+  const dom = new JSDOM(HUB, { url: BASE + hash, runScripts: 'outside-only', pretendToBeVisual: true });
+  const w = dom.window;
+  w.matchMedia = (media) => ({ matches: /reduce/.test(media), media, addEventListener() {}, removeEventListener() {} });
+  w.Element.prototype.scrollIntoView = function () {};
+  w.eval(readFileSync(new URL('../static/ccair/assets/pathways/pathways.js', import.meta.url), 'utf8'));
+  await tick(200);
+  return w;
+}
+// Six roles tie with the third card, so two have a card and five more are only counted in a note.
+const MANY_TIED = '#r=v2-1112211121121211112111111111111121112211122222222222222212041';
+
+test('print: finished results are not followed by the role list, even when pathways-motion.js never ran', async () => {
+  const hides = rulesWith((b) => /display:\s*none/.test(b)).map((r) => r.selector).filter((s) => /#roles$/.test(s) && s.startsWith('html:has('));
+  const w = await resultsWithoutMotion(MANY_TIED);
+  assert.ok(q(w, '#quiz .results'));
+  assert.ok(!w.document.documentElement.classList.contains('js'));
+  assert.ok(hides.some((s) => q(w, s)), 'a print rule hides #roles once there are results');
+  const start = await resultsWithoutMotion('');
+  assert.ok(!hides.some((s) => q(start, s)), 'before the quiz is finished the rule does not apply');
+});
+
+test('print: the note about many tied roles names them, instead of pointing at the ranking that is not printed', async () => {
+  const w = await resultsWithoutMotion(MANY_TIED);
+  const note = Array.from(w.document.querySelectorAll('#quiz .note')).find((n) => /more roles have the same score/.test(n.textContent));
+  assert.ok(note);
+  assert.match(note.querySelector('.no-print').textContent, /Open the full ranking below/);
+  const count = Number(/(\d+) more roles have/.exec(note.textContent)[1]);
+  assert.equal(note.querySelectorAll('.print-only a').length, count);
+  assert.ok(rulesWith((b) => /display:\s*inline/.test(b)).some((r) => r.selector === 'span.print-only'), 'the names stay in the sentence');
+});
+
+test('print: every link on the results gets an address that can be typed from paper', async () => {
+  const w = await resultsWithoutMotion(MANY_TIED);
+  const added = rulesWith((b) => /content:[^;]*attr\(href\)/.test(b));
+  const address = (a) => {
+    const rule = added.find((r) => r.selector.split(',').some((s) => s.trim().endsWith('::after') && a.matches(s.trim().replace(/::after$/, ''))));
+    if (!rule) return null;
+    return (/content:\s*' \((.*?)' attr\(href\)/.exec(rule.body)?.[1] || '') + a.getAttribute('href');
+  };
+  const links = Array.from(w.document.querySelectorAll('#quiz .match a, #quiz .note a'));
+  assert.ok(links.length >= 9);
+  assert.ok(rulesWith((b) => /display:\s*inline\s*;/.test(b)).some((r) => r.selector === '.match .facts dd a'), 'the comma stays after the address');
+  for (const a of links) assert.match(String(address(a)), /^https?:\/\//, a.textContent);
+});
+
+test('print: the quiz box does not clip the results to rounded corners', () => {
+  const quiz = PRINT_RULES.find((r) => r.selector === '.quiz');
+  assert.match(quiz.body, /border-radius:\s*0/);
+  assert.match(quiz.body, /overflow:\s*visible/);
+});
