@@ -293,7 +293,7 @@
   }
 
   /* ---------- Results ---------- */
-  function whyFor(slug) {
+  function whyFor(slug, r) {
     var yes = [], maybe = [];
     A.forEach(function (it, i) { if (it.role === slug) { if (ansA[i] === 2) yes.push(it.text); else if (ansA[i] === 1) maybe.push(it.text); } });
     B.forEach(function (it, i) {
@@ -304,7 +304,13 @@
       if (ansB[i] === 1 && it.pair.b[1] === slug) yes.push(why[1] || it.pair.b[0]);
     });
     var list = (yes.length ? yes : maybe).filter(function (t, i, all) { return all.indexOf(t) === i; });
-    if (!list.length) return '<b>Why it fits:</b> your answers about background, work setting and pace pointed here more than to other roles.';
+    if (!list.length) {
+      // Context is the reason only if it added to this role and put it above the fourth place. A role tied there is
+      // listed by the order of the role file, so the card must not say the answers chose it.
+      var added = C.reduce(function (n, c, i) { var o = c.ctx.options[ansC[i]]; return n + ((o && o.w && o.w[slug]) || 0); }, 0);
+      if (added > 0 && r.s[slug] - r.s[r.order[3]] > 1e-9) return '<b>Why it fits:</b> your answers about background, work setting and pace pointed here more than to other roles.';
+      return '<b>Why it is listed:</b> your answers did not single out this role. Read its guide before you count it as a match.';
+    }
     return '<b>Why it fits:</b> you said ' + (yes.length ? 'you would enjoy' : 'you might enjoy') + '<ul>' + list.slice(0, 3).map(function (t) { return '<li>' + esc(t.charAt(0).toLowerCase() + t.slice(1)) + '</li>'; }).join('') + '</ul>';
   }
   function radar(r) {
@@ -333,7 +339,7 @@
       var route = ro.hiring === 'entry' ? 'You can often start here straight from school.' : 'Usual first job: ' + ro.feeder;
       html += '<article class="match' + (i === 0 ? ' first' : '') + '"><div class="rank">0' + (i + 1) + '</div><div>' +
         '<h3>' + esc(ro.name) + ' <span class="badge ' + ro.hiring + '">' + HIRING[ro.hiring] + '</span></h3>' +
-        '<p class="tag">' + esc(ro.tagline) + '</p><div class="why">' + whyFor(slug) + '</div><dl class="facts">' +
+        '<p class="tag">' + esc(ro.tagline) + '</p><div class="why">' + whyFor(slug, r) + '</div><dl class="facts">' +
         '<div><dt>Getting in</dt><dd>' + esc(route) + '</dd></div>' +
         (ro.certsStart.length ? '<div><dt>Start with</dt><dd>' + esc(ro.certsStart.join(', ')) + '</dd></div>' : '<div><dt>Certifications</dt><dd>' + esc(ro.certsNote || '') + '</dd></div>') +
         '<div><dt>Practice free</dt><dd>' + ro.resources.slice(0, 2).map(function (x) { return '<a href="' + esc(x.url) + '" rel="noopener" target="_blank">' + esc(x.name) + '<span class="sr-only"> (opens in a new tab)</span></a>'; }).join(', ') + '</dd></div>' +
