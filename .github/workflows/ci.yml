@@ -77,6 +77,9 @@ jobs:
       - name: Publications filter test
         run: node --test tests/publications-filter.test.mjs
 
+      - name: Dimensions metrics test
+        run: python3 -m unittest tests/test_fetch_dimensions_metrics.py
+
       - name: CCAIR sitemap lastmod test
         run: node --test tests/ccair-lastmod.test.mjs
 
@@ -88,6 +91,9 @@ jobs:
 
       - name: Pathway Finder has no inline style attributes
         run: node --test tests/pathways-no-inline-style.test.mjs
+
+      - name: Media Spotlight test
+        run: node --test tests/media-spotlight.test.mjs
 
       - name: CCAIR publications shell lists every publication (static count equals publications.json)
         run: node --test tests/ccair-publications-static.test.mjs
