@@ -182,3 +182,43 @@ test('a role listed only because of a tie does not claim the answers pointed to 
     assert.match(t, /did not single out this role/);
   }
 });
+
+// Tied roles share a place, the cards say so, and a role tied with the third card is not dropped without a word.
+test('tied roles are shown as ties', async () => {
+  const data = JSON.parse(/<script type="application\/json" id="pf-data">([\s\S]*?)<\/script>/.exec(HUB)[1]);
+  const slugs = data.roles.map((r) => r.slug);
+  // "Yes" to every activity of the named roles, everything else "Not for me", every pair "Neither", neutral context
+  // (the shift question has no neutral answer, so roles it lifts are not used here).
+  const link = (yes) => {
+    const a = data.roles.map((r) => (yes.includes(r.slug) ? '2' : '0').repeat(r.items.length)).join('');
+    const c = data.context.map((x) => (x.id === 'soon' ? 1 : x.id === 'shifts' ? 0 : x.options.findIndex((o) => !Object.keys(o.w || {}).length)));
+    return `${BASE}#r=v2-${a}${'2'.repeat(data.pairs.length)}${c.join('')}`;
+  };
+  const lifted = Object.keys(data.context.find((x) => x.id === 'shifts').options[0].w || {});
+  const free = slugs.filter((s) => !lifted.includes(s));
+  const name = (s) => data.roles.find((r) => r.slug === s).name;
+  const text = (w, s) => Array.from(w.document.querySelectorAll(`#quiz ${s}`)).map((e) => e.textContent);
+  const show = async (yes) => { const w = open(link(yes)); await tick(200); return w; };
+
+  let w = await show(free.slice(0, 2));
+  assert.deepEqual(text(w, '.rank'), ['01', '01', '03']);
+  assert.deepEqual(text(w, '.tie').slice(0, 2), [`Tied for first with ${name(free[1])}`, `Tied for first with ${name(free[0])}`]);
+  assert.match(text(w, '.note').join('|'), /Your top two are tied/);
+
+  w = await show(free.slice(0, 5));
+  assert.deepEqual(text(w, '.rank'), ['01', '01', '01']);
+  assert.equal(text(w, '.tie')[0], 'Tied for first with 4 other roles');
+  assert.match(text(w, '.note').join('|'), /Your top three are tied\. Read all three guides/);
+  const more = Array.from(w.document.querySelectorAll('#quiz .note a')).map((a) => a.getAttribute('href'));
+  assert.deepEqual(more, free.slice(3, 5).map((s) => `${s}/`), 'the tied roles without a card are named');
+
+  w = await show([]);
+  assert.match(text(w, '.note').join('|'), /more roles have the same score/);
+
+  // An ordinary result with no tie among all roles says nothing about ties.
+  const w2 = open(`${BASE}#r=v2-1221100022010102201122202220202220201111001020000102021022141`);
+  await tick(200);
+  assert.deepEqual(text(w2, '.rank'), ['01', '02', '03']);
+  assert.equal(text(w2, '.tie').length, 0);
+  assert.doesNotMatch(q(w2, '#quiz').textContent, /tied/i);
+});

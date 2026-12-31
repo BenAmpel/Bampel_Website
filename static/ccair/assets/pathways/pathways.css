@@ -221,6 +221,7 @@ h3 { font-size: 20px; line-height: 1.3; font-weight: 700; }
 @keyframes rise { to { opacity: 1; transform: none; } }
 .rank { font: 700 36px/1 var(--mono); color: var(--accent); }
 .match h3 { font-size: 23px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.match .tie { color: var(--text); font-weight: 700; font-size: 15px; margin-top: 6px; }
 .match .tag { color: var(--text2); margin-top: 6px; }
 .why { margin-top: 14px; padding: 14px 16px; border: 1px solid var(--border); background: rgba(var(--accent-rgb), 0.05); border-radius: 12px; font-size: 15px; color: var(--text2); }
 .why b { color: var(--text); }
