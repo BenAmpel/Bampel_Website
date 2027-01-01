@@ -95,6 +95,9 @@ jobs:
       - name: Media Spotlight test
         run: node --test tests/media-spotlight.test.mjs
 
+      - name: Home page map hides without an empty strip
+        run: node --test tests/hero-field-hide.test.mjs
+
       - name: CCAIR publications shell lists every publication (static count equals publications.json)
         run: node --test tests/ccair-publications-static.test.mjs
 

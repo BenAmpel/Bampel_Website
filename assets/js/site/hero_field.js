@@ -56,6 +56,11 @@
     }
   }
 
+  // On the home page the band is a section of its own, so the whole section goes and its padding leaves no empty strip.
+  function hide(root) {
+    (root.closest(".wg-hero-constellation") || root).hidden = true;
+  }
+
   function mount(root) {
     const cfg = readConfig(root);
     const stageEl = root.querySelector("[data-hero-stage]");
@@ -63,13 +68,13 @@
     // Absolute, so it matches script.src when the research dashboard asks for the same bundle.
     const bundle = new URL(cfg.bundle, document.baseURI).href;
     if (!webgl()) {
-      root.hidden = true;
+      hide(root);
       return;
     }
     Promise.all([loadBundle(bundle), fetch(cfg.src, { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : Promise.reject(r.status)))])
       .then(([Site3D, pubs]) => {
         if (!Site3D || !Site3D.hero || !Site3D.supported()) {
-          root.hidden = true;
+          hide(root);
           return;
         }
         const list = Array.isArray(pubs) ? pubs : pubs.publications || pubs.items || [];
@@ -103,7 +108,7 @@
         new MutationObserver(() => view.setTheme(themeNow())).observe(document.body, { attributes: true, attributeFilter: ["class"] });
       })
       .catch(() => {
-        root.hidden = true;
+        hide(root);
       });
   }
 
