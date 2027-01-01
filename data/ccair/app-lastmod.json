@@ -2,7 +2,7 @@
   "note": "Written by scripts/build-ccair.js. lastmod is the date the hash of the page's function in ccair-pages.jsx and the data files it reads last changed. Dates come from git history (scripts/ccair-lastmod.js), not the clock, so a rebuild of the same commit rewrites this file identically; committing it keeps shallow clones accurate.",
   "pages": {
     "/ccair/": {
-      "hash": "23ba7f244ef9be75bdc2b0fb692c3b91dc66ce9bc0ecbeff91831b055d9ffa05",
+      "hash": "0930113653e56106a86b0a0e33e7cb29dec45c50bf3629cfca3181488819c404",
       "lastmod": "2026-12-31"
     },
     "/ccair/research/": {
@@ -14,20 +14,20 @@
       "lastmod": "2026-11-26"
     },
     "/ccair/people/": {
-      "hash": "1fff18e6a205a8d6b7fd790e09e9389a8af3988c3fdbf7bf875607e6d5cdbc1f",
-      "lastmod": "2026-11-26"
+      "hash": "03fd4acad9a81e27e291e0ae219c870eaf025903447cfb7cf8186b4230d6f551",
+      "lastmod": "2026-12-31"
     },
     "/ccair/resources/": {
-      "hash": "fbcebcad7acd93db0112139fff7848380e1778ae347e5e56212b1d42eb834764",
-      "lastmod": "2026-11-26"
+      "hash": "7b5588184c319220a4fc25be05776506a1b7628a5a2a908da5c5ed9905a0d936",
+      "lastmod": "2026-12-31"
     },
     "/ccair/materials/": {
-      "hash": "631bc04cedf3e23721dc240967da5e278b3d32016d088e2715b3060c06b638ec",
-      "lastmod": "2026-11-26"
+      "hash": "125e24ee52456138fee9ca37567232591cf5d5640483c4d033877004aa911353",
+      "lastmod": "2026-12-31"
     },
     "/ccair/about/": {
-      "hash": "3a740bc23903f987e124e735b77c46e0167a422ef5095aa703943ea9d68f0dce",
-      "lastmod": "2026-11-06"
+      "hash": "59d8897c94b68112b3abe4f1c6aeab75363c5545d2e105f8dcfe7e346770a2df",
+      "lastmod": "2026-12-31"
     },
     "/ccair/contact/": {
       "hash": "60e4c5cd38151ed5fe2f2b2b8658e11b9da07b03ed7abacd2ce31f503066dabc",
