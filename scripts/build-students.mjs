@@ -226,7 +226,7 @@ function catalogHtml() {
     <div class="field"><label for="ds-cat">Category</label><select id="ds-cat"><option value="">All categories</option>${cats.map((c) => `<option value="${esc(c)}">${esc(c)} (${list.filter((d) => d.category === c).length})</option>`).join('')}</select></div>
   </form>
   <p class="ds-status" id="ds-status" role="status" aria-live="polite">Showing ${word(n)}.</p>
-  <ul class="ds-list" id="ds-list" data-total="${n}">${list.map(datasetHtml).join('\n')}</ul>
+  <ul class="ds-list" id="ds-list" data-total="${n}">${list.map((d) => datasetHtml(d)).join('\n')}</ul>
   <p class="ds-empty body" id="ds-empty" hidden>No datasets match. Clear the search or choose another category.</p>
   <p class="body reveal">Descriptions and caveats come from the CCAIR dataset catalog. Each entry shows the date its link was last checked; confirm access and license terms on the dataset's own page before you use it.</p>`;
 }

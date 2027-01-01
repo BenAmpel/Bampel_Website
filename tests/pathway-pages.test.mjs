@@ -230,3 +230,55 @@ test('anchor targets have room for the sticky header', () => {
   check('ccair/students/index.html', 'article[id^="for-"]', 89);
   check('ccair/pathways/soc-analyst/index.html', 'main section#numbers, main section#references', 69);
 });
+
+test('only the topic pages link each dataset to its full catalog entry', () => {
+  const links = (rel) => new JSDOM(built(rel)).window.document.querySelectorAll('li.ds a[href^="/ccair/students/data/#"]').length;
+  assert.equal(links('ccair/students/data/index.html'), 0);
+  const topic = new JSDOM(built('ccair/students/data/phishing/index.html')).window.document;
+  assert.equal(links('ccair/students/data/phishing/index.html'), topic.querySelectorAll('li.ds').length);
+});
+
+// The catalog page with its filter script running.
+function catalog() {
+  const dom = new JSDOM(built('ccair/students/data/index.html'), { url: 'https://bampel.com/ccair/students/data/', runScripts: 'outside-only' });
+  const { window } = dom;
+  window.HTMLElement.prototype.scrollIntoView = function () { window.scrolledTo = this.id; };
+  window.eval(built('ccair/assets/students/students.js'));
+  const $ = (id) => window.document.getElementById(id);
+  return { window, $, status: () => $('ds-status').textContent, pick: (i) => { $('ds-cat').selectedIndex = i; return $('ds-cat').value; } };
+}
+const soon = () => new Promise((r) => setTimeout(r, 30));
+
+test('a #ds- link to an entry the filter hid clears the filter and goes to it', async () => {
+  const { window, $, status, pick } = catalog();
+  await soon();
+  pick(1);
+  $('ds-cat').dispatchEvent(new window.Event('change'));
+  const id = window.document.querySelector('li.ds[hidden] h3').id;
+  window.location.hash = id;
+  await soon();
+  assert.equal($(id).closest('li').hidden, false);
+  assert.equal($('ds-cat').value, '');
+  assert.match(status(), /^Showing \d+ datasets\.$/);
+  assert.equal(window.scrolledTo, id);
+});
+
+test('a category the browser puts back after Back filters the list again', async () => {
+  const { window, $, status, pick } = catalog();
+  const value = pick(1); // restored by the browser: no change event
+  window.dispatchEvent(new window.Event('pageshow'));
+  await soon();
+  const shown = [...window.document.querySelectorAll('li.ds:not([hidden])')];
+  assert.ok(shown.length && shown.every((li) => li.dataset.cat === value));
+  assert.match(status(), new RegExp(`^Showing ${shown.length} of `));
+});
+
+// At 200% text, long addresses in an entry and the header links must wrap or scroll, not widen the page.
+test('dataset pages have the rules that keep enlarged text on screen', () => {
+  const css = built('ccair/assets/students/students.css');
+  assert.match(css, /\.ds-list\{[^}]*grid-template-columns:minmax\(0,\s*1fr\)/);
+  assert.match(css, /\.ds article\{overflow-wrap:anywhere\}/);
+  assert.match(css, /\.students\{overflow-wrap:break-word\}/);
+  assert.match(css, /\.top nav\{min-width:0;overflow-x:auto/);
+  assert.match(css, /\.ds-controls,\.scroll-progress\{display:none!important\}/); // no bar over printed pages
+});
