@@ -25,6 +25,10 @@
 .guide-nav a[aria-current="page"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .guide-nav { margin-top: 24px; }
 .students section { scroll-margin-top: 80px; }
+/* A #fragment can also name one audience card or one dataset. The sticky header is 69px tall, and a .reveal target moves
+   up another 20px after the jump, so these need more room than the sections do. */
+.students .aud[id] { scroll-margin-top: 96px; }
+.students li.ds h3[id] { scroll-margin-top: 110px; }
 
 /* Tables: atomic cells; the wrapper scrolls sideways on narrow screens instead of the page. */
 .table-wrap { margin-top: 18px; overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--border-soft); border-radius: var(--radius-sm); background: var(--card); box-shadow: var(--shadow); }
