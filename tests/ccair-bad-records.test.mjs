@@ -16,6 +16,9 @@ const LEAK = /undefined|\bnull\b|NaN|\[object/;
 const windows = [];
 afterEach(() => { windows.splice(0).forEach((w) => w.close()); });
 
+const tick = (ms) => new Promise((r) => setTimeout(r, ms));
+const FILES = 10; // DATA_FILES in ccair-data.jsx
+
 // edits: { 'publications': (data) => newData }. Each edit gets its own copy of the real file.
 async function boot(route, edits = {}) {
   const warnings = [];
@@ -25,10 +28,11 @@ async function boot(route, edits = {}) {
     { url: 'http://localhost/ccair/' + (route === 'home' ? '' : route + '/'), runScripts: 'outside-only', pretendToBeVisual: true, virtualConsole: vc });
   const w = dom.window;
   windows.push(w);
+  let served = 0;
   w.fetch = (url) => {
     const name = /data\/([\w-]+)\.json/.exec(url)[1];
     const real = JSON.parse(read(`data/${name}.json`));
-    return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(edits[name] ? edits[name](real) : real) });
+    return Promise.resolve({ ok: true, status: 200, json: () => { served++; return Promise.resolve(edits[name] ? edits[name](real) : real); } });
   };
   w.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} });
   w.IntersectionObserver = class { observe() {} unobserve() {} disconnect() {} };
@@ -36,8 +40,11 @@ async function boot(route, edits = {}) {
   w.scrollTo = () => {};
   for (const code of SCRIPTS) w.eval(code);
   w.eval("ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(CCAIRApp))");
-  await new Promise((r) => setTimeout(r, 60));
   const d = w.document;
+  // Read the page only once the app is up, every file has arrived and no section still says it is loading.
+  const settled = () => served === FILES && d.querySelector('header.nav') && ![...d.querySelectorAll('.data-state')].some((e) => /^Loading/.test(e.textContent));
+  for (const end = Date.now() + 5000; !settled(); await tick(5)) assert.ok(Date.now() < end, `${route} never finished loading`);
+  await tick(20);
   const all = (sel) => [...d.querySelectorAll(sel)];
   const text = (sel) => all(sel).map((e) => e.textContent.trim());
   return { d, all, text, warnings };
