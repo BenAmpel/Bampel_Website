@@ -28,6 +28,8 @@ import './ccair-publications-a11y.test.mjs';
 import './ccair-reduced-motion.test.mjs';
 import './ccair-static-shells.test.mjs';
 import './ccair-structured-data.test.mjs';
+// The research map: buttons only when it can act on them, a second try for its script, the reduced-motion setting.
+import './ccair-research-map.test.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const hasBuild = fs.existsSync(path.join(ROOT, 'public/ccair/404.html'));
