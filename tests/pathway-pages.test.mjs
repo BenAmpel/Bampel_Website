@@ -213,3 +213,20 @@ test('the hub prints the role list when the quiz never ran', () => {
   const css = built('ccair/assets/pathways/pathways.css');
   assert.match(css, /:has\(\.pf-wait\)\) #roles\{display:block!important\}/);
 });
+
+// A #fragment jump must leave its target below the sticky header (69px). A target inside a .reveal block also moves up
+// 20px after the jump. jsdom has no layout, so this reads the scroll-margin-top rules that match each target.
+test('anchor targets have room for the sticky header', () => {
+  const css = ['pathways/pathways.css', 'students/students.css'].map((f) => built(`ccair/assets/${f}`)).join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
+  const rules = [...css.matchAll(/([^{}]+)\{[^{}]*?scroll-margin-top:\s*(\d+)px/g)].map((m) => [m[1].trim(), Number(m[2])]);
+  const margin = (el) => Math.max(0, ...rules.filter(([sel]) => el.matches(sel)).map(([, px]) => px));
+  const check = (rel, selector, least) => {
+    const found = [...new JSDOM(built(rel)).window.document.querySelectorAll(selector)];
+    assert.ok(found.length, `${rel}: nothing matches ${selector}`);
+    for (const el of found) assert.ok(margin(el) >= least, `${rel} #${el.id}: scroll-margin-top ${margin(el)}px, needs ${least}px`);
+  };
+  check('ccair/students/data/index.html', 'li.ds h3[id^="ds-"]', 89);
+  check('ccair/students/data/phishing/index.html', 'li.ds h3[id^="ds-"]', 89);
+  check('ccair/students/index.html', 'article[id^="for-"]', 89);
+  check('ccair/pathways/soc-analyst/index.html', 'main section#numbers, main section#references', 69);
+});
