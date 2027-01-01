@@ -315,9 +315,9 @@ function HomePage() {
         <DataSection needs={['news']} what="news"><ul className="news">
           {news.map((n) => (
             <Reveal as="li" key={n.date + n.title}>
-              <time dateTime={newsDatetime(n.date)}>{n.date}</time>
+              {n.date && <time dateTime={newsDatetime(n.date)}>{n.date}</time>}
               <span className="title">{n.title}</span>
-              <span className="tag">{n.tag}</span>
+              {n.tag && <span className="tag">{n.tag}</span>}
             </Reveal>
           ))}
         </ul></DataSection>
@@ -510,12 +510,12 @@ function PeoplePage() {
           <Avatar name={d.name} photo={d.photo} size="lg" />
           <div>
             <h3 style={{ fontSize: 'clamp(22px, 2.6vw, 28px)', lineHeight: 1.2, letterSpacing: '-0.02em', marginBottom: 0 }}>Dr. {d.name}</h3>
-            <p className="role">{d.title}, {d.dept}</p>
+            <p className="role">{[d.title, d.dept].filter(Boolean).join(', ')}</p>
             <p>Ph.D. in Management Information Systems, University of Arizona (2024). The dissertation, “Securing Cyberspace:
               AI-Enabled Cyber-Adversary Defense,” won the ACM SIGMIS Doctoral Dissertation Award at ICIS 2024.</p>
             <div className="chips">{(d.areas || []).map((a) => <span key={a} className="chip">{a}</span>)}</div>
             <div className="actions">
-              <a className="btn btn-primary btn-sm" href={'mailto:' + d.email}>Email</a>
+              {d.email && <a className="btn btn-primary btn-sm" href={'mailto:' + d.email}>Email</a>}
               <a className="btn btn-secondary btn-sm" href="https://bampel.com/">bampel.com</a>
               <a className="btn btn-secondary btn-sm" href="https://robinson.gsu.edu/profile/benjamin-ampel/">GSU profile</a>
             </div>
@@ -603,7 +603,7 @@ function ResourcesPage() {
             <Reveal key={r.title} className="card">
               <div style={{ marginBottom: 12 }}><Status status={r.status} /></div>
               <h3>{r.title}</h3>
-              <p>{r.description}</p>
+              {r.description && <p>{r.description}</p>}
               <div className="chips">{(r.tags || []).map((t) => <span key={t} className="chip">{t}</span>)}</div>
               {r.link && <div className="actions" style={{ marginTop: 16 }}><a className="btn btn-secondary btn-sm" href={r.link}>{r.linkLabel || 'Open'}<span className="sr-only">: {r.title}</span></a></div>}
             </Reveal>
@@ -687,7 +687,7 @@ function MaterialsPage() {
             {shown.map((m) => (
               <Reveal key={m.title} className="card material">
                 <div className="material-meta">
-                  <span className="tag">{KIND_LABEL[m.kind] || m.kind}</span>
+                  {m.kind && <span className="tag">{KIND_LABEL[m.kind] || m.kind}</span>}
                   <Status status={m.status} />
                 </div>
                 <h3>{m.title}</h3>
@@ -740,9 +740,9 @@ function AboutPage() {
       <Section id="courses" alt title="Courses" intro="Security and AI courses taught by the center director at Georgia State, with student evaluation scores.">
         <DataSection needs={['courses']} what="courses"><ul className="rows">
           {courses.map((c) => (
-            <Reveal as="li" key={c.code}>
-              <span><span className="code">{c.code}</span><span className="t">{c.title}</span></span>
-              <span className="r">{c.level} · {c.rating}</span>
+            <Reveal as="li" key={c.code || c.title}>
+              <span>{c.code && <span className="code">{c.code}</span>}<span className="t">{c.title}</span></span>
+              <span className="r">{[c.level, c.rating].filter(Boolean).join(' · ')}</span>
             </Reveal>
           ))}
         </ul></DataSection>
@@ -756,8 +756,8 @@ function AboutPage() {
             {funding.grants.map((g) => (
               <Reveal key={g.name} className="card">
                 <h3>{g.name}</h3>
-                <p>{g.sponsor}{g.id ? ` (${g.id})` : ''}</p>
-                <div className="chips"><span className="chip">{g.role}</span><span className="chip">{g.years}</span></div>
+                <p>{g.sponsor && g.id ? `${g.sponsor} (${g.id})` : g.sponsor || g.id}</p>
+                <div className="chips">{[g.role, g.years].filter(Boolean).map((t) => <span key={t} className="chip">{t}</span>)}</div>
               </Reveal>
             ))}
           </div>
@@ -765,13 +765,13 @@ function AboutPage() {
         <h3 className="group-label">Earlier support for Dr. Ampel's research</h3>
         <div className="grid grid-3">
           {(funding.awarded || []).map((p) => (
-            <Reveal key={p.id} className="card"><h3>{p.name}</h3><p>{p.role}</p><div className="chips"><span className="chip">{p.id}</span></div></Reveal>
+            <Reveal key={p.id || p.name} className="card"><h3>{p.name}</h3>{p.role && <p>{p.role}</p>}<div className="chips">{p.id && <span className="chip">{p.id}</span>}</div></Reveal>
           ))}
         </div>
         <h3 className="group-label">Collaborating institutions</h3>
         <div className="grid grid-3">
           {(funding.collaborations || []).map((p) => (
-            <Reveal key={p.name} className="card"><h3>{p.name}</h3><p>{p.focus}</p></Reveal>
+            <Reveal key={p.name} className="card"><h3>{p.name}</h3>{p.focus && <p>{p.focus}</p>}</Reveal>
           ))}
         </div>
         </DataSection>

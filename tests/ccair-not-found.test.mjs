@@ -21,6 +21,13 @@ import './ccair-data-retry.test.mjs';
 import './ccair-crash-view.test.mjs';
 // The fallback reading-progress bar (browsers without scroll timelines). Same reason.
 import './ccair-progress-bar.test.mjs';
+// One bad record in a data file.
+import './ccair-bad-records.test.mjs';
+// Publications page accessibility, reduced motion, the static shells and the structured data, the same way.
+import './ccair-publications-a11y.test.mjs';
+import './ccair-reduced-motion.test.mjs';
+import './ccair-static-shells.test.mjs';
+import './ccair-structured-data.test.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const hasBuild = fs.existsSync(path.join(ROOT, 'public/ccair/404.html'));

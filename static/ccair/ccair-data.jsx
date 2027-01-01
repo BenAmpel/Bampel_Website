@@ -31,6 +31,104 @@ const FALLBACKS = {
   funding: { grants: [], awarded: [], collaborations: [] }, courses: [], news: [], materials: [], paperPages: {}, photos: { photos: [] }, friends: { friends: [] },
 };
 
+// One bad record in a hand-edited data file must not take the page down or print "undefined". Each file is checked once,
+// here, as it loads. A record without what it cannot be shown without is left out; a bad or missing field is left off its
+// record; either way a console warning names the file and the entry. A file whose top level is the wrong shape counts as
+// failed to load. Fields not listed pass through untouched. The build (scripts/build-ccair.js) still fails on bad data.
+const isRecord = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+const isText = (v) => typeof v === 'string' && v.trim() !== '';
+const isNumber = (v) => typeof v === 'number' && Number.isFinite(v);
+const FIELD_TYPES = {
+  text: (v) => (isText(v) ? v : undefined),
+  number: (v) => (isNumber(v) ? v : undefined),
+  year: (v) => (Number.isInteger(Number(v)) && Number(v) > 0 && (isNumber(v) || isText(v)) ? Number(v) : undefined),
+  pubType: (v) => (['journal', 'conference', 'workshop'].includes(v) ? v : undefined),
+  category: (v) => (['dataset', 'benchmark', 'tool'].includes(v) ? v : undefined),
+  // Lists keep their good entries.
+  texts: (v) => (Array.isArray(v) ? v.filter(isText) : undefined),
+  numbers: (v) => (Array.isArray(v) && v.some(isNumber) ? v.filter(isNumber) : undefined),
+  links: (v) => (Array.isArray(v) ? v.filter((l) => isRecord(l) && isText(l.href) && isText(l.label)) : undefined),
+};
+// A rule is a field type or a nested shape. need: the record is dropped without it. want: warned when it is not there.
+// may: absent or null is normal, and only a wrong value is warned about.
+const need = (type) => ({ type, level: 'need' });
+const want = (type) => ({ type, level: 'want' });
+const may = (type) => ({ type, level: 'may' });
+
+// The record with its bad fields removed, or null if it cannot be shown at all. The input is never changed.
+function cleanRecord(value, shape, where) {
+  if (!isRecord(value)) { console.warn(`CCAIR data: ${where} left out: not a record`); return null; }
+  const out = { ...value };
+  for (const [key, { type, level }] of Object.entries(shape)) {
+    const raw = value[key];
+    let good;
+    if (raw !== undefined && raw !== null) good = typeof type === 'string' ? FIELD_TYPES[type](raw) : cleanRecord(raw, type, `${where}.${key}`) || undefined;
+    if (Array.isArray(good) && good.length < raw.length) console.warn(`CCAIR data: ${where}: bad entry in ${key}`);
+    if (good !== undefined) { out[key] = good; continue; }
+    delete out[key];
+    const absent = raw === undefined || raw === null || raw === '';
+    if (level === 'need') { console.warn(`CCAIR data: ${where} left out: ${absent ? 'no' : 'bad'} ${key}`); return null; }
+    if (level === 'want' || !absent) console.warn(`CCAIR data: ${where}: ${absent ? 'no' : 'bad'} ${key}`);
+  }
+  return out;
+}
+const cleanList = (list, shape, where) => list.map((v, i) => cleanRecord(v, shape, `${where}[${i}]`)).filter(Boolean);
+
+const PERSON_PHOTO = { slug: need('text'), source: may('text'), credit: may('text'), alt: may('text') };
+const PERSON = { name: need('text'), role: want('text'), org: may('text'), years: may('text'), dept: may('text'), synergy: may('text'),
+  now: may('text'), mentoredAt: may('text'), photo: may(PERSON_PHOTO) };
+const PHOTO_SIZES = { base: need('text'), widths: need('numbers'), fallbackWidths: may('numbers'), width: want('number'), height: want('number'), focal: may('text') };
+const SHAPES = {
+  publications: { title: need('text'), authors: want('text'), venue: want('text'), year: want('year'), type: want('pubType'), doi: may('text'), pdf: may('text') },
+  resources: { title: need('text'), category: want('category'), description: want('text'), status: want('text'), tags: may('texts'), link: may('text'), linkLabel: may('text') },
+  courses: { title: need('text'), code: want('text'), level: want('text'), rating: want('text') },
+  news: { title: need('text'), date: want('text'), tag: want('text') },
+  materials: { title: need('text'), description: need('text'), kind: want('text'), status: want('text'), cite: may('text'), doi: may('text'), links: may('links') },
+};
+// Files that are an object holding lists: each list and the shape of its entries.
+const LISTS = {
+  people: { students: PERSON, sfsScholars: PERSON, mentees: PERSON, affiliates: PERSON },
+  funding: {
+    grants: { name: need('text'), sponsor: want('text'), id: may('text'), role: want('text'), years: want('text') },
+    awarded: { name: need('text'), role: want('text'), id: want('text') },
+    collaborations: { name: need('text'), focus: want('text') },
+  },
+  photos: { photos: { ...PHOTO_SIZES, slot: need('text'), id: may('text'), alt: may('text'),
+    mobile: may({ ...PHOTO_SIZES, media: need('text') }),
+    credit: need({ author: need('text'), title: may('text'), source: may('text'), sourceUrl: may('text'), license: want('text'), licenseUrl: may('text'), changes: may('text') }) } },
+  friends: { friends: { name: need('text'), id: may('text'), url: want('text'), description: may('text'), source: may('text'), retrieved: may('text'),
+    logo: may({ file: need('text'), alt: may('text'), width: may('number'), height: may('number') }), wordmark: may({ name: may('text'), sub: may('text') }) } },
+};
+const DIRECTOR = { name: need('text'), title: want('text'), dept: want('text'), email: want('text'), areas: may('texts'), photo: may(PERSON_PHOTO) };
+const PAPER_PAGE = { page: may('text'), pdf: may('text'), code: may('text'), data: may('text') };
+
+// The checked value of one data file, or an error when its top level is not what the site reads.
+function cleanData(key, value) {
+  const file = DATA_FILES[key].split('/').pop();
+  const wrong = () => { throw new Error(`${file} does not have the expected shape`); };
+  if (SHAPES[key]) return Array.isArray(value) ? cleanList(value, SHAPES[key], file) : wrong();
+  if (!isRecord(value)) return wrong();
+  if (key === 'paperPages') {
+    return Object.fromEntries(Object.entries(value).map(([name, v]) => [name, cleanRecord(v, PAPER_PAGE, `${file}["${name}"]`)]).filter(([, v]) => v));
+  }
+  const lists = Object.entries(LISTS[key]);
+  if (!lists.some(([name]) => Array.isArray(value[name]))) return wrong();
+  const out = { ...value };
+  for (const [name, shape] of lists) {
+    if (value[name] === undefined) continue;
+    if (!Array.isArray(value[name])) console.warn(`CCAIR data: ${file} ${name} left out: not a list`);
+    out[name] = Array.isArray(value[name]) ? cleanList(value[name], shape, `${file} ${name}`) : [];
+  }
+  if (key === 'people' && value.director !== undefined) out.director = cleanRecord(value.director, DIRECTOR, `${file} director`);
+  // A photo or a friend with no id of its own is told apart by its slot or name; a logo with no alt text takes the name.
+  if (key === 'photos') out.photos = (out.photos || []).map((p) => ({ ...p, id: p.id || p.slot }));
+  if (key === 'friends') {
+    out.friends = (out.friends || []).map((f) => ({ ...f, id: f.id || f.name, logo: f.logo && { ...f.logo, alt: f.logo.alt || f.name },
+      wordmark: { ...f.wordmark, name: (f.wordmark && f.wordmark.name) || f.name } }));
+  }
+  return out;
+}
+
 // Loads one JSON file, trying twice, then calls done(error, value) once. Returns a function that cancels the load.
 function loadJson(url, done) {
   let controller, timer, tries = 0, cancelled = false;
@@ -64,7 +162,9 @@ function DataProvider({ children }) {
   // Each file updates its own sections as soon as it arrives; one failed file leaves its fallback in place.
   const load = useDataCallback((key) => {
     if (cancels.current[key]) cancels.current[key]();
-    cancels.current[key] = loadJson(DATA_FILES[key], (error, value) => {
+    cancels.current[key] = loadJson(DATA_FILES[key], (loadError, raw) => {
+      let error = loadError, value;
+      if (!error) try { value = cleanData(key, raw); } catch (e) { error = e; }
       if (!error) {
         setState((s) => ({ data: { ...s.data, [key]: value }, status: { ...s.status, [key]: 'ready' } }));
         return;
