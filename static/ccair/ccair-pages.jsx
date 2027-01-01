@@ -140,7 +140,8 @@ function loadSite3D() {
       const s = document.createElement('script');
       s.src = src; s.async = true;
       s.addEventListener('load', () => resolve(window.Site3D), { once: true });
-      s.addEventListener('error', reject, { once: true });
+      // A failed load is forgotten, so the next page that shows the map asks again.
+      s.addEventListener('error', (e) => { s.remove(); window.__site3dLoad = null; reject(e); }, { once: true });
       document.head.appendChild(s);
     });
   }
@@ -153,11 +154,12 @@ function whenIdle(cb) {
   return () => { window.removeEventListener('load', go); if (id) (idle ? window.cancelIdleCallback(id) : window.clearTimeout(id)); };
 }
 
-function Constellation({ publications, className, dark, focus = -1, onFail }) {
+function Constellation({ publications, className, dark, focus = -1, onFail, onReady }) {
   const ref = React.useRef(null);
   const viewRef = React.useRef(null);
   const [live, setLive] = usePageState(false);
   const [failed, setFailed] = usePageState(false);
+  const [motion, setMotion] = usePageState(0);
   usePageEffect(() => {
     if (!publications.length || !ref.current) return undefined;
     const el = ref.current;
@@ -165,6 +167,10 @@ function Constellation({ publications, className, dark, focus = -1, onFail }) {
     const fail = () => { if (!cancelled) { setLive(false); setFailed(true); if (onFail) onFail(); } };
     const theme = () => { const d = dark || prefersDark(); return { dark: d, palette: PILLAR_COLORS[d ? 'dark' : 'light'], other: d ? '#8b949e' : '#6e7781' }; };
     const onScheme = () => { if (view) view.setTheme(theme()); };
+    // The view reads the reduced-motion setting once, when it is made: a change while the page is open makes a new one.
+    const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+    const onMotion = () => setMotion((n) => n + 1);
+    if (still && still.addEventListener) still.addEventListener('change', onMotion);
     const stop = whenIdle(() => {
       if (cancelled) return;
       if (!canWebGL()) { fail(); return; }
@@ -174,11 +180,12 @@ function Constellation({ publications, className, dark, focus = -1, onFail }) {
         const data = S.heroData.fromPublications(publications, { rules: PILLAR_RULES, defaultGroup: 0, minShared: 2 });
         view = S.hero.create(el, { data, groups: PILLARS.length, theme: theme(), focus, seed: 11, onReady: () => { if (!cancelled) setLive(true); }, onLost: fail });
         viewRef.current = view;
+        if (onReady) onReady();
         if (!dark && window.matchMedia) { mq = window.matchMedia('(prefers-color-scheme: dark)'); mq.addEventListener('change', onScheme); }
       }).catch(fail);
     });
-    return () => { cancelled = true; stop(); if (mq) mq.removeEventListener('change', onScheme); if (view) view.dispose(); viewRef.current = null; };
-  }, [publications, dark]);
+    return () => { cancelled = true; stop(); if (still && still.removeEventListener) still.removeEventListener('change', onMotion); if (mq) mq.removeEventListener('change', onScheme); if (view) view.dispose(); viewRef.current = null; };
+  }, [publications, dark, motion]);
   usePageEffect(() => { if (viewRef.current) viewRef.current.focus(focus); }, [focus]);
   if (failed) return null;
   return <div ref={ref} className={`ccair-constellation ${className || ''}${live ? ' is-live' : ''}`} aria-hidden="true" />;
@@ -188,16 +195,19 @@ function Constellation({ publications, className, dark, focus = -1, onFail }) {
 function ResearchMap({ publications }) {
   const [focus, setFocus] = usePageState(-1);
   const [failed, setFailed] = usePageState(false);
+  // The areas are buttons only once there is a map for them to act on; until then (or without one) they are a plain key.
+  const [ready, setReady] = usePageState(false);
+  const usable = ready && !failed;
   const counts = usePageMemo(() => publications.reduce((a, p) => { a[pillarOf(p)] += 1; return a; }, PILLARS.map(() => 0)), [publications]);
   return (
     <div className={`ccair-map${failed ? ' is-static' : ''}`}>
-      {!failed && <Constellation publications={publications} focus={focus} className="ccair-constellation--map" onFail={() => setFailed(true)} />}
-      <div className="ccair-map__key" role="group" aria-label={failed ? 'Publications by research area' : 'Highlight a research area'}>
+      {!failed && <Constellation publications={publications} focus={focus} className="ccair-constellation--map" onFail={() => setFailed(true)} onReady={() => setReady(true)} />}
+      <div className="ccair-map__key" role="group" aria-label={usable ? 'Highlight a research area' : 'Publications by research area'}>
         {PILLARS.map((p, i) => {
           const inner = (<><span className="ccair-map__dot" aria-hidden="true" /><span className="ccair-map__name">{p.title}</span><span className="ccair-map__n">{counts[i]}</span></>);
-          return failed
-            ? <span key={p.n} className={`ccair-map__area ccair-map__area--${i}`}>{inner}</span>
-            : <button key={p.n} type="button" className={`ccair-map__area ccair-map__area--${i}`} aria-pressed={focus === i} onClick={() => setFocus(focus === i ? -1 : i)}>{inner}</button>;
+          return usable
+            ? <button key={p.n} type="button" className={`ccair-map__area ccair-map__area--${i}`} aria-pressed={focus === i} onClick={() => setFocus(focus === i ? -1 : i)}>{inner}</button>
+            : <span key={p.n} className={`ccair-map__area ccair-map__area--${i}`}>{inner}</span>;
         })}
       </div>
     </div>
