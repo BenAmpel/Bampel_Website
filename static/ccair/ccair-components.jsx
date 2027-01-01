@@ -361,6 +361,7 @@ function Tag({ type, children }) {
 const STATUS_COLOR = { 'Released': 'var(--accent-2)', 'Active': 'var(--accent-2)', 'Available': 'var(--accent-2)', 'In Development': 'var(--steel)', 'Coming 2026': 'var(--accent)', 'Planning': 'var(--muted)' };
 
 function Status({ status }) {
+  if (!status) return null;
   return <span className="status" style={{ '--status': STATUS_COLOR[status] || 'var(--muted)' }}>{status}</span>;
 }
 
@@ -397,9 +398,9 @@ const PublicationItem = React.memo(function PublicationItem({ title, authors, ve
     <Reveal as="li" className="pub">
       <h3>{site.page ? <a className="pub-title-link" href={site.page}>{title}</a> : title}</h3>
       <Authors text={authors} />
-      <p className="venue">{venueText}{year ? `, ${year}` : ''}{award && <> · <span className="award">{award[1]}</span></>}</p>
+      <p className="venue">{[venueText, year].filter(Boolean).join(', ')}{award && <> · <span className="award">{award[1]}</span></>}</p>
       <div className="side">
-        <Tag type={type} />
+        {type && <Tag type={type} />}
         {links.length > 0 && (
           <span className="links">
             {links.map((l) => <a key={l.label} href={l.href} aria-label={l.aria}>{l.label}</a>)}
@@ -446,10 +447,10 @@ function PeoplePhotoCredits() {
   const joined = inst.length < 3 ? inst.join(' and ') : inst.slice(0, -1).join(', ') + ', and ' + inst[inst.length - 1];
   return (
     <div className="people-credits">
-      <p>Headshots courtesy of {joined}, used with permission. The director's headshot is his own.</p>
+      <p>{joined && <>Headshots courtesy of {joined}, used with permission. </>}The director's headshot is his own.</p>
       <ul className="photo-credits">
         {list.map((p) => (
-          <li key={p.name}><a href={p.photo.source}>{p.name}</a>, {p.photo.credit}.</li>
+          <li key={p.name}><a href={p.photo.source}>{p.name}</a>{p.photo.credit && `, ${p.photo.credit}`}.</li>
         ))}
       </ul>
     </div>
@@ -568,22 +569,23 @@ function PhotoCredits() {
 const FRIENDS_DIR = '/ccair/assets/friends/';
 
 function FriendTile({ f }) {
+  const Tile = f.url ? 'a' : 'div'; // with no address there is nothing to link
   return (
     <li className="friend">
-      <a className="friend-tile" href={f.url} target="_blank" rel="noopener">
+      <Tile className="friend-tile" {...(f.url ? { href: f.url, target: '_blank', rel: 'noopener' } : {})}>
         {f.logo ? (
           <img src={FRIENDS_DIR + f.logo.file} width={f.logo.width} height={f.logo.height} alt={f.logo.alt} loading="lazy" decoding="async" />
         ) : (
           <>
             <span className="friend-wordmark" aria-hidden="true">
               <span className="friend-wm-name">{f.wordmark.name}</span>
-              <span className="friend-wm-sub">{f.wordmark.sub}</span>
+              {f.wordmark.sub && <span className="friend-wm-sub">{f.wordmark.sub}</span>}
             </span>
             <span className="sr-only">{f.name}</span>
           </>
         )}
-        <span className="sr-only"> (opens in a new tab)</span>
-      </a>
+        {f.url && <span className="sr-only"> (opens in a new tab)</span>}
+      </Tile>
       {f.description && <p>{f.description}</p>}
     </li>
   );
@@ -604,7 +606,7 @@ function FriendsLogoCredits() {
       <p>Logos are trademarks of their respective organizations and are used to identify collaborators.</p>
       {list.length > 0 && (
         <ul className="photo-credits">
-          {list.map((f) => <li key={f.id}>{f.logo.alt}, from <a href={f.source}>{f.source.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')}</a> (retrieved {f.retrieved}).</li>)}
+          {list.map((f) => <li key={f.id}>{f.logo.alt}{f.source && <>, from <a href={f.source}>{f.source.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')}</a></>}{f.retrieved && <> (retrieved {f.retrieved})</>}.</li>)}
         </ul>
       )}
     </div>

@@ -1,6 +1,7 @@
 // The view a visitor gets when a CCAIR page component throws (ErrorBoundary in ccair-app.jsx): one h1, a reload button
-// and a link back into the center, with the nav still working and focus handled. The crash is made by serving a data
-// file the page cannot draw ([null]); nothing in the app is hooked. Runs the built app in jsdom.
+// and a link back into the center, with the nav still working and focus handled. A bad data file no longer crashes a
+// page (ccair-data.jsx drops bad records), so the crash is made by swapping in a component that throws, one that only
+// draws once the page's data file has arrived. Runs the built app in jsdom.
 // Run after `npm run build:ccair`: node --test tests/ccair-crash-view.test.mjs
 import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
@@ -16,7 +17,9 @@ const tick = (ms = 80) => new Promise((r) => setTimeout(r, ms));
 const windows = [];
 afterEach(() => { windows.splice(0).forEach((w) => w.close()); });
 
-// broken: names of the data files served as [null]. held: nothing answers for them until release() is called.
+// The component each page draws from a data file. broken: the files whose component throws. held: nothing answers for
+// them until release() is called.
+const DRAWS = { materials: 'Status', publications: 'PublicationItem' };
 async function boot(path, shell, broken, { held = false } = {}) {
   const dom = new JSDOM(read(shell), { url: 'http://localhost' + path, runScripts: 'outside-only', pretendToBeVisual: true, virtualConsole: new VirtualConsole() });
   const w = dom.window;
@@ -26,13 +29,14 @@ async function boot(path, shell, broken, { held = false } = {}) {
   w.fetch = (url) => {
     const name = /data\/([\w-]+)\.json/.exec(url)[1];
     const bad = broken.includes(name);
-    return (bad ? gate : Promise.resolve()).then(() => ({ ok: true, status: 200, json: () => Promise.resolve(bad ? [null] : JSON.parse(read(`data/${name}.json`))) }));
+    return (bad ? gate : Promise.resolve()).then(() => ({ ok: true, status: 200, json: () => Promise.resolve(JSON.parse(read(`data/${name}.json`))) }));
   };
   w.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} });
   w.IntersectionObserver = class { observe() {} unobserve() {} disconnect() {} };
   w.ResizeObserver = w.IntersectionObserver;
   w.scrollTo = () => {};
   for (const code of SCRIPTS) w.eval(code);
+  for (const name of broken) w[DRAWS[name]] = () => { throw new Error(`test crash in ${DRAWS[name]}`); };
   w.eval("ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(CCAIRApp))");
   await tick(250);
   const d = w.document;
