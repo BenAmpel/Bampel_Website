@@ -33,6 +33,24 @@
     status.textContent = shown === total ? 'Showing ' + word(total) + '.' : 'Showing ' + shown + ' of ' + word(total) + '.';
   }
 
+  // A #ds-... link must show its entry, so an address that names one the filter hid clears the filter first.
+  window.addEventListener('hashchange', function () {
+    var target = document.getElementById(location.hash.slice(1));
+    var li = target && target.closest('.ds');
+    if (!li || !li.hidden) return;
+    clearTimeout(timer);
+    q.value = '';
+    cat.value = '';
+    apply();
+    target.scrollIntoView();
+  });
+
+  // Going back, the browser can put the earlier search or category back into the controls after this script has run,
+  // with the full list still showing, so filter again once the page is up.
+  window.addEventListener('pageshow', function () {
+    setTimeout(function () { if (q.value || cat.value) apply(); }, 0);
+  });
+
   form.hidden = false;
   form.addEventListener('submit', function (e) { e.preventDefault(); apply(); });
   q.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(apply, 150); });

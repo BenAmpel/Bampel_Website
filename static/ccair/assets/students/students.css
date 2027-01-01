@@ -24,6 +24,10 @@
 .toc a:hover, .guide-nav a:hover { border-color: var(--border); color: var(--text); text-decoration: none; }
 .guide-nav a[aria-current="page"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .guide-nav { margin-top: 24px; }
+/* Enlarged text (200%): a long word, path or address wraps instead of pushing the page sideways, and on phones the
+   header links scroll inside the header. */
+.students { overflow-wrap: break-word; }
+@media (max-width: 640px) { .top nav { min-width: 0; overflow-x: auto; margin: -4px; padding: 4px; } }
 .students section { scroll-margin-top: 80px; }
 /* A #fragment can also name one audience card or one dataset. The sticky header is 69px tall, and a .reveal target moves
    up another 20px after the jump, so these need more room than the sections do. */
@@ -48,7 +52,7 @@
 .guide-cards .card .go { margin-top: 10px; color: var(--accent); font-weight: 700; font-size: 14px; }
 
 /* Previous / next */
-.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 36px; }
+.pager { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin-top: 36px; }
 .pager a { display: flex; flex-direction: column; padding: 14px 18px; border: 1px solid var(--border-soft); border-radius: var(--radius-sm); background: var(--card); color: var(--text); font-weight: 700; box-shadow: var(--shadow); }
 .pager a span { font-size: 12px; font-weight: 600; color: var(--muted); }
 .pager a:hover { border-color: var(--border); text-decoration: none; }
@@ -64,9 +68,10 @@
 .field input::placeholder { color: var(--muted); opacity: 1; }
 .field input:focus-visible, .field select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-color: var(--accent); }
 .ds-status { margin-top: 14px; font-size: 14px; color: var(--muted); }
-.ds-list { list-style: none; display: grid; gap: 16px; margin-top: 12px; }
+.ds-list { list-style: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin-top: 12px; }
 .ds article { background: var(--card); border: 1px solid var(--border-soft); border-radius: var(--radius); padding: 22px; box-shadow: var(--shadow); }
 .ds[hidden] { display: none; }
+.ds article { overflow-wrap: anywhere; }
 .ds h3 { font-size: 21px; overflow-wrap: anywhere; }
 .ds-tags { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
 .ds-tags .badge { white-space: normal; }
@@ -84,7 +89,7 @@
 .ds-links a:hover { background: var(--accent-dim); text-decoration: none; }
 
 @media print {
-  .toc, .guide-nav, .pager, .ds-controls { display: none !important; }
+  .toc, .guide-nav, .pager, .ds-controls, .scroll-progress { display: none !important; }
   .table-wrap { overflow: visible; box-shadow: none; }
 }
 
