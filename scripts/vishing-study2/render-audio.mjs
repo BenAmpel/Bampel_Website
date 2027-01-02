@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Renders Study 2's recorded audio with the lab's Kokoro voice service and puts it on the telephone band:
-// the training examples (studies/vishing-study2/training.mjs), the passive clip library (clips.mjs), and the check
-// words, practice-directory lines and directory greetings (vishing-study2.mjs AUDIO_JOBS). All in the one study voice.
+// the training examples (studies/vishing-study2/training.mjs), the passive clip library (clips.mjs), and the
+// practice-directory lines and directory greetings (vishing-study2.mjs AUDIO_JOBS). All in the one study voice.
 //
 //   LAB_TTS_URL=http://100.85.210.3:8179/tts node scripts/vishing-study2/render-audio.mjs [--force] [training|clips|extra]
 //

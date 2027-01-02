@@ -34,17 +34,14 @@ const real = await begin({ panelId: 'REAL0001' });
 assert.equal(real.plan.agent, false, 'a real participant is never in agent mode');
 r = await check(real.tok, 0, 'headphones', { agent: true });
 assert.equal(r.json.error, 'bad_choices', 'a real participant cannot skip the headphone check: ' + r.text);
-r = await check(real.tok, 1, 'word', { agent: true });
-assert.notEqual(r.json.pass, true, 'nor the word check');
 
-// A test code made in the admin: agent mode, and both checks can be skipped (recorded as agent: true).
+// A test code made in the admin: agent mode, and the headphone check can be skipped (recorded as agent: true).
 r = await call(P + 'admin/create', { key: OWNER, body: { count: 1, label: 'sim-test', test: true } });
 const code = (r.json.created || r.json.codes || [])[0]?.code || (r.json.created || r.json.codes || [])[0];
 assert(typeof code === 'string', 'a test code: ' + r.text);
 const sim = await begin({ code });
 assert.equal(sim.plan.agent, true, 'a test participant may run in agent mode');
 assert.deepEqual((await check(sim.tok, 0, 'headphones', { agent: true })).json, { pass: true, attemptsLeft: 0 });
-assert.deepEqual((await check(sim.tok, 1, 'word', { agent: true })).json, { pass: true, attemptsLeft: 0 });
 
 // What the browser gets for a recording: its words only in agent mode.
 const T = multimodal;

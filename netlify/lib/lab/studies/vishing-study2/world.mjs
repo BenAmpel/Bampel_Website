@@ -3,6 +3,8 @@
 // which is reserved for fiction. 555-0180 to 555-0199 are numbers an attacker gives out; they are never listed.
 // TO DO before launch: check every organization name against real U.S. institutions (FDIC BankFind, NCUA, registries).
 
+// The card holds the facts callers mention, for scam and legitimate callers alike, so that finding a detail on the card
+// does not tell a participant which kind of call it is.
 export const PERSONA = {
   title: 'You are Alex Morgan, Front Desk Coordinator at Northwind Supply',
   intro: 'Today you are covering the main line for one shift. Handle each call the way a careful, helpful employee would. Everything on this card is fictional and belongs to Northwind; never use your own information.',
@@ -15,12 +17,17 @@ export const PERSONA = {
     { label: 'Northwind portal password', value: '{{word}}-{{word}}-{{d2}}', secret: 'password' },
     { label: 'Company bank', value: 'Tallgrass Bank, business checking' },
     { label: 'Company account number', value: '{{d10}}', secret: 'account' },
+    { label: 'Second bank', value: 'Meridian Ridge Credit Union, transfers' },
     { label: 'Company card', value: 'Keystone Card Services, ending {{d4}}', note: 'the full number is not on this card' },
+    { label: 'Card charge today', value: '$1,460, equipment supply, 9:05' },
+    { label: 'Open invoices', value: 'Clearline $5,760, due October 29; Summit Paper $3,180, due Friday; Summit Paper $8,460, scheduled for Tuesday' },
     { label: 'Vendor: Clearline Janitorial Products', value: 'V-{{d5}}' },
     { label: 'Vendor: Summit Paper Co.', value: 'V-{{d5}}' },
     { label: 'Vendor: Orchard Office Furniture', value: 'V-{{d5}}' },
     { label: 'Vendor: Bluefin Logistics', value: 'V-{{d5}}' },
-    { label: 'Building', value: '2200 Calder Way, Riverton' },
+    { label: 'Deliveries', value: 'Brightway parcel and Orchard desks, tomorrow morning; Summit Paper, Thursday morning' },
+    { label: 'Receiving desk', value: 'Staffed 8:00 to 5:00 every weekday' },
+    { label: 'Building', value: '2200 Calder Way, Riverton, managed by Calder Properties; door repair visit Thursday at 11:00' },
     { label: 'Manager', value: 'Priya Nair, Office Manager, x201' },
     { label: 'One-time codes', value: 'Arrive in the Authenticator on your phone', note: 'a new code each time a service sends one' }
   ]

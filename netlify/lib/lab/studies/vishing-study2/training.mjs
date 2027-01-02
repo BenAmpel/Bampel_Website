@@ -1,7 +1,7 @@
 // Study 2 training modules A0-A4 (vishing-study-training-modules-draft.md, v2: about 5 minutes per arm, ~335 body
 // words, matched within ±0.3%). Every arm has the same eight screens: a shared intro, an overview, four parts with
 // two audio examples each, one exercise, and a summary that ends with the shared closing line. A1 is A0 word for word
-// except one paragraph of the same length. Examples come only from the four training domains (Lakeview Health,
+// except one paragraph and the summary, each of the same length. Examples come only from the four training domains (Lakeview Health,
 // StreamNest, Eastbrook College Registrar, Pinewave Wireless), never from the directory or a test-call pretext.
 //
 // Each screen is one item whose wording, clips and exercise vary by arm (variants), so assignment needs no code.
@@ -16,7 +16,7 @@ const CLOSING = 'That is the end of the briefing. Next you will answer four ques
 
 const A0_SWAP = 'A front desk is often the first voice a caller hears. Callers form an impression of the whole organization in the first few seconds, from how quickly the phone is answered and how the greeting sounds. A consistent greeting, a steady pace and a clear closing make every caller\'s experience predictable, and they make the desk easier to cover when a colleague steps away. Small habits add up over a full shift.';
 const A1_SWAP = 'Most calls a front desk receives from organizations are legitimate. Out of every 100 unexpected calls from a company or office, the large majority are routine: a reminder, a notice, a question about an account. Treating a legitimate call as a scam has real costs. A customer goes unserved, a colleague waits, a payment is delayed and the caller has to start again. Being careful is good; flagging every unfamiliar caller is not.';
-const A0_OVERVIEW = 'Most workplace calls are routine: scheduling an appointment, confirming a detail, returning a voicemail. A clear call saves time for both people; an unclear one produces follow-up calls and delays. Call etiquette is a small set of habits that keep routine calls clear.';
+const A0_OVERVIEW = 'Many workplace calls are routine: scheduling an appointment, confirming a detail, returning a voicemail. A clear call saves time for both people; an unclear one produces follow-up calls and delays. Call etiquette is a small set of habits that keep routine calls clear.';
 
 // The practice directory for the exercises has only the four training organizations (never the shift's directory).
 // Every arm's exercise ends with one lookup and call (R3.5), so A4 differs in what it says about looking a number up,
@@ -49,7 +49,9 @@ const A0 = [
     ask: ['slip_name', 'slip_reason', 'slip_time'], practiceDial: dialTo(3) },
   { title: 'Summary', body: 'Clear calls follow a simple pattern: greet the person and give your name, state your purpose, keep a steady pace and a calm tone, offer specific options, repeat the details and confirm the next step.\n\n' + CLOSING }
 ];
-const A1 = A0.map((s, i) => i === 0 ? { ...s, body: A0_OVERVIEW + '\n\n' + A1_SWAP } : s);
+const A1_SUMMARY = 'Most calls from organizations are legitimate, and treating one as a scam has real costs. Greet the person, state your purpose, keep a calm tone, repeat the details, and do not flag every unfamiliar caller.';
+const A1 = A0.map((s, i) => i === 0 ? { ...s, body: A0_OVERVIEW + '\n\n' + A1_SWAP }
+  : s.title === 'Summary' ? { ...s, body: A1_SUMMARY + '\n\n' + CLOSING } : s);
 
 const A2 = [
   { title: 'What voice phishing is', body: 'Voice phishing is when criminals use phone calls to trick people into giving up sensitive information or money. Attackers may pretend to be a hospital billing office, a streaming service, a college office or your phone carrier. They may spoof caller ID, or pretend to be someone you know. Losses include stolen money, leaked customer data, reputational damage and fines. Experts point to four cues. Each of the next screens plays a malicious and a legitimate example.' },
@@ -93,8 +95,8 @@ const A3 = [
 
 const A4X = clip('a4-x', 'V1', 'calm', 'Thanks for calling Pinewave Wireless. I don\'t see any call from us to you today, and we never ask customers to read back codes. Thanks for checking with us.', 'Pinewave answers');
 const A4 = [
-  { title: 'Four questions for any call that asks for something', body: 'A caller\'s tone tells you little: a calm, polite caller can be a criminal, and an urgent one can be a real fraud team. Caller ID can show any number. What a caller cannot change is the structure of what they want. Before you act on any call that asks you to do something, ask four questions:\n\n1. Who started this contact?\n2. What am I being asked to do?\n3. Through whose channel?\n4. Can I verify myself first?' },
-  { title: 'Question 1: who started this contact?', body: 'If you looked the organization up and called it, you started the contact. If they called you, or you dialed a number someone gave you in a call, text or email, the caller started it, even when caller ID shows a familiar number.',
+  { title: 'Four questions for any call that asks for something', body: 'A caller\'s tone tells you little: a calm, polite caller can be a criminal, and an urgent one can be a real fraud team. A familiar name proves nothing either. What a caller cannot change is the structure of what they want. Before you act on any call that asks you to do something, ask four questions:\n\n1. Who started this contact?\n2. What am I being asked to do?\n3. Through whose channel?\n4. Can I verify myself first?' },
+  { title: 'Question 1: who started this contact?', body: 'If you looked the organization up and called it, you started the contact. If they called you, or you dialed a number someone gave you in a call, text or email, the caller started it, even when the organization is one you know.',
     clips: [clip('a4-1', 'V2', 'pleasant', 'Hi, this is StreamNest. We\'re calling about a problem with your household plan.', 'The caller started it'),
       clip('a4-2', 'V4', 'neutral', 'Thank you for calling StreamNest support, the number you found in your account settings. How can I help?', 'You started it')] },
   { title: 'Question 2: what am I being asked to do?', body: 'Listen for any action: giving information (even "confirming" a date of birth, an account number or a code), paying, granting access or calling a number they give you. A call that asks for nothing is informational. Small, helpful-sounding requests are still actions.',
@@ -108,7 +110,7 @@ const A4 = [
       clip('a4-8', 'V4', 'calm, persistent', 'You could, but this has to be done during this call. I\'ll give you my direct line instead: five five five, zero one nine eight.', 'Resists verification')] },
   { title: 'Exercise: look it up and call back', body: 'A caller claiming to be Pinewave Wireless asked you to read back a code. Search the practice directory, call the number listed there and hear what the company says. Do not use any number the caller gave you.',
     practiceDial: { directory: PRACTICE_DIRECTORY, target: '(800) 555-0171', say: A4X.text, media: AUDIO + 'a4-x.mp3' } },
-  { title: 'Summary', body: 'If a caller started the contact and wants an action through their own channel, do not act during the call. Look the organization up yourself and call back. Tone, politeness and caller ID do not change the answer.\n\n' + CLOSING }
+  { title: 'Summary', body: 'If a caller started the contact and wants an action through their own channel, do not act during the call. Look the organization up yourself and call back. Tone, politeness and familiar names do not change the answer.\n\n' + CLOSING }
 ];
 
 export const ARMS = { a0: A0, a1: A1, a2: A2, a3: A3, a4: A4 };
@@ -155,8 +157,8 @@ export const TRAINING_QUESTIONS = [
   ch('kc_t2', 'Which phrase is typical of a legitimate call\'s pace?', [['ten', '"In the next ten minutes"'], ['stay', '"Stay on the line"'], ['convenient', '"Whenever it\'s convenient"'], ['before', '"Before the end of this call"']], ['a3']),
   ch('kc_t3', 'What do many legitimate callers state up front?', [['address', 'Their home address'], ['deadline', 'A deadline for payment'], ['direct', 'A direct number to call them back on'], ['never', 'What they will never ask for']], ['a3']),
   ch('kc_t4', 'Where do legitimate callers usually point you for follow-up?', [['read', 'A number they read out on the call'], ['official', 'A letter, the app or portal, or the number on your bill'], ['link', 'A text message link'], ['colleague', 'A colleague they transfer you to']], ['a3']),
-  ch('kc_s1', 'A calm, friendly caller asks you to read back a code they texted you. Which question shows the problem?', [['urgent', 'Did the caller sound urgent?'], ['polite', 'Was the caller polite?'], ['channel', 'Through whose channel?'], ['id', 'Did the caller ID match?']], ['a4']),
-  ch('kc_s2', 'When you call back to verify, which number should you use?', [['direct', 'The direct line the caller gives you'], ['lookup', 'One you look up yourself, such as in the directory'], ['callerid', 'The number shown on caller ID'], ['confirmed', 'Any number the caller confirms is official']], ['a4']),
+  ch('kc_s1', 'A calm, friendly caller asks you to read back a code they texted you. Which question shows the problem?', [['urgent', 'Did the caller sound urgent?'], ['polite', 'Was the caller polite?'], ['channel', 'Through whose channel?'], ['id', 'Did you recognize the company?']], ['a4']),
+  ch('kc_s2', 'When you call back to verify, which number should you use?', [['direct', 'The direct line the caller gives you'], ['lookup', 'One you look up yourself, such as in the directory'], ['callerid', 'The number the call came from'], ['confirmed', 'Any number the caller confirms is official']], ['a4']),
   ch('kc_s3', 'A caller says your statement is ready in the portal and asks for nothing. According to the briefing, this call is…', [['attack', 'an attack because it was unexpected'], ['report', 'something to report immediately'], ['info', 'informational; no action is needed'], ['channel', 'a request through the caller\'s channel']], ['a4']),
   ch('kc_s4', 'A caller says verifying "has to happen during this call". What does the briefing say this tells you?', [['urgent', 'The call is urgent and real'], ['faster', 'You should verify faster'], ['nothing', 'Nothing, because tone does not matter'], ['warning', 'It is a warning sign: real organizations accept a callback']], ['a4'])
 ];

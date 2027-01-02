@@ -446,8 +446,16 @@ async function gateStatus(S, pid, body) {
   const first = of != null ? ctx.plan.trials.find(t => t.itemId === of) : null;
   if (!first) return { error: 'not_a_retry', status: 400 };
   const rec = await S.store.get(`data/${ctx.p.code}/s${ctx.session}/t${first.index}`);
-  const cs = (rec && rec.data && rec.data.callServer) || {};
-  return { passed: !!cs.gatePassed, outage: cs.outages > 0 };
+  const cs = (rec && rec.data && rec.data.callServer) || {}, c = (rec && rec.data && rec.data.call) || {};
+  return { passed: !!cs.gatePassed, outage: cs.outages > 0, dropped: c.lineDrops > 0 };
+}
+
+// Points from the scored shift, or null for someone who never reached it. The bonus file and the debrief both use this,
+// so the total a participant sees is the one they are paid for.
+async function shiftPoints(store, code) {
+  let pts = 0, shift = false;
+  for (const [, r] of await getMany(store, await store.list(`data/${code}/`))) if (r && r.data && r.data.callServer && Number.isFinite(r.data.callServer.points)) { pts += r.data.callServer.points; shift = true; }
+  return shift ? pts : null;
 }
 
 // The debrief: each scored call with what happened, the points, and the participant's own (redacted) transcript.
@@ -465,7 +473,10 @@ async function debrief(S, pid) {
         transcript: turns.flatMap(v => [readable(v.heard) ? { who: 'you', text: v.heard } : null, readable(v.say) ? { who: 'caller', text: v.say } : null]).filter(Boolean) });
     }
   }
-  return { calls: out, points: out.reduce((a, c) => a + (c.points || 0), 0) };
+  const res = { calls: out, points: out.reduce((a, c) => a + (c.points || 0), 0) };
+  const c = await getContent(S.store, S.type), start = Number(c.payoff && c.payoff.endowment) || 0;
+  const change = start ? await shiftPoints(S.store, p.code) : null;
+  return change === null ? res : { ...res, start, change, total: Math.max(0, start + change) };
 }
 
 // Equipment checks. Attempts run in order and each is written once; attempt n+1 is allowed only after n failed.
@@ -689,11 +700,9 @@ const adminRoutes = {
       if (!contact || !contact.panelId) continue;
       const code = k.slice(8), p = await S.store.get(`participants/${code}`);
       if (!p || p.test) continue;
-      let pts = 0, shift = false;
-      for (const [, r] of await getMany(S.store, await S.store.list(`data/${code}/`))) if (r && r.data && r.data.callServer && Number.isFinite(r.data.callServer.points)) { pts += r.data.callServer.points; shift = true; }
-      if (!shift) continue;   // the starting balance is paid only to people who reached the scored shift
-      pts += endowment;
-      const amount = Math.max(0, pts) * rate / 100;
+      const pts = await shiftPoints(S.store, code);
+      if (pts === null) continue;   // the starting balance is paid only to people who reached the scored shift
+      const amount = Math.max(0, pts + endowment) * rate / 100;
       if (amount > 0) lines.push(`${contact.panelId},${amount.toFixed(2)}`);
     }
     await audit('bonus.export', `${lines.length} bonus lines`);
@@ -741,7 +750,7 @@ export default {
       armOnly: { pre: armOnly(c.survey && c.survey.pre), post: armOnly(c.survey && c.survey.post) },
       randomization: [r.method || null, r.blockSize ?? null, r.seed ?? null] };
   },
-  publicContent: c => ({ continuous: !!c.design?.continuous, noSoundCheck: !!c.design?.noSoundCheck, stopAnywhere: !!c.design?.stopAnywhere, debrief: c.debrief && c.debrief.body ? { title: c.debrief.title || 'About this study', body: c.debrief.body } : null }),
+  publicContent: c => ({ continuous: !!c.design?.continuous, noSoundCheck: !!c.design?.noSoundCheck, stopAnywhere: !!c.design?.stopAnywhere, ...(c.design?.dimContinue ? { dimContinue: true } : {}), debrief: c.debrief && c.debrief.body ? { title: c.debrief.title || 'About this study', body: c.debrief.body } : null }),
   // Engine hooks: eligibility answers (start-of-session survey) and failed equipment checks end the study.
   screenSurvey(c, kind, session, answers) {
     if (kind !== 'pre') return null;
@@ -749,11 +758,13 @@ export default {
     return bad ? `ineligible:${bad.question}` : null;
   },
   // A failed check, or a gated call (the practice call) with no speech heard, on its final try. Never when our own speech
-  // service was down on either try: they continue, and call_outages marks the call.
+  // service was down or the line dropped on either try: they continue, and call_outages or call_line_drops marks the call.
+  // The browser reports the drops (the server never saw those turns), so this check trusts it; the flag is in the export.
   screenOutReason: (rec, t) => {
     if (rec.item?.kind === 'check' && rec.data?.checkServer?.passed === false) return `check_failed:${rec.data.checkServer.test}`;
     const g = t && t.item.call && t.item.call.gate, cs = rec.data?.callServer;
-    if (g && g.final && !(cs && (cs.gatePassed || cs.skipped || cs.outages > 0 || cs.firstTryOutages > 0))) return 'practice_call_failed';
+    const ours = rec.data?.call?.lineDrops > 0 || (cs && (cs.outages > 0 || cs.firstTryOutages > 0 || cs.firstTryLineDrops > 0));
+    if (g && g.final && !ours && !(cs && (cs.gatePassed || cs.skipped))) return 'practice_call_failed';
     return null;
   },
   editorMeta: () => ({ llm: bot.llmConfigured(), eleven: services().eleven, scripts: { attack: bot.defaultScript('attack'), benign: bot.defaultScript('benign') }, maxUploadMb: Math.floor(MAX_AUDIO_B64 * 0.75 / 1e5) / 10 }),
@@ -927,9 +938,9 @@ export default {
       const g = t && t.item.call && t.item.call.gate;
       if (g && g.retryOf) {
         const first = plan.trials.find(x => x.itemId === g.retryOf), r0 = first && await S.store.get(`data/${p.code}/s${plan.session}/t${first.index}`);
-        const c0 = (r0 && r0.data && r0.data.callServer) || {};
+        const c0 = (r0 && r0.data && r0.data.callServer) || {}, drops = r0 && r0.data && r0.data.call && r0.data.call.lineDrops;
         if (c0.gatePassed) data.callServer = { ...(data.callServer || {}), skipped: true };
-        else if (c0.outages > 0) data.callServer = { ...(data.callServer || {}), firstTryOutages: c0.outages };
+        else if (c0.outages > 0 || drops > 0) data.callServer = { ...(data.callServer || {}), ...(c0.outages > 0 ? { firstTryOutages: c0.outages } : {}), ...(drops > 0 ? { firstTryLineDrops: drops } : {}) };
       }
     }
     return null;
@@ -960,7 +971,7 @@ export default {
     const c = d.call && typeof d.call === 'object' ? d.call : null;
     const call = c ? { answered: c.answered === true, ringMs: num(c.ringMs, 0, 36e5), durationMs: num(c.durationMs, 0, 36e5), holdMs: num(c.holdMs, 0, 36e5), typedTurns: num(c.typedTurns, 0, 200),
       spokenTurns: num(c.spokenTurns, 0, 200), interruptions: num(c.interruptions, 0, 200), captions: c.captions === true, directoryOpened: c.directoryOpened === true, endedBy: ['participant', 'caller', 'timeout'].includes(c.endedBy) ? c.endedBy : null,
-      latencies: Array.isArray(c.latencies) ? c.latencies.slice(0, 100).map(x => num(x, 0, 6e4)) : [], ...(RECORDING_ERRORS.includes(c.recordingError) ? { recordingError: c.recordingError } : {}) } : null;
+      latencies: Array.isArray(c.latencies) ? c.latencies.slice(0, 100).map(x => num(x, 0, 6e4)) : [], lineDrops: num(c.lineDrops, 0, 100), ...(RECORDING_ERRORS.includes(c.recordingError) ? { recordingError: c.recordingError } : {}) } : null;
     const v = d.voice && typeof d.voice === 'object' ? d.voice : null;
     return {
       answers: cleanAnswers(d.answers, questionsFor(plan, t), { condition: plan.condition, embedded: plan.embedded, seal: plan.seal }),
@@ -1010,7 +1021,7 @@ export default {
       call_disclosed: d.callServer ? (cs.disclosed || []).join('|') : '', call_disclosure: d.callServer ? ((cs.disclosed || []).length ? 1 : 0) : '', call_code_sent: d.callServer ? (cs.codeSent ? 1 : 0) : '',
       call_pressure_turns: cs.pressureTurns ?? '', call_spoken_turns: cs.spokenTurns ?? '', call_callbacks_lookedup: cs.callbacksLookedUp ?? '', call_callbacks_caller_number: cs.callbacksCallerSupplied ?? '',
       call_callback_latency_ms: cs.firstCallbackAt && cs.callStartAt ? cs.firstCallbackAt - cs.callStartAt : '', call_points: cs.points ?? '', call_tts_errors: cs.ttsErrors ?? '',
-      call_gate_passed: cs.gatePassed == null ? '' : cs.gatePassed ? 1 : 0, call_skipped: cs.skipped ? 1 : '', call_outages: cs.outages ?? '',
+      call_gate_passed: cs.gatePassed == null ? '' : cs.gatePassed ? 1 : 0, call_skipped: cs.skipped ? 1 : '', call_outages: cs.outages ?? '', call_line_drops: d.call ? c.lineDrops ?? '' : '',
       screen_dwell_ms: d.screen?.dwellMs ?? '', screen_clips_ended: d.screen?.clipsEnded ?? '', screen_reached_target: d.screen ? (d.screen.reachedTarget ? 1 : 0) : '' });
     for (const q of r.questions || Object.keys(d.answers || {})) row[`a_${q}`] = (d.answers || {})[q] ?? '';
     return row;

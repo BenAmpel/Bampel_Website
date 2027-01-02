@@ -197,6 +197,7 @@ const TYPE_COLUMNS = {
     ['call_points', 'integer', 'Points for the call under the payoff.'], ['call_tts_errors', 'integer', 'Caller lines the voice service failed to render (spoken by the browser instead).'],
     ['call_gate_passed', 'binary', 'Practice call: passed the voice-pipeline gate.', '0 = no; 1 = yes'], ['call_skipped', 'binary', 'Practice retry skipped after a pass.', '1 = yes'],
     ['call_outages', 'integer', 'Spoken replies lost because the speech service was down. A practice call with one never screens anyone out.'],
+    ['call_line_drops', 'integer', 'Times the call ended because the page could not reach the lab, after one resend (reported by the browser). A practice call with one never screens anyone out.'],
     // Training screens.
     ['screen_dwell_ms', 'ms', 'Time on the screen.'], ['screen_clips_ended', 'integer', 'Embedded examples played to the end.'], ['screen_reached_target', 'binary', 'Practice directory: reached the number the screen asks for.', '0 = no; 1 = yes']
   ],

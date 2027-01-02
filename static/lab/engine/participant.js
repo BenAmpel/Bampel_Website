@@ -432,14 +432,22 @@
       root.querySelectorAll('[data-tpl]').forEach(function (n) { n.textContent = fillPipes(n.getAttribute('data-tpl')); });
       root.querySelectorAll('[data-aria-tpl]').forEach(function (n) { n.setAttribute('aria-label', fillPipes(n.getAttribute('data-aria-tpl'))); });
     }
+    // Studies with dimContinue: Continue looks inactive until the required answers are in. It stays clickable, because
+    // the click is what tells the participant which question is missing.
+    function refresh() {
+      if (!button || !button.classList || !(S.content && S.content.dimContinue)) return;
+      var left = blank(answers, ids(active().filter(function (i) { return i.required; }))).length;
+      button.classList.toggle('not-ready', left > 0 || button.getAttribute('data-wait') === 'decision');
+    }
     wire(root, function (n, v) {
       answers[n] = v; if (onAnswer) onAnswer(n, v);
-      applyLogic();
+      applyLogic(); refresh();
       if (root.querySelector('.missing')) { var m = blank(answers, ids(active())); flag(root, m); if (!m.length) msgEl.innerHTML = ''; }
     });
-    applyLogic();
+    applyLogic(); refresh();
     return {
       answers: answers,
+      refresh: refresh,
       check: function () {
         var act = active();
         var hard = blank(answers, ids(act.filter(function (i) { return i.required; })));
@@ -931,7 +939,7 @@
   }
   function next() {
     var p = S.plan;
-    if (!p.preSurveyDone) return surveyPage(T('pre_title'), p.preItems || [], 'pre');
+    if (!p.preSurveyDone) return surveyPage(T('pre_title_s' + p.session) || T('pre_title'), p.preItems || [], 'pre');
     var t = p.trials.filter(function (x) { return !x.done; })[0];
     if (!p._instructed && (t || (p.practice && !p.practiceDone))) return showInstructions();
     if (p.practice && !p.practiceDone) return runTrial(p.practice, 'practice');
