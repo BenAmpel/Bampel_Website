@@ -57,12 +57,12 @@
   }
 
   // On the home page the band is a section of its own, so the whole section goes and its padding leaves no empty strip.
-  // A reader already below the band stays on the line they were reading: not every browser page holds it for them.
+  // A reader who has scrolled into or past the band stays on the line they were reading: not every browser page holds it for them.
   function hide(root) {
     const box = root.closest(".wg-hero-constellation") || root;
     let next = box.nextElementSibling;
     while (next && !next.offsetHeight) next = next.nextElementSibling; // the band's own script tag has no box
-    const below = next && box.getBoundingClientRect().bottom <= 0;
+    const below = next && box.getBoundingClientRect().top < 0;
     const top = below ? next.getBoundingClientRect().top : 0;
     box.hidden = true;
     const moved = below ? next.getBoundingClientRect().top - top : 0;
