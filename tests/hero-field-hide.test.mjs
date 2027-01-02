@@ -98,3 +98,30 @@ test("a graphics context that comes back gets a new view (the event does not bub
   assert.deepEqual(views.map((v) => v.disposed), [true, false]);
   assert.ok(classes.has("is-live"));
 });
+
+// The band above the window: hiding it moves what follows up by its height, unless the browser scrolls to match.
+function hideAbove({ anchored, bottom = -200 }) {
+  const scrolls = [];
+  const next = { offsetHeight: 40, getBoundingClientRect: () => ({ top: root.hidden && !anchored ? -250 : 250 }) };
+  // The partial's script tag sits right after the band and has no box to measure.
+  const tag = { offsetHeight: 0, nextElementSibling: next, getBoundingClientRect: () => ({ top: 0 }) };
+  const root = {
+    hidden: false,
+    nextElementSibling: tag,
+    getBoundingClientRect: () => ({ bottom }),
+    closest: () => null,
+    querySelector: (sel) => (sel === "[data-hero-stage]" ? {} : { textContent: "{}" }),
+  };
+  const document = { querySelectorAll: () => [root], createElement: () => ({ getContext: () => null }) };
+  vm.runInNewContext(source, { document, window: { scrollBy: (to) => scrolls.push(to.top) } });
+  return scrolls;
+}
+
+test("a reader below the band stays where they were when it goes", () => {
+  assert.deepEqual(hideAbove({ anchored: false }), [-500]);
+});
+
+test("no second correction where the browser already held the page, and none for a band still on screen", () => {
+  assert.deepEqual(hideAbove({ anchored: true }), []);
+  assert.deepEqual(hideAbove({ anchored: false, bottom: 300 }), []);
+});
