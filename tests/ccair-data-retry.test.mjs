@@ -99,7 +99,7 @@ test('"Try again" refetches only the failed file, keeps focus and loads the sect
   const app = await boot('/ccair/', 'index.html', { news: [offline, offline, slow('news')] });
   await until(() => app.button(), 'the button');
   const before = { ...app.calls };
-  const line = app.button().parentElement;
+  const line = app.button().closest('.data-state');
   app.button().focus();
   app.button().click();
   await until(() => !app.button(), 'the button to go');
@@ -138,4 +138,50 @@ test('unmounting aborts the requests and drops the timers', async () => {
   await tick(400);
   assert.deepEqual(app.calls, before, 'nothing is requested after unmount');
   assert.ok(app.signals.publications[0].aborted);
+});
+
+const ccairCss = read('assets/ccair.css');
+
+test('the focus ring after a retry goes round the words; a section that loaded first time leaves its line empty', async () => {
+  const app = await boot('/ccair/', 'index.html', { news: [offline, offline, good('news')] });
+  await until(() => app.button(), 'the button');
+  const line = app.button().closest('.data-state');
+  app.button().click();
+  await until(() => line.textContent === 'Loaded news.', 'the loaded line');
+  assert.equal(line.children.length, 1);
+  assert.equal(line.firstElementChild.tagName, 'SPAN');
+  assert.equal(line.firstElementChild.textContent, 'Loaded news.');
+  assert.ok([...app.d.querySelectorAll('main .data-state')].some((e) => e !== line && e.childNodes.length === 0), ':empty still matches');
+  assert.match(ccairCss, /\.data-state:focus-visible \{ outline: none; \}/);
+  assert.match(ccairCss, /\.data-state:focus-visible > span \{ outline: 3px solid/);
+});
+
+test('home stats: an invisible copy holds the room while loading and after a failure, and goes once the numbers arrive', async () => {
+  const app = await boot('/ccair/', 'index.html', { courses: [offline, offline, slow('courses')] });
+  const ghost = () => app.d.querySelector('.stats-slot > .stats--ghost');
+  const labels = (root, sel) => [...root.querySelectorAll(sel)].map((e) => e.textContent);
+  await until(ghost, 'the held room while loading');
+  assert.equal(app.d.querySelector('dl.stats'), null);
+  assert.equal(ghost().getAttribute('aria-hidden'), 'true');
+  const held = labels(ghost(), '.stat > .stat-label');
+  assert.equal(held.length, 4);
+  await until(() => app.button(), 'the button');
+  assert.ok(ghost(), 'held after a failure');
+  app.button().click();
+  await until(() => app.d.querySelector('dl.stats'), 'the numbers');
+  assert.equal(ghost(), null);
+  assert.deepEqual(labels(app.d.querySelector('dl.stats'), '.stat dt > span'), held);
+  assert.match(ccairCss, /\.stats--ghost \{ width: 100%; visibility: hidden; \}/);
+});
+
+test('materials: the closing line arrives with the list, not before it or beside a failure', async () => {
+  const app = await boot('/ccair/materials/', 'materials/index.html', { materials: [offline, offline, slow('materials')] });
+  const closing = () => [...app.d.querySelectorAll('main .pub-count')].filter((e) => e.textContent.startsWith('Using CCAIR materials')).length;
+  await tick(10);
+  assert.equal(closing(), 0, 'while loading');
+  await until(() => app.button(), 'the button');
+  assert.equal(closing(), 0, 'after a failure');
+  app.button().click();
+  await until(() => closing() === 1, 'the closing line');
+  assert.ok(app.d.querySelector('main .material'));
 });

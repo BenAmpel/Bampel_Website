@@ -52,6 +52,8 @@
   });
 
   form.hidden = false;
+  var hint = document.querySelector('[data-ds-hint]');
+  if (hint) hint.hidden = false;
   form.addEventListener('submit', function (e) { e.preventDefault(); apply(); });
   q.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(apply, 150); });
   cat.addEventListener('change', apply);

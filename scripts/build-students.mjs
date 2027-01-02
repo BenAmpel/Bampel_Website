@@ -219,7 +219,7 @@ function catalogHtml() {
   const cats = [...new Set(list.map((d) => d.category))].sort();
   const n = list.length;
   const word = (k) => `${k} dataset${k === 1 ? '' : 's'}`;
-  return `<p class="body reveal">${word(n)} in ${cats.length} categor${cats.length === 1 ? 'y' : 'ies'}. Search by name, topic or data type, or filter by category.</p>
+  return `<p class="body reveal">${word(n)} in ${cats.length} categor${cats.length === 1 ? 'y' : 'ies'}. <span class="ds-hint" data-ds-hint hidden>Search by name, topic or data type, or filter by category.</span></p>
   ${n < CATALOG_TARGET ? `<div class="note reveal"><b>The catalog is growing.</b> This page lists ${word(n)} so far. The full catalog of cybersecurity datasets is being added.</div>` : ''}
   <form class="ds-controls" data-ds-controls hidden role="search" aria-label="Filter datasets">
     <div class="field"><label for="ds-q">Search datasets</label><input id="ds-q" type="search" autocomplete="off" spellcheck="false" placeholder="For example: phishing, PCAP, malware"></div>

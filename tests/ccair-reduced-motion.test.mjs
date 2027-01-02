@@ -36,6 +36,10 @@ test('page header and hero entrances are off', () => {
   assert.match(rule('.page-head > *, .hero-inner > *, .hero .stats, .hero-glow'), /animation:\s*none/);
 });
 
+test('the skip link appears without sliding', () => {
+  assert.match(rule('.skip'), /transition:\s*none/);
+});
+
 test('scroll-linked hero drift is only defined for no-preference', () => {
   for (const name of ['glowDriftA', 'heroPhotoDrift']) {
     const at = css.indexOf('@keyframes ' + name);

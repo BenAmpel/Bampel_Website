@@ -192,12 +192,13 @@ function Constellation({ publications, className, dark, focus = -1, onFail, onRe
 }
 
 // Research page: the constellation with a key that names each area, counts its papers, and brings it forward.
-function ResearchMap({ publications }) {
+function ResearchMap({ publications, onUsable }) {
   const [focus, setFocus] = usePageState(-1);
   const [failed, setFailed] = usePageState(false);
   // The areas are buttons only once there is a map for them to act on; until then (or without one) they are a plain key.
   const [ready, setReady] = usePageState(false);
   const usable = ready && !failed;
+  usePageEffect(() => { if (onUsable) onUsable(usable); }, [usable]);
   const counts = usePageMemo(() => publications.reduce((a, p) => { a[pillarOf(p)] += 1; return a; }, PILLARS.map(() => 0)), [publications]);
   return (
     <div className={`ccair-map${failed ? ' is-static' : ''}`}>
@@ -265,13 +266,24 @@ function HomePage() {
       </div>
     </div>
   );
+  const statsReady = useDataStatus('publications', 'people', 'courses') === 'ready';
+  const statItems = [[publications.length, 'Publications'], [phdCount, 'Ph.D. students mentored'], [bestPapers, 'Best paper awards'], [courses.length, 'Courses taught']];
   const stats = (
-    <DataSection needs={['publications', 'people', 'courses']} what="the center's numbers"><dl className="stats">
-      {[[publications.length, 'Publications'], [phdCount, 'Ph.D. students mentored'], [bestPapers, 'Best paper awards'], [courses.length, 'Courses taught']].map(([n, label]) => (
-        // dt before dd for assistive tech; column-reverse keeps the number on top.
-        <div key={label} className="stat" style={STAT_STYLE}><dt><span>{label}</span></dt><dd><b><CountUp value={n} /></b></dd></div>
-      ))}
-    </dl></DataSection>
+    <div className="stats-slot">
+      {!statsReady && (
+        <div className="stats stats--ghost" aria-hidden="true">
+          {statItems.map(([, label]) => <div key={label} className="stat" style={STAT_STYLE}><span className="stat-label">{label}</span><b>0</b></div>)}
+        </div>
+      )}
+      <div>
+        <DataSection needs={['publications', 'people', 'courses']} what="the center's numbers"><dl className="stats">
+          {statItems.map(([n, label]) => (
+            // dt before dd for assistive tech; column-reverse keeps the number on top.
+            <div key={label} className="stat" style={STAT_STYLE}><dt><span>{label}</span></dt><dd><b><CountUp value={n} /></b></dd></div>
+          ))}
+        </dl></DataSection>
+      </div>
+    </div>
   );
 
   return (
@@ -352,6 +364,8 @@ function HomePage() {
 function ResearchPage() {
   const { publications } = useData();
   const pubsReady = useDataStatus('publications') === 'ready';
+  // The map's instruction holds its place but shows only once the areas are buttons.
+  const [mapUsable, setMapUsable] = usePageState(false);
   return (
     <div className="page">
       <PageHead eyebrow="Research" title="AI for security, and security for AI"
@@ -371,9 +385,9 @@ function ResearchPage() {
         </div>
       </Section>
 
-      <Section id="map" title="Research map" intro="Every center publication as a point of light, grouped by research area. Papers that share two or more co-authors are joined. Choose an area to bring it forward.">
+      <Section id="map" title="Research map" intro={<>Every center publication as a point of light, grouped by research area. Papers that share two or more co-authors are joined.<span className={mapUsable ? undefined : 'map-hint--off'}> Choose an area to bring it forward.</span></>}>
         <DataSection needs={['publications']} what="the research map" reserve="380px">
-          {pubsReady && <ResearchMap publications={publications} />}
+          {pubsReady && <ResearchMap publications={publications} onUsable={setMapUsable} />}
         </DataSection>
       </Section>
 
@@ -718,8 +732,8 @@ function MaterialsPage() {
               </Reveal>
             ))}
           </div>
-          </DataSection>
           <p className="pub-count">Using CCAIR materials in your work? We'd like to hear about it: <a href="mailto:bampel@gsu.edu">bampel@gsu.edu</a>.</p>
+          </DataSection>
         </div>
       </section>
     </div>

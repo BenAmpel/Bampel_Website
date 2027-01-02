@@ -220,12 +220,14 @@ function DataSection({ needs, what, wrap, reserve, children }) {
     lineRef.current.focus({ preventScroll: true });
     retry(needs.filter((k) => files[k] === 'failed'));
   };
+  const line = status === 'loading' ? `Loading ${what}…`
+    : status === 'failed' ? <>{`Could not load ${what}. `}<button ref={buttonRef} type="button" className="btn btn-secondary btn-sm" onClick={tryAgain}>Try again</button></>
+      : asked.current ? `Loaded ${what}.` : null;
   return (
     <>
       <p ref={lineRef} tabIndex={-1} className={'data-state' + (wrap ? ' wrap' : '')} aria-live="polite" style={status === 'loading' && reserve ? { minHeight: reserve } : undefined}>
-        {status === 'loading' && `Loading ${what}…`}
-        {status === 'failed' && <>{`Could not load ${what}. `}<button ref={buttonRef} type="button" className="btn btn-secondary btn-sm" onClick={tryAgain}>Try again</button></>}
-        {status === 'ready' && asked.current && `Loaded ${what}.`}
+        {/* The words sit in their own element so the focus ring can fit them; no element at all when there are none. */}
+        {line && <span>{line}</span>}
       </p>
       {status === 'ready' && children}
     </>

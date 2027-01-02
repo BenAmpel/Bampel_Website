@@ -49,3 +49,19 @@ test('page keeps one h1, main#main and the skip link', () => {
   assert.ok(doc.querySelector('main#main'));
   assert.ok(doc.querySelector('a.skip[href="#main"]'));
 });
+
+// The page may tell the reader to search only when the search box is there: not without JavaScript, not in print.
+const HINT = 'Search by name, topic or data type, or filter by category.';
+
+test('the search instruction shows only once the script has shown the controls, and never in print', () => {
+  const html = fs.readFileSync(FILE, 'utf8');
+  const find = (d) => [...d.querySelectorAll('main span')].find((e) => norm(e.textContent) === HINT);
+  const still = new JSDOM(html).window.document;
+  assert.ok(find(still)?.hidden, 'hidden without JavaScript');
+  const live = new JSDOM(html, { runScripts: 'outside-only' }).window;
+  live.eval(fs.readFileSync(path.join(ROOT, 'static/ccair/assets/students/students.js'), 'utf8'));
+  assert.equal(find(live.document).hidden, false, 'shown with the controls');
+  assert.ok(find(live.document).classList.contains('ds-hint'));
+  const css = fs.readFileSync(path.join(ROOT, 'static/ccair/assets/students/students.css'), 'utf8');
+  assert.match(css, /@media print \{[^}]*\.ds-hint[^{}]*\{ display: none !important; \}/);
+});

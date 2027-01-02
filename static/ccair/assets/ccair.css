@@ -305,9 +305,14 @@ a.chip:active { transform: scale(0.97); }
 .stats { margin: clamp(44px, 6vw, 64px) auto 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 820px;
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-sm); }
 .stat { padding: 20px 12px; text-align: center; }
+/* Home stats: until the numbers arrive, an invisible copy of the block holds its height at every width and text size. */
+.stats-slot { display: grid; grid-template-columns: minmax(0, 1fr); }
+.stats-slot > * { grid-area: 1 / 1; min-width: 0; }
+.stats--ghost { width: 100%; visibility: hidden; }
+.map-hint--off { visibility: hidden; }
 .stat + .stat { border-left: 1px solid var(--line); }
 .stat b { display: block; font: 700 clamp(28px, 3.6vw, 38px)/1.05 var(--display); letter-spacing: -0.02em; color: var(--text); font-variant-numeric: tabular-nums; }
-.stat dt span { display: block; margin-top: 6px; font-size: 13.5px; color: var(--muted); line-height: 1.35; }
+.stat dt span, .stat-label { display: block; margin-top: 6px; font-size: 13.5px; color: var(--muted); line-height: 1.35; }
 @media (max-width: 600px) {
   .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .stat:nth-child(3) { border-left: 0; }
@@ -543,6 +548,9 @@ a.chip:active { transform: scale(0.97); }
 /* DataSection: one line per data section while it loads or after it fails; empty (and hidden) once it has loaded. */
 .data-state { padding: 24px 0; color: var(--muted); }
 .data-state:empty { display: none; }
+/* Focus lands on the line after "Try again": the ring goes round the words, not the full width down to the next control. */
+.data-state:focus-visible { outline: none; }
+.data-state:focus-visible > span { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
 .state { min-height: 70vh; display: grid; place-items: center; text-align: center; gap: 12px; padding: 40px; color: var(--muted); }
 
 /* ---------- Accessibility preferences ---------- */
@@ -559,6 +567,7 @@ a.chip:active { transform: scale(0.97); }
   .card-link .more span, .card-link:hover .more span { transform: none; }
   .sheet, .sheet-scrim { animation: none; }
   .btn .arrow, .btn:hover .arrow { transition: none; transform: none; }
+  .skip { transition: none; }
 }
 @media (prefers-reduced-transparency: reduce) {
   .nav { border-bottom-color: var(--line); }

@@ -89,7 +89,7 @@
 .ds-links a:hover { background: var(--accent-dim); text-decoration: none; }
 
 @media print {
-  .toc, .guide-nav, .pager, .ds-controls, .scroll-progress { display: none !important; }
+  .ds-hint, .toc, .guide-nav, .pager, .ds-controls, .scroll-progress { display: none !important; }
   .table-wrap { overflow: visible; box-shadow: none; }
 }
 
