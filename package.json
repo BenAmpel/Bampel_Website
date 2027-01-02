@@ -17,7 +17,7 @@
     "jsdom": "31.3.0",
     "postcss": "8.5.35",
     "postcss-cli": "12.0.0",
-    "three": "0.170.0"
+    "three": "0.188.0"
   },
   "dependencies": {
     "@netlify/blobs": "^11.1.13"
