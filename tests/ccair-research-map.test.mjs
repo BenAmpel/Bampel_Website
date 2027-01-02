@@ -95,3 +95,22 @@ test('turning reduced motion on while the page is open makes the map again', asy
   assert.equal(app.views[1].disposed, false);
   assert.equal(app.buttons(), 4, 'the buttons stay, so keyboard focus is not lost');
 });
+
+const hint = (app) => [...app.d.querySelectorAll('#map p span')].find((e) => e.textContent.trim() === 'Choose an area to bring it forward.');
+const shown = (app) => !!hint(app) && !hint(app).classList.contains('map-hint--off');
+
+test('the "Choose an area" sentence shows only once the areas are buttons', async () => {
+  const app = await boot();
+  assert.ok(hint(app), 'its place is held');
+  assert.equal(shown(app), false);
+  app.arrive();
+  await until(() => shown(app), 'the sentence');
+  assert.match(read('assets/ccair.css'), /\.map-hint--off \{ visibility: hidden; \}/);
+});
+
+test('without a map the "Choose an area" sentence stays hidden', async () => {
+  const app = await boot();
+  app.script().dispatchEvent(new app.w.Event('error'));
+  await until(() => !app.d.querySelector('.ccair-constellation'), 'the empty box to go');
+  assert.equal(shown(app), false);
+});
