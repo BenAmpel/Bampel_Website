@@ -67,10 +67,6 @@
     if (!stageEl || !cfg.bundle || !cfg.src) return;
     // Absolute, so it matches script.src when the research dashboard asks for the same bundle.
     const bundle = new URL(cfg.bundle, document.baseURI).href;
-    if (!webgl()) {
-      hide(root);
-      return;
-    }
     Promise.all([loadBundle(bundle), fetch(cfg.src, { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : Promise.reject(r.status)))])
       .then(([Site3D, pubs]) => {
         if (!Site3D || !Site3D.hero || !Site3D.supported()) {
@@ -93,14 +89,29 @@
         const follow = cfg.follow ? document.querySelector(cfg.follow) : null;
         const activeIndex = () => (follow && follow.dataset.activeTrack ? ids.indexOf(follow.dataset.activeTrack.replace(/^research-thread-/, "")) : -1);
 
-        const view = Site3D.hero.create(stageEl, {
-          data,
-          groups: ids.length || undefined,
-          theme: themeNow(),
-          focus: activeIndex(),
-          onReady: () => root.classList.add("is-live"),
-          onLost: () => root.classList.remove("is-live"),
-        });
+        let view;
+        const draw = () => {
+          view = Site3D.hero.create(stageEl, {
+            data,
+            groups: ids.length || undefined,
+            theme: themeNow(),
+            focus: activeIndex(),
+            onReady: () => root.classList.add("is-live"),
+            onLost: () => root.classList.remove("is-live"),
+          });
+        };
+        draw();
+
+        // A view reads the reduced-motion setting once and stops for good when the graphics context is lost, so a
+        // change of the setting, or the context coming back, makes a new one. The event does not bubble: capture it.
+        const redraw = () => {
+          root.classList.remove("is-live");
+          view.dispose();
+          draw();
+        };
+        const still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)");
+        if (still && still.addEventListener) still.addEventListener("change", redraw);
+        stageEl.addEventListener("webglcontextrestored", redraw, true);
 
         if (follow) {
           follow.addEventListener("research-explorer:track", () => view.focus(activeIndex()));
@@ -112,5 +123,7 @@
       });
   }
 
-  whenIdle(() => roots.forEach(mount));
+  // Asked at once, not when the page is idle: a browser that cannot draw drops the band before the reader is in it.
+  if (webgl()) whenIdle(() => roots.forEach(mount));
+  else roots.forEach(hide);
 })();
