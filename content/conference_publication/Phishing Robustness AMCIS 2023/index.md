@@ -34,3 +34,5 @@ url_pdf: 'https://aisel.aisnet.org/amcis2023/sig_sec/sig_sec/11/'
 plain_summary: "Companies increasingly rely on AI to catch phishing emails, but attackers can fool these systems by making tiny tweaks to the text. This study systematically tests popular AI phishing detectors against such manipulations and shows they lack robustness to certain kinds of text tweaks. It argues for layered defenses and offers a benchmark organizations can use to stress-test their own tools."
 ---
 {{< publication_extras >}}
+
+Cited in Sanjari, Pritom and Gupta, IEEE TPS-ISA 2026 ([arXiv 2612.15995](https://arxiv.org/abs/2612.15995)).
